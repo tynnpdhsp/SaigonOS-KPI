@@ -16,3 +16,5 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 - Mười tiêu chí chung của Mẫu số 01 và bảng ngày nghỉ, ngày làm bù năm 2026 để đếm ngày làm việc.
 - Kỳ theo dõi theo tháng hoặc theo quý. Kỳ tháng 12 tính các việc có hạn tới ngày 15/12, các việc có hạn sau đó tính vào kỳ tháng 1 năm sau.
 - Việc được giao giữ hệ số của danh mục đã phê duyệt tại lúc giao, có tỷ trọng cho việc làm chung hoặc kéo dài, và quy đổi theo giờ cho việc bổ trợ. Chỉ người đánh giá của công chức mới giao và duyệt việc.
+- Phiếu tháng theo Mẫu số 01: công chức tự chấm 10 tiêu chí chung rồi nộp, người đánh giá trả lại hoặc xác nhận, sửa điểm phải ghi lý do. Phiếu đã xác nhận thì không sửa được.
+- Điểm đ, e của lãnh đạo, tháng vắng vì ốm, thai sản hay việc riêng, căn cứ xếp loại không hoàn thành theo khoản 4 Điều 20 và mức xếp loại của tổ chức. Tổ chức cán bộ ghi thay cho người đứng đầu cơ quan, là người do cấp trên đánh giá.

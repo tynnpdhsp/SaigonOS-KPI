@@ -96,6 +96,17 @@ RETURN kpi.me() IS NOT NULL
     AND kpi.evaluator_of(official) = kpi.me()
     AND (core.has_role('kpi.truong-phong') OR core.has_role('kpi.lanh-dao'));
 
+CREATE FUNCTION acts_as_evaluator(official integer) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = ''
+RETURN kpi.can_evaluate(official)
+    OR (
+        core.has_role('kpi.to-chuc-can-bo')
+        AND kpi.me() IS NOT NULL
+        AND official IS DISTINCT FROM kpi.me()
+        AND kpi.evaluator_of(official) IS NULL
+    );
+
 CREATE FUNCTION check_supervision() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = ''

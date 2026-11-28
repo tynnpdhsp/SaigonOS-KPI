@@ -207,10 +207,10 @@ ALTER TABLE periods ENABLE ROW LEVEL SECURITY;
 ALTER TABLE assignments ENABLE ROW LEVEL SECURITY;
 CREATE POLICY everyone_reads ON periods FOR SELECT USING (true);
 CREATE POLICY viewer_reads ON assignments FOR SELECT USING (kpi.can_view(official_id));
-CREATE POLICY evaluator_assigns ON assignments FOR INSERT WITH CHECK (kpi.can_evaluate(official_id));
+CREATE POLICY evaluator_assigns ON assignments FOR INSERT WITH CHECK (kpi.acts_as_evaluator(official_id));
 CREATE POLICY evaluator_updates ON assignments FOR UPDATE
-    USING (kpi.can_evaluate(official_id)) WITH CHECK (kpi.can_evaluate(official_id));
-CREATE POLICY evaluator_deletes ON assignments FOR DELETE USING (kpi.can_evaluate(official_id) AND approved_at IS NULL);
+    USING (kpi.acts_as_evaluator(official_id)) WITH CHECK (kpi.acts_as_evaluator(official_id));
+CREATE POLICY evaluator_deletes ON assignments FOR DELETE USING (kpi.acts_as_evaluator(official_id) AND approved_at IS NULL);
 
 CREATE TRIGGER audit AFTER INSERT OR UPDATE OR DELETE ON periods FOR EACH ROW EXECUTE FUNCTION core.audit();
 CREATE TRIGGER audit AFTER INSERT OR UPDATE OR DELETE ON assignments FOR EACH ROW EXECUTE FUNCTION core.audit();
