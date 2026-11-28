@@ -14,3 +14,5 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 - Danh mục sản phẩm theo năm với 5 nhóm độ phức tạp, khung điểm và một sản phẩm chuẩn. Hệ số quy đổi bằng điểm của sản phẩm chia điểm của sản phẩm chuẩn, làm tròn một chữ số thập phân. Danh mục đã phê duyệt thì không sửa được.
 - Bộ cấu hình mặc định theo Nghị định 335/2025/NĐ-CP. Mỗi lần đổi cấu hình tạo một phiên bản mới.
 - Mười tiêu chí chung của Mẫu số 01 và bảng ngày nghỉ, ngày làm bù năm 2026 để đếm ngày làm việc.
+- Kỳ theo dõi theo tháng hoặc theo quý. Kỳ tháng 12 tính các việc có hạn tới ngày 15/12, các việc có hạn sau đó tính vào kỳ tháng 1 năm sau.
+- Việc được giao giữ hệ số của danh mục đã phê duyệt tại lúc giao, có tỷ trọng cho việc làm chung hoặc kéo dài, và quy đổi theo giờ cho việc bổ trợ. Chỉ người đánh giá của công chức mới giao và duyệt việc.

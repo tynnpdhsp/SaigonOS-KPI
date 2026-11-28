@@ -30,6 +30,15 @@ export const APPENDIX_IV: SampleProduct[] = [
   { task: "Xây dựng Nghị quyết Trung ương", output: "Nghị quyết", level: 5, points: 450, coefficient: 90 },
 ];
 
+export async function approvedCatalog(db: TestDatabase, year = 2026): Promise<{ catalog: number; products: number[] }> {
+  const sample = await sampleCatalog(db, year);
+  await db.owner(
+    "UPDATE catalogs SET standard_hours = 2, status = 'approved', approved_by = 'u-director', approved_at = now() WHERE id = $1",
+    [sample.catalog],
+  );
+  return sample;
+}
+
 export async function sampleCatalog(db: TestDatabase, year = 2026): Promise<{ catalog: number; products: number[] }> {
   const [row] = await db.owner("INSERT INTO catalogs (year, name) VALUES ($1, $2) RETURNING id", [
     year,

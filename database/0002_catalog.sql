@@ -4,6 +4,7 @@ CREATE TABLE catalogs (
     year integer NOT NULL CHECK (year BETWEEN 2000 AND 2100),
     name text NOT NULL CHECK (name = btrim(name) AND length(name) BETWEEN 1 AND 200),
     status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'approved')),
+    standard_hours numeric(5, 1) CHECK (standard_hours > 0),
     approved_by text,
     approved_at timestamptz,
     CHECK ((status = 'approved') = (approved_at IS NOT NULL))
