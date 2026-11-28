@@ -12,18 +12,7 @@ Trang này liệt kê các văn bản mà ứng dụng làm theo, cách ứng d�
 | Công văn 1087/BNV-CCVC về việc triển khai Nghị định 335/2025/NĐ-CP | Bộ Nội vụ, 05/02/2026 | Văn bản hành chính | Phần mềm theo dõi, đánh giá công chức và bộ tiêu chí hoàn thành trước 01/7/2026, kết nối với phần mềm quản lý văn bản và giao nhiệm vụ | [Trang đăng lại toàn văn](https://hethongphapluat.com/cong-van-1087-bnv-ccvc-nam-2026-trien-khai-nghi-dinh-335-2025-nd-cp-do-bo-noi-vu-ban-hanh.html) |
 | Nghị định 27/2026/NĐ-CP quy định về Cơ sở dữ liệu quốc gia về cán bộ, công chức, viên chức | Chính phủ, 19/01/2026 | Từ 01/7/2026 | Tên các trường dữ liệu ở Phụ lục, gồm mục VI.3 về đánh giá, xếp loại chất lượng | [Bản scan đăng trên isos.gov.vn](https://isos.gov.vn/DATA/IMAGES/2026/03/05/43939-1020nghidinh27.pdf) |
 
-### Ngày nghỉ năm 2026
-
-Kiến nghị được giải quyết trong 07 ngày làm việc (Điều 22 Nghị định 335/2025/NĐ-CP). Ngày làm việc không gồm thứ Bảy, Chủ nhật và các ngày nghỉ dưới đây, nhưng gồm các ngày làm bù.
-
-| Dịp | Ngày nghỉ trong tuần | Ngày làm bù | Căn cứ | Đường dẫn |
-|---|---|---|---|---|
-| Tết Dương lịch | Thứ Năm 01/01 và thứ Sáu 02/01/2026 | Thứ Bảy 10/01/2026 | Thông báo 12590/TB-BNV ngày 25/12/2025 | [LuatVietnam](https://luatvietnam.vn/tin-van-ban-moi/chinh-thuc-thong-nhat-hoan-doi-ngay-lam-viec-tet-duong-lich-duoc-nghi-4-ngay-186-106129-article.html) |
-| Tết Âm lịch | Từ thứ Hai 16/02 đến thứ Sáu 20/02/2026 | Không có | Thông báo 9441/TB-BNV ngày 16/10/2025 | [Cổng thông tin tỉnh Hà Tĩnh](https://hatinh.gov.vn/vi/bai-viet/thong-bao-chi-tiet-lich-nghi-tet-nguyen-dan-nghi-quoc-khanh-nam-2026) |
-| Giỗ Tổ Hùng Vương | Thứ Hai 27/4/2026, nghỉ bù vì ngày lễ rơi vào Chủ nhật | Không có | Công văn 3383/BNV-CVL | [Cổng thông tin tỉnh An Giang](https://angiang.gov.vn/vi/nghi-le-gio-hung-vuong-va-304-15-khong-hoan-doi-de-nghi-lien-tuc-9-ngay) |
-| Ngày Chiến thắng, ngày Quốc tế Lao động | Thứ Năm 30/4 và thứ Sáu 01/5/2026 | Không có | Công văn 3383/BNV-CVL | [Cổng thông tin tỉnh An Giang](https://angiang.gov.vn/vi/nghi-le-gio-hung-vuong-va-304-15-khong-hoan-doi-de-nghi-lien-tuc-9-ngay) |
-| Quốc khánh | Thứ Hai 31/8, thứ Ba 01/9 và thứ Tư 02/9/2026 | Thứ Bảy 22/8/2026 | Thông báo 9441/TB-BNV ngày 16/10/2025 | [Cổng thông tin tỉnh Hà Tĩnh](https://hatinh.gov.vn/vi/bai-viet/thong-bao-chi-tiet-lich-nghi-tet-nguyen-dan-nghi-quoc-khanh-nam-2026) |
-| Ngày Văn hóa Việt Nam | Thứ Ba 24/11/2026 | Không có | Phương án của Bộ Nội vụ được Phó Thủ tướng đồng ý | [Báo Tiền Phong](https://tienphong.vn/cong-chuc-nguoi-lao-dong-duoc-nghi-ngay-2411-khong-hoan-doi-ngay-lam-viec-post1881722.tpo) |
+Kiến nghị được giải quyết trong 07 ngày làm việc (Điều 22 Nghị định 335/2025/NĐ-CP). Ngày nghỉ và ngày làm bù được lấy từ bảng cấu hình của ứng dụng, theo thông báo hằng năm của Bộ Nội vụ.
 
 ## Cách hiểu ở những chỗ văn bản chưa rõ
 
