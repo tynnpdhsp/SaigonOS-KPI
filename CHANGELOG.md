@@ -18,3 +18,5 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 - Việc được giao giữ hệ số của danh mục đã phê duyệt tại lúc giao, có tỷ trọng cho việc làm chung hoặc kéo dài, và quy đổi theo giờ cho việc bổ trợ. Chỉ người đánh giá của công chức mới giao và duyệt việc.
 - Phiếu tháng theo Mẫu số 01: công chức tự chấm 10 tiêu chí chung rồi nộp, người đánh giá trả lại hoặc xác nhận, sửa điểm phải ghi lý do. Phiếu đã xác nhận thì không sửa được.
 - Điểm đ, e của lãnh đạo, tháng vắng vì ốm, thai sản hay việc riêng, căn cứ xếp loại không hoàn thành theo khoản 4 Điều 20 và mức xếp loại của tổ chức. Tổ chức cán bộ ghi thay cho người đứng đầu cơ quan, là người do cấp trên đánh giá.
+- Tính điểm tháng theo Điều 14 đến 17 và Bảng 1 đến 3 của sổ tay: số lượng, chất lượng, tiến độ, điểm d, đ, e của lãnh đạo, điểm kết quả tối đa 70 và điểm tháng. Lãnh đạo được tính sau những người thuộc phạm vi của mình.
+- Tổng hợp và khóa kết quả của kỳ: kết quả được lưu lại, kỳ đã chốt không thêm, sửa hay xóa được dữ liệu, kể cả khi sửa thẳng trong cơ sở dữ liệu. Điểm quý, 6 tháng và năm là trung bình các kỳ đã chốt.

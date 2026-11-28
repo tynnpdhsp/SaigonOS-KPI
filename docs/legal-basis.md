@@ -45,7 +45,9 @@ Các con số dưới đây nằm trong bảng cấu hình của ứng dụng, k
 7. **Việc có hạn trong tháng 12.** Xếp loại năm được thực hiện trước ngày 15/12 (khoản 2 Điều 19). Theo mục 2 Chương VII của sổ tay, việc có hạn hoàn thành sau ngày 15/12 được chuyển sang đánh giá ở năm sau. Ứng dụng tính các việc này vào kỳ tháng 1 của năm sau.
 8. **Thời gian công tác dưới 06 tháng.** Công chức công tác chưa đủ 06 tháng trong năm thì không xếp loại (khoản 1 Điều 11). Khoản 2 Điều 11 có ngoại lệ cho người nghỉ ốm, nghỉ thai sản, hoặc nghỉ việc riêng không hưởng lương nhưng vẫn làm việc từ 06 tháng trở lên. Khi đó, ứng dụng xếp loại theo điểm trung bình của các tháng làm việc thực tế.
 9. **Làm tròn.** Sổ tay làm tròn từng ô của Bảng 1 đến Bảng 3 tới một chữ số thập phân, nhưng tỷ lệ a, b, c lại được tính từ giá trị chưa làm tròn. Ứng dụng tính bằng giá trị chính xác và chỉ làm tròn khi hiển thị. Cách này cho đúng kết quả của sổ tay: a = 89,6%, b = 68,8%, c = 41,7%.
-10. **Hệ số của sản phẩm "Phát hành văn bản".** Sổ tay ghi hai giá trị: 0,6 trong ví dụ dùng Excel ở Chương II và 0,8 trong bảng ví dụ ở Phụ lục IV. Dữ liệu mẫu dùng bảng ở Phụ lục IV.
+10. **Điểm d của cấp phó.** Khoản 4 Điều 15 chấm cấp phó trong phạm vi được giao phụ trách. Cấp phó chưa được phân công phụ trách ai thì không có công chức nào dưới 50 điểm, nên d bằng 100%.
+11. **Người vắng cả kỳ.** Điểm d xét mọi công chức thuộc phạm vi. Người có tháng vắng ghi nhận và không có điểm của kỳ thì không tính vào điểm d. Người không vắng mà chưa đủ dữ liệu thì d chưa tính được, và kỳ chưa chốt được.
+12. **Hệ số của sản phẩm "Phát hành văn bản".** Sổ tay ghi hai giá trị: 0,6 trong ví dụ dùng Excel ở Chương II và 0,8 trong bảng ví dụ ở Phụ lục IV. Dữ liệu mẫu dùng bảng ở Phụ lục IV.
 
 ## Phần chỉ mô phỏng
 
