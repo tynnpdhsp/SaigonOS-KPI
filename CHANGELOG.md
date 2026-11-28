@@ -20,3 +20,5 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 - Điểm đ, e của lãnh đạo, tháng vắng vì ốm, thai sản hay việc riêng, căn cứ xếp loại không hoàn thành theo khoản 4 Điều 20 và mức xếp loại của tổ chức. Tổ chức cán bộ ghi thay cho người đứng đầu cơ quan, là người do cấp trên đánh giá.
 - Tính điểm tháng theo Điều 14 đến 17 và Bảng 1 đến 3 của sổ tay: số lượng, chất lượng, tiến độ, điểm d, đ, e của lãnh đạo, điểm kết quả tối đa 70 và điểm tháng. Lãnh đạo được tính sau những người thuộc phạm vi của mình.
 - Tổng hợp và khóa kết quả của kỳ: kết quả được lưu lại, kỳ đã chốt không thêm, sửa hay xóa được dữ liệu, kể cả khi sửa thẳng trong cơ sở dữ liệu. Điểm quý, 6 tháng và năm là trung bình các kỳ đã chốt.
+- Đề xuất xếp loại năm theo Điều 11 và Điều 20: trung bình các kỳ đã chốt, không xếp loại khi công tác dưới 06 tháng trừ nghỉ ốm và thai sản, không hoàn thành khi có căn cứ ở khoản 4 Điều 20, trần 20% hoặc 25% số người xuất sắc, người đứng đầu không cao hơn mức của tổ chức.
+- Quyết định xếp loại năm giữ mọi phiên bản. Kiến nghị có hạn giải quyết 07 ngày làm việc.

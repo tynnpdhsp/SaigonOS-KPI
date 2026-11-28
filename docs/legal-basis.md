@@ -49,6 +49,8 @@ Các con số dưới đây nằm trong bảng cấu hình của ứng dụng, k
 11. **Người vắng cả kỳ.** Điểm d xét mọi công chức thuộc phạm vi. Người có tháng vắng ghi nhận và không có điểm của kỳ thì không tính vào điểm d. Người không vắng mà chưa đủ dữ liệu thì d chưa tính được, và kỳ chưa chốt được.
 12. **Hệ số của sản phẩm "Phát hành văn bản".** Sổ tay ghi hai giá trị: 0,6 trong ví dụ dùng Excel ở Chương II và 0,8 trong bảng ví dụ ở Phụ lục IV. Dữ liệu mẫu dùng bảng ở Phụ lục IV.
 
+13. **Trần số người xuất sắc.** Điểm a khoản 5 Điều 20 tính trần trên "tổng số công chức được xếp loại Hoàn thành tốt nhiệm vụ". Ứng dụng hiểu đúng chữ: người bị hạ từ xuất sắc vì vượt trần cũng được xếp loại tốt nên cũng được tính. Với N là số người đủ điều kiện xếp loại, đạt từ 70 điểm, trong cùng cơ quan và cùng nhóm vị trí việc làm có nhiệm vụ tương đồng, số người xuất sắc tối đa là phần nguyên của N chia 6 (trần 20%), hoặc của N chia 5 khi tổ chức có thành tích nổi trội (trần 25%). Người bằng điểm ở ranh giới trần cùng được đề xuất mức tốt và được đánh dấu để lãnh đạo quyết định.
+
 ## Phần chỉ mô phỏng
 
 - Đồng bộ kết quả lên Cơ sở dữ liệu quốc gia về cán bộ, công chức, viên chức (điểm d khoản 1 Điều 26 Nghị định 335/2025/NĐ-CP). Ứng dụng chuẩn bị dữ liệu theo các trường của mục VI.3 Phụ lục Nghị định 27/2026/NĐ-CP nhưng không gửi đi.

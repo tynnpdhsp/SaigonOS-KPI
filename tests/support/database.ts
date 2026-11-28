@@ -114,6 +114,21 @@ export class TestDatabase {
     return this.run(null, null, text, values);
   }
 
+  async ownerTransaction(statements: [string, unknown[]][]): Promise<void> {
+    await this.client.query("BEGIN");
+    try {
+      await this.client.query("SET LOCAL ROLE kpi");
+      await this.client.query("SET LOCAL search_path = kpi");
+      for (const [text, values] of statements) {
+        await this.client.query(text, values);
+      }
+      await this.client.query("COMMIT");
+    } catch (error) {
+      await this.client.query("ROLLBACK");
+      throw error;
+    }
+  }
+
   async drop(): Promise<void> {
     await this.client.end();
     const server = new pg.Client({ connectionString: SERVER_URL });

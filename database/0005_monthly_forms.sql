@@ -59,6 +59,7 @@ CREATE TABLE org_ratings (
     unit_id integer NOT NULL REFERENCES units (id),
     year integer NOT NULL CHECK (year BETWEEN 2000 AND 2100),
     level text NOT NULL CHECK (level IN ('excellent', 'good', 'pass', 'fail')),
+    outstanding boolean NOT NULL DEFAULT false,
     note text CHECK (length(note) <= 1000),
     PRIMARY KEY (unit_id, year)
 );
