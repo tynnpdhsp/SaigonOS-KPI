@@ -89,7 +89,7 @@ const toolRule =
 const text = `<!-- ${TAG}: Apache-2.0 -->
 # Thư viện và gói phụ thuộc
 
-File này liệt kê các thư viện và công cụ mà ứng dụng sử dụng. Mỗi dòng ghi phiên bản, giấy phép, mô tả và nguồn. File do lệnh \`npm run dependencies\` tạo ra từ \`package.json\` và \`package-lock.json\`. Không sửa trực tiếp file này.
+File này liệt kê các thư viện và công cụ mà ứng dụng sử dụng. Mỗi dòng ghi phiên bản, giấy phép, mô tả và nguồn. File do lệnh \`npm run deps\` tạo ra từ \`package.json\` và \`package-lock.json\`. Không sửa trực tiếp file này.
 
 Ứng dụng chạy trên [SaigonOS](https://github.com/tynnpdhsp/SaigonOS), một dự án dùng giấy phép Apache-2.0. Ứng dụng không đóng gói phần mềm nào của SaigonOS.
 
@@ -112,7 +112,7 @@ ${table("Công cụ", tools)}
 - Mỗi thư viện và công cụ giữ nguyên giấy phép gốc.
 - Thư viện đi kèm ứng dụng chỉ được dùng các giấy phép ${list(LIBRARY_LICENSES)}.
 - ${toolRule}
-- Lệnh \`npm run dependencies -- --check\` báo lỗi khi gặp giấy phép khác, khi thư viện khai báo trực tiếp chưa có mô tả hoặc khi file này lệch với lock file.
+- Lệnh \`npm run deps -- --check\` báo lỗi khi gặp giấy phép khác, khi thư viện khai báo trực tiếp chưa có mô tả hoặc khi file này lệch với lock file.
 - Ứng dụng không sao chép và không sửa mã nguồn của dự án khác.
 `;
 
@@ -128,7 +128,7 @@ if (process.argv.includes("--check")) {
     current = "";
   }
   if (current !== text) {
-    console.error(`${OUTPUT} lệch với lock file. Chạy npm run dependencies rồi commit lại.`);
+    console.error(`${OUTPUT} lệch với lock file. Chạy npm run deps rồi commit lại.`);
     process.exit(1);
   }
   console.log(`${OUTPUT} khớp với lock file.`);

@@ -23,14 +23,14 @@ pip install reuse==6.3.0
 ```bash
 reuse lint
 npm run typecheck
-npm run dependencies -- --check
+npm run deps -- --check
 npm test
 saigonos apply --check .
 ```
 
 - `reuse lint` kiểm tra thông tin giấy phép của mọi file.
 - `npm run typecheck` kiểm tra kiểu của mã TypeScript.
-- `npm run dependencies -- --check` đối chiếu [DEPENDENCIES.md](DEPENDENCIES.md) với lock file. Khi thêm thư viện hoặc đổi phiên bản, chạy `npm run dependencies` để tạo lại file này.
+- `npm run deps -- --check` đối chiếu [DEPENDENCIES.md](DEPENDENCIES.md) với lock file. Khi thêm thư viện hoặc đổi phiên bản, chạy `npm run deps` để tạo lại file này.
 - `npm test` chạy unit test.
 - `saigonos apply --check .` kiểm tra bản khai báo và các thư mục của ứng dụng. Lệnh cần thư mục làm việc đã tạo bằng `saigonos init`, nhưng không cần hệ thống đang chạy.
 

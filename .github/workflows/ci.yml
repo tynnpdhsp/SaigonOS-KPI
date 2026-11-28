@@ -36,7 +36,7 @@ jobs:
       - name: Kiểm tra kiểu của mã TypeScript
         run: npm run typecheck
       - name: Kiểm tra DEPENDENCIES.md khớp với lock file
-        run: npm run dependencies -- --check
+        run: npm run deps -- --check
 
   test:
     runs-on: ubuntu-24.04

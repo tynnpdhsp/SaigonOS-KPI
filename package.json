@@ -8,7 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "dependencies": "node scripts/dependencies.ts",
+    "deps": "node scripts/dependencies.ts",
     "typecheck": "tsc",
     "test": "node --test"
   },
