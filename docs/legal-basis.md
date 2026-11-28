@@ -14,6 +14,26 @@ Trang này liệt kê các văn bản mà ứng dụng làm theo, cách ứng d�
 
 Kiến nghị được giải quyết trong 07 ngày làm việc (Điều 22 Nghị định 335/2025/NĐ-CP). Ngày nghỉ và ngày làm bù được lấy từ bảng cấu hình của ứng dụng, theo thông báo hằng năm của Bộ Nội vụ.
 
+## Bộ cấu hình mặc định
+
+Các con số dưới đây nằm trong bảng cấu hình của ứng dụng, không viết cứng trong mã. Mỗi lần đổi cấu hình tạo một phiên bản mới, và mỗi kỳ đã chốt ghi phiên bản đã dùng.
+
+| Giá trị | Ý nghĩa | Căn cứ |
+|---|---|---|
+| 30 điểm | Điểm tối đa của tiêu chí chung | Khoản 2 Điều 12 |
+| 5, 5, 4 × 2,5, 4 × 2,5 | Điểm tối đa của từng tiêu chí chung | Mẫu số 01 ở Phụ lục II |
+| 70 điểm | Điểm tối đa của tiêu chí kết quả thực hiện nhiệm vụ | Khoản 3 Điều 12 |
+| 25% | Mức trừ cho mỗi lần làm lại và mỗi ngày chậm | Điểm b, c khoản 2 Điều 14, Bảng 2 và Bảng 3 của sổ tay |
+| 50% | Điểm d, đ, e của lãnh đạo khi có tồn tại | Khoản 3 Điều 15 |
+| 90, 70, 50 điểm | Ngưỡng xếp loại xuất sắc, tốt, hoàn thành | Khoản 1 đến khoản 4 Điều 20 |
+| 20% | Trần số người xếp loại xuất sắc | Điểm a khoản 5 Điều 20 |
+| 25% | Trần khi tổ chức có thành tích nổi trội | Điểm b khoản 5 Điều 20 |
+| 06 tháng | Thời gian công tác tối thiểu để được xếp loại | Khoản 1 Điều 11 |
+| Ngày 15/12 | Mốc chốt năm, việc có hạn sau ngày này tính vào năm sau | Khoản 2 Điều 19, mục 2 Chương VII của sổ tay |
+| 07 ngày làm việc | Hạn giải quyết kiến nghị | Điều 22 |
+| 100, 200, 300, 400, 500 điểm | Khung điểm của nhóm 1 đến nhóm 5 trong danh mục | Mục III Chương II của sổ tay |
+| 20 ký tự | Độ dài tối thiểu của lý do khi sửa điểm hay xác nhận lý do khách quan | Lựa chọn của ứng dụng, không có trong văn bản |
+
 ## Cách hiểu ở những chỗ văn bản chưa rõ
 
 1. **Số ngày chậm tiến độ.** Khoản 2 Điều 14 Nghị định ghi "mỗi lần chậm bị trừ 25% điểm tiến độ". Bảng 2 của sổ tay trừ 25% cho mỗi ngày chậm và đếm theo ngày lịch. Ứng dụng làm theo sổ tay: số ngày chậm bằng ngày hoàn thành trừ hạn hoàn thành. Việc hoàn thành sớm có số ngày chậm bằng 0.
