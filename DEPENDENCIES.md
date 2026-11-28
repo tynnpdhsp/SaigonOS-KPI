@@ -16,6 +16,8 @@ Các công cụ này chỉ dùng khi phát triển và khi chạy CI. Chúng kh�
 | Công cụ | Phiên bản | Giấy phép | Mô tả | Nguồn |
 |---|---|---|---|---|
 | @types/node | 24.19.4 | MIT | Khai báo kiểu cho các API của Node.js | https://www.npmjs.com/package/@types/node/v/24.19.4 |
+| @types/pg | 8.23.1 | MIT | Khai báo kiểu cho thư viện pg | https://www.npmjs.com/package/@types/pg/v/8.23.1 |
+| pg | 8.23.1 | MIT | Kết nối PostgreSQL trong unit test của các file SQL | https://www.npmjs.com/package/pg/v/8.23.1 |
 | typescript | 7.0.2 | Apache-2.0 | Kiểm tra kiểu của mã TypeScript | https://www.npmjs.com/package/typescript/v/7.0.2 |
 
 ## Quy tắc về giấy phép

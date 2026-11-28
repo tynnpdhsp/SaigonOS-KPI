@@ -7,6 +7,8 @@ const LIBRARY_LICENSES = ["0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", 
 const TOOL_LICENSES = [...LIBRARY_LICENSES];
 const DESCRIPTIONS: Record<string, string> = {
   "@types/node": "Khai báo kiểu cho các API của Node.js",
+  "@types/pg": "Khai báo kiểu cho thư viện pg",
+  pg: "Kết nối PostgreSQL trong unit test của các file SQL",
   typescript: "Kiểm tra kiểu của mã TypeScript",
 };
 

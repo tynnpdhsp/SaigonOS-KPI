@@ -31,7 +31,7 @@ saigonos apply --check .
 - `reuse lint` kiểm tra thông tin giấy phép của mọi file.
 - `npm run typecheck` kiểm tra kiểu của mã TypeScript.
 - `npm run deps -- --check` đối chiếu [DEPENDENCIES.md](DEPENDENCIES.md) với lock file. Khi thêm thư viện hoặc đổi phiên bản, chạy `npm run deps` để tạo lại file này.
-- `npm test` chạy unit test.
+- `npm test` chạy unit test. Unit test của các file SQL cần một PostgreSQL 18 trống, nghe ở cổng 55432 với mật khẩu `postgres`, ví dụ container chạy bằng lệnh `docker run -d --rm --name kpi-test-db -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:18.6-alpine`. Biến môi trường `KPI_TEST_DATABASE_URL` dùng để trỏ tới máy chủ khác. Mỗi file test tạo một database riêng rồi xóa khi chạy xong.
 - `saigonos apply --check .` kiểm tra bản khai báo và các thư mục của ứng dụng. Lệnh cần thư mục làm việc đã tạo bằng `saigonos init`, nhưng không cần hệ thống đang chạy.
 
 ## Quy ước
