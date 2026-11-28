@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+node_modules/
+coverage/
+dist/
+*.tgz
+.vscode/
+.idea/
+.DS_Store
