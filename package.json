@@ -7,6 +7,10 @@
   "engines": {
     "node": ">=24"
   },
+  "scripts": {
+    "dependencies": "node scripts/dependencies.ts",
+    "typecheck": "tsc"
+  },
   "devDependencies": {
     "@types/node": "24.19.4",
     "typescript": "7.0.2"
