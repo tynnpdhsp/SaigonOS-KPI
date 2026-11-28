@@ -10,3 +10,4 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 ### Thêm
 
 - Bản khai báo của ứng dụng `kpi` với bốn role `kpi.cong-chuc`, `kpi.truong-phong`, `kpi.to-chuc-can-bo` và `kpi.lanh-dao`.
+- Bảng đơn vị, vị trí việc làm, công chức và phân công cấp phó. Người đánh giá của mỗi công chức được xác định theo Điều 10 Nghị định 335/2025/NĐ-CP.

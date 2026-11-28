@@ -20,5 +20,6 @@
       "name": "kpi.lanh-dao",
       "description": "Xem kết quả của cả cơ quan, quyết định xếp loại năm và giải quyết kiến nghị"
     }
-  ]
+  ],
+  "database": "database"
 }
