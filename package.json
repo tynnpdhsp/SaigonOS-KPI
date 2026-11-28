@@ -9,7 +9,8 @@
   },
   "scripts": {
     "dependencies": "node scripts/dependencies.ts",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "test": "node --test"
   },
   "devDependencies": {
     "@types/node": "24.19.4",
