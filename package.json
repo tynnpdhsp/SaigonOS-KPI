@@ -10,7 +10,8 @@
   "scripts": {
     "deps": "node scripts/dependencies.ts",
     "typecheck": "tsc",
-    "test": "node --test"
+    "test": "node --test tests/*.test.ts",
+    "test:integration": "node --test --test-concurrency=1 tests/integration/*.test.ts"
   },
   "devDependencies": {
     "@types/node": "24.19.4",

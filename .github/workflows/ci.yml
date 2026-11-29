@@ -90,9 +90,46 @@ jobs:
           saigonos init --home "$RUNNER_TEMP/saigonos"
           saigonos apply --check --home "$RUNNER_TEMP/saigonos" .
 
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      SAIGONOS_HOME: ${{ runner.temp }}/saigonos
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Cài đặt SaigonOS từ file release
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLO "https://github.com/tynnpdhsp/SaigonOS/releases/download/v${SAIGONOS_VERSION}/saigonos-${SAIGONOS_VERSION}.tar.gz"
+          echo "${SAIGONOS_SHA256}  saigonos-${SAIGONOS_VERSION}.tar.gz" | sha256sum --check
+          tar -xzf "saigonos-${SAIGONOS_VERSION}.tar.gz"
+          pip install "./saigonos-${SAIGONOS_VERSION}"
+      - name: Cài đặt công cụ từ lock file
+        run: npm ci
+      - name: Khởi động SaigonOS và cài đặt ứng dụng
+        run: |
+          saigonos init --home "$SAIGONOS_HOME" --no-monitoring
+          saigonos up --home "$SAIGONOS_HOME"
+          saigonos apply --home "$SAIGONOS_HOME" .
+      - name: Chạy integration test trên SaigonOS thật
+        run: npm run test:integration
+      - name: In log của các service khi có lỗi
+        if: failure()
+        working-directory: ${{ runner.temp }}/saigonos
+        run: docker compose logs --no-color --tail 200 postgres postgrest apisix keycloak core
+
   required:
     if: always()
-    needs: [lint, test, manifest]
+    needs: [lint, test, manifest, integration]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
