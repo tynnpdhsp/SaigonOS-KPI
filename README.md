@@ -45,6 +45,7 @@ Các tháng, tài khoản và các trường hợp có trong dữ liệu đượ
 
 - [Căn cứ pháp lý](docs/legal-basis.md): các văn bản mà ứng dụng làm theo, bộ cấu hình mặc định và cách hiểu những chỗ văn bản chưa rõ.
 - [Dữ liệu mẫu](docs/sample-data.md): lệnh tạo dữ liệu mẫu và nội dung của dữ liệu.
+- [Phát hành phiên bản mới](docs/release.md): các bước phát hành dành cho maintainer.
 - [CHANGELOG.md](CHANGELOG.md): các thay đổi của từng phiên bản.
 - [ROADMAP.md](ROADMAP.md): các việc dự kiến làm sau.
 
