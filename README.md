@@ -3,22 +3,50 @@
 
 SaigonOS KPI là ứng dụng theo dõi, đánh giá kết quả thực hiện nhiệm vụ của công chức hằng tháng theo Nghị định 335/2025/NĐ-CP. Ứng dụng chạy trên [SaigonOS](https://github.com/tynnpdhsp/SaigonOS) và được cài đặt bằng lệnh `saigonos apply`.
 
-Ứng dụng đang được xây dựng và chưa có phiên bản phát hành. Các thay đổi được ghi trong [CHANGELOG.md](CHANGELOG.md). Các văn bản mà ứng dụng làm theo và cách hiểu những chỗ văn bản chưa rõ được trình bày ở trang [Căn cứ pháp lý](docs/legal-basis.md). Các việc dự kiến làm sau được ghi trong [ROADMAP.md](ROADMAP.md).
+Phiên bản 0.1.0 gồm cơ sở dữ liệu, cách tính điểm tháng, đề xuất xếp loại năm, Row-Level Security (RLS) cho từng vai và lệnh tạo dữ liệu mẫu. Dữ liệu được đọc và ghi qua API của ứng dụng tại `/apps/kpi/api/`. Phiên bản này chưa có giao diện.
 
 ## Yêu cầu
 
 - SaigonOS 1.2.0 trở lên đang chạy, cài đặt theo trang [Cài đặt](https://github.com/tynnpdhsp/SaigonOS/blob/main/docs/install.md) của SaigonOS.
-- Node.js 24 trở lên, chỉ cần khi phát triển ứng dụng.
+- Node.js 24 trở lên để chạy lệnh tạo dữ liệu mẫu và khi phát triển ứng dụng.
 
 ## Cài đặt
 
-Các lệnh sau chạy trong môi trường conda `saigonos`:
+Các lệnh sau tải file release, kiểm tra mã băm rồi cài đặt ứng dụng. Các lệnh chạy trong môi trường conda `saigonos`:
+
+```bash
+curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v0.1.0/saigonos-kpi-0.1.0.tar.gz
+curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v0.1.0/SHA256SUMS
+sha256sum --check SHA256SUMS
+tar -xzf saigonos-kpi-0.1.0.tar.gz
+cd saigonos-kpi-0.1.0
+saigonos apply .
+```
+
+Cũng có thể lấy mã nguồn bằng Git:
 
 ```bash
 git clone https://github.com/tynnpdhsp/SaigonOS-KPI.git
 cd SaigonOS-KPI
 saigonos apply .
 ```
+
+## Dữ liệu mẫu
+
+Lệnh sau tạo một sở giả định có 30 công chức, dữ liệu từ tháng 1 tới tháng hiện tại và tài khoản Keycloak cho từng người. Lệnh chạy trong thư mục của ứng dụng và in tài khoản kèm mật khẩu:
+
+```bash
+npm run sample-data
+```
+
+Các tháng, tài khoản và các trường hợp có trong dữ liệu được trình bày ở trang [Dữ liệu mẫu](docs/sample-data.md).
+
+## Tài liệu
+
+- [Căn cứ pháp lý](docs/legal-basis.md): các văn bản mà ứng dụng làm theo, bộ cấu hình mặc định và cách hiểu những chỗ văn bản chưa rõ.
+- [Dữ liệu mẫu](docs/sample-data.md): lệnh tạo dữ liệu mẫu và nội dung của dữ liệu.
+- [CHANGELOG.md](CHANGELOG.md): các thay đổi của từng phiên bản.
+- [ROADMAP.md](ROADMAP.md): các việc dự kiến làm sau.
 
 ## Đóng góp
 

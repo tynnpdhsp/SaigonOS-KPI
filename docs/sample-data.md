@@ -1,0 +1,126 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+# Dữ liệu mẫu
+
+Lệnh `npm run sample-data` tạo dữ liệu của một cơ quan giả định để dùng thử ứng dụng. Lệnh tạo cả tài khoản Keycloak cho từng công chức. Tên người, tên cơ quan và mọi con số trong dữ liệu đều là giả định.
+
+## Chạy lệnh
+
+Lệnh chạy trên máy chủ đang chạy SaigonOS, sau khi đã cài đặt ứng dụng bằng `saigonos apply`. Máy cần Node.js 24 trở lên và quyền chạy `docker compose`. Lệnh được chạy trong thư mục của ứng dụng:
+
+```bash
+npm run sample-data
+```
+
+| Tùy chọn | Ý nghĩa |
+|---|---|
+| `--home THƯ_MỤC` | Thư mục làm việc của SaigonOS. Mặc định là biến môi trường `SAIGONOS_HOME`, nếu không có thì là `~/saigonos` |
+| `--today YYYY-MM-DD` | Ngày dùng để chia tháng. Mặc định là ngày hiện tại của cơ sở dữ liệu |
+
+Ví dụ, lệnh sau tạo dữ liệu như khi chạy vào ngày 10/12/2026:
+
+```bash
+npm run sample-data -- --today 2026-12-10
+```
+
+Lệnh dừng và không thay đổi gì trong các trường hợp sau:
+
+- Ứng dụng chưa được cài đặt.
+- Cơ sở dữ liệu đã có dữ liệu của ứng dụng, ví dụ đơn vị, công chức, danh mục sản phẩm hay kỳ đánh giá.
+- Keycloak đã có tài khoản trùng tên đăng nhập mà không do lệnh này tạo. Tài khoản do lệnh tạo có email dạng `<tên đăng nhập>@example.com`.
+
+Toàn bộ dữ liệu được ghi trong một transaction. Khi ghi lỗi, lệnh xóa các tài khoản Keycloak vừa tạo. Khi chạy xong, lệnh in tóm tắt dữ liệu, các trường hợp có trong dữ liệu và bảng tài khoản. Mật khẩu được sinh ngẫu nhiên và chỉ hiện một lần trong bảng này.
+
+## Các tháng
+
+Các tháng được chia theo ngày chạy lệnh:
+
+- Tháng hiện tại là tháng đang làm. Tháng này có việc đã duyệt, việc chờ duyệt, việc phải làm lại, việc quá hạn, việc chưa tới hạn và một việc có hạn vào ngày làm việc kế tiếp. Tháng này chưa có phiếu tháng.
+- Tháng trước đủ điều kiện để tổng hợp và khóa kết quả. Mọi việc đã được duyệt, mọi phiếu tháng đã được xác nhận và lãnh đạo đã có điểm đ, e.
+- Các tháng từ tháng 1 đến trước tháng trước đã được tổng hợp và khóa kết quả.
+
+Ví dụ, chạy lệnh ngày 10/12/2026 thì tháng 1 đến tháng 10/2026 đã khóa kết quả, tháng 11/2026 chờ tổng hợp và khóa kết quả, tháng 12/2026 đang làm. Tháng được tính theo kỳ của ứng dụng. Do đó, chạy lệnh sau ngày 15/12 thì tháng đang làm là tháng 1 năm sau, như cách hiểu 7 ở trang [Căn cứ pháp lý](legal-basis.md).
+
+Thời điểm khóa kết quả của các tháng đã khóa là lúc chạy lệnh.
+
+## Cơ quan
+
+Cơ quan giả định là Sở Khoa học và Công nghệ tỉnh Bình An. Sở có Giám đốc, hai Phó Giám đốc, Văn phòng Sở và 4 phòng, tổng cộng 30 công chức. Mã đơn vị được ghi vào thuộc tính `unit` của tài khoản Keycloak.
+
+| Mã đơn vị | Tên |
+|---|---|
+| `SKHCN` | Sở Khoa học và Công nghệ tỉnh Bình An |
+| `SKHCN-VP` | Văn phòng Sở |
+| `SKHCN-KHTC` | Phòng Kế hoạch - Tài chính |
+| `SKHCN-QLKH` | Phòng Quản lý khoa học |
+| `SKHCN-QLCN` | Phòng Quản lý công nghệ và đổi mới sáng tạo |
+| `SKHCN-CDS` | Phòng Chuyển đổi số |
+
+Mỗi công chức có role `kpi.cong-chuc`. Người đứng đầu các phòng có thêm `kpi.truong-phong`, Giám đốc và Phó Giám đốc có thêm `kpi.lanh-dao`, chuyên viên tổ chức cán bộ có thêm `kpi.to-chuc-can-bo`. Người đánh giá được xác định theo Điều 10 Nghị định 335/2025/NĐ-CP. Giám đốc do cấp trên đánh giá, nên chuyên viên tổ chức cán bộ ghi thay. Mỗi cấp phó được phân công phụ trách hai người, và điểm d của cấp phó tính theo hai người này.
+
+| Tài khoản | Họ và tên | Chức vụ | Đơn vị | Role |
+|---|---|---|---|---|
+| `lqthinh` | Lê Quang Thịnh | Giám đốc | `SKHCN` | `kpi.cong-chuc`, `kpi.lanh-dao` |
+| `vtmhanh` | Vũ Thị Minh Hạnh | Phó Giám đốc | `SKHCN` | `kpi.cong-chuc`, `kpi.lanh-dao` |
+| `vmkhoi` | Võ Minh Khôi | Phó Giám đốc | `SKHCN` | `kpi.cong-chuc`, `kpi.lanh-dao` |
+| `pqvinh` | Phan Quốc Vinh | Chánh Văn phòng | `SKHCN-VP` | `kpi.cong-chuc`, `kpi.truong-phong` |
+| `ntlanh` | Ngô Thị Lan Anh | Phó Chánh Văn phòng | `SKHCN-VP` | `kpi.cong-chuc` |
+| `dtttam` | Đỗ Thị Thanh Tâm | Chuyên viên chính | `SKHCN-VP` | `kpi.cong-chuc`, `kpi.to-chuc-can-bo` |
+| `bmquan` | Bùi Minh Quân | Chuyên viên | `SKHCN-VP` | `kpi.cong-chuc` |
+| `ltkoanh` | Lý Thị Kim Oanh | Văn thư viên | `SKHCN-VP` | `kpi.cong-chuc` |
+| `tvloc` | Trịnh Văn Lộc | Chuyên viên | `SKHCN-VP` | `kpi.cong-chuc` |
+| `dhnghia` | Đặng Hữu Nghĩa | Trưởng phòng | `SKHCN-KHTC` | `kpi.cong-chuc`, `kpi.truong-phong` |
+| `mttthao` | Mai Thị Thu Thảo | Phó Trưởng phòng | `SKHCN-KHTC` | `kpi.cong-chuc` |
+| `cnhan` | Châu Ngọc Hân | Chuyên viên | `SKHCN-KHTC` | `kpi.cong-chuc` |
+| `tqhuy` | Tạ Quang Huy | Chuyên viên | `SKHCN-KHTC` | `kpi.cong-chuc` |
+| `ltbtran` | Lâm Thị Bảo Trân | Kế toán viên | `SKHCN-KHTC` | `kpi.cong-chuc` |
+| `dtlong` | Dương Thành Long | Trưởng phòng | `SKHCN-QLKH` | `kpi.cong-chuc`, `kpi.truong-phong` |
+| `htnbich` | Hà Thị Ngọc Bích | Phó Trưởng phòng | `SKHCN-QLKH` | `kpi.cong-chuc` |
+| `katuan` | Kiều Anh Tuấn | Chuyên viên chính | `SKHCN-QLKH` | `kpi.cong-chuc` |
+| `tndlinh` | Tôn Nữ Diệu Linh | Chuyên viên | `SKHCN-QLKH` | `kpi.cong-chuc` |
+| `lvsang` | La Văn Sang | Chuyên viên | `SKHCN-QLKH` | `kpi.cong-chuc` |
+| `cmtri` | Cao Minh Trí | Trưởng phòng | `SKHCN-QLCN` | `kpi.cong-chuc`, `kpi.truong-phong` |
+| `ltpthao` | Lưu Thị Phương Thảo | Chuyên viên | `SKHCN-QLCN` | `kpi.cong-chuc` |
+| `tbnam` | Thái Bảo Nam | Chuyên viên | `SKHCN-QLCN` | `kpi.cong-chuc` |
+| `qtmduyen` | Quách Thị Mỹ Duyên | Chuyên viên | `SKHCN-QLCN` | `kpi.cong-chuc` |
+| `ovtai` | Ông Văn Tài | Chuyên viên | `SKHCN-QLCN` | `kpi.cong-chuc` |
+| `nhphuc` | Nguyễn Hoàng Phúc | Trưởng phòng | `SKHCN-CDS` | `kpi.cong-chuc`, `kpi.truong-phong` |
+| `ttkvy` | Trần Thị Khánh Vy | Phó Trưởng phòng | `SKHCN-CDS` | `kpi.cong-chuc` |
+| `hdkhoa` | Hồ Đăng Khoa | Chuyên viên | `SKHCN-CDS` | `kpi.cong-chuc` |
+| `pttxuan` | Phùng Thị Thanh Xuân | Chuyên viên | `SKHCN-CDS` | `kpi.cong-chuc` |
+| `dgbao` | Đinh Gia Bảo | Chuyên viên | `SKHCN-CDS` | `kpi.cong-chuc` |
+| `lthnhung` | Lại Thị Hồng Nhung | Chuyên viên | `SKHCN-CDS` | `kpi.cong-chuc` |
+
+Để thử theo từng vai, có thể dùng `ltpthao` cho công chức, `cmtri` cho trưởng phòng, `dtttam` cho tổ chức cán bộ và `lqthinh` cho lãnh đạo.
+
+## Danh mục sản phẩm
+
+- Danh mục của năm có kỳ đánh giá đã được Giám đốc phê duyệt. Danh mục có 20 sản phẩm thuộc nhóm 1 đến nhóm 4. Sản phẩm chuẩn là "Soạn thảo văn bản hành chính" với 5 điểm. Một sản phẩm chuẩn được tính là 2 giờ làm việc, dùng để quy đổi việc tính theo giờ.
+- 13 sản phẩm và điểm của chúng lấy từ bảng ví dụ ở mục 2 Phụ lục IV của sổ tay. Các sản phẩm chỉ có ở cơ quan trung ương, như dự thảo nghị định hay thông tư, không được đưa vào. 7 sản phẩm còn lại lấy từ ví dụ lập danh mục ở mục 1 Phụ lục IV. Sổ tay không chấm điểm các sản phẩm này, nên dữ liệu mẫu tự đặt điểm trong khung điểm của nhóm.
+- Danh mục của năm sau là bản nháp. Bản nháp có thêm 2 sản phẩm và chấm "Phát hành văn bản" 3 điểm, cho hệ số 0,6 như ví dụ ở Chương II của sổ tay.
+
+## Các trường hợp có trong dữ liệu
+
+Mỗi công chức được giao các việc phù hợp với vị trí việc làm, gồm việc theo danh mục, việc ngoài danh mục có hệ số tạm, việc bổ trợ quy đổi theo giờ, việc làm chung chia tỷ trọng, việc nhận thêm và việc đột xuất. Một số việc chậm hạn, phải làm lại hoặc chỉ hoàn thành một phần. Một số việc chậm hoặc phải làm lại được người đánh giá xác nhận lý do khách quan. Ở một số phiếu tháng, người đánh giá sửa điểm tự chấm và ghi lý do.
+
+Dữ liệu có các trường hợp sau. Những trường hợp gắn với tháng chỉ có khi các tháng đó đã có dữ liệu.
+
+- Năm chuyên viên đạt từ 93 điểm trở lên ở mọi tháng: Bùi Minh Quân, Tạ Quang Huy, Kiều Anh Tuấn, Tôn Nữ Diệu Linh và Hồ Đăng Khoa. Số người này nhiều hơn trần 20% số người xếp loại xuất sắc của nhóm chuyên viên (điểm a khoản 5 Điều 20).
+- Chánh Văn phòng Phan Quốc Vinh có điểm cao, nhưng mức xếp loại năm của Văn phòng Sở chỉ là hoàn thành tốt nhiệm vụ. Theo khoản 6 Điều 20, người đứng đầu không được xếp loại cao hơn mức của tổ chức. Sở và các phòng còn lại có mức hoàn thành xuất sắc nhiệm vụ, trừ Phòng Quản lý công nghệ và đổi mới sáng tạo có mức hoàn thành tốt nhiệm vụ.
+- Ông Văn Tài có tháng đã khóa gần nhất dưới 50 điểm. Trong tháng đó, điểm d của Trưởng phòng Cao Minh Trí và của Giám đốc còn 50%, và Trưởng phòng Cao Minh Trí bị chấm 50% ở điểm đ. Ông Văn Tài cũng gửi một kiến nghị về kết quả của tháng này. Trong tháng đang làm, Ông Văn Tài có nhiều việc quá hạn.
+- Thái Bảo Nam bị kỷ luật khiển trách trong năm, nên được đề xuất xếp loại năm là không hoàn thành nhiệm vụ (khoản 4 Điều 20).
+- Đinh Gia Bảo vào làm từ tháng thứ tư trước tháng đang làm, nên chưa đủ 06 tháng để xếp loại năm (khoản 1 Điều 11).
+- Lại Thị Hồng Nhung nghỉ thai sản từ tháng 1 đến tháng 3. La Văn Sang nghỉ ốm một tháng, Trịnh Văn Lộc nghỉ việc riêng không hưởng lương một tháng. Tháng nghỉ không có việc và không có điểm.
+- Ở tháng đã khóa thứ hai tính từ cuối và ở tháng đang làm, mỗi tháng có một việc được chuyển cho đồng nghiệp. Việc chuyển đi vẫn được tính vào tổng số việc được giao của người chuyển.
+- Có ba kiến nghị về kết quả các tháng đã khóa. Một kiến nghị đã được trả lời, một còn trong hạn 07 ngày làm việc, một đã quá hạn.
+
+## Tạo lại dữ liệu mẫu
+
+Dữ liệu của tháng đã khóa không sửa hay xóa được, kể cả khi sửa thẳng trong cơ sở dữ liệu. Để tạo lại dữ liệu mẫu, gỡ hẳn ứng dụng, cài đặt lại rồi chạy lại lệnh trong thư mục của ứng dụng:
+
+```bash
+saigonos remove kpi --purge --yes
+saigonos apply .
+npm run sample-data
+```
+
+Lệnh dùng lại các tài khoản Keycloak do chính lệnh tạo ở lần trước và đặt mật khẩu mới cho các tài khoản này.
