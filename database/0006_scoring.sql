@@ -273,7 +273,7 @@ BEGIN
     IF incomplete > 0 THEN
         RAISE EXCEPTION 'Còn % công chức chưa đủ dữ liệu để tính điểm của kỳ', incomplete;
     END IF;
-    PERFORM set_config('kpi.closing', period::text, true);
+    EXECUTE format('SET LOCAL kpi.closing = %L', period);
     INSERT INTO kpi.period_results (
         period_id, official_id, unit_id, role, absent, assigned, completed, on_time, quality,
         a, b, c, d, dd, e, result_rate, result_points, general_points, total
@@ -286,7 +286,7 @@ BEGIN
     UPDATE kpi.periods
     SET status = 'closed', closed_at = now(), closed_by = core.uid(), config_version_id = (kpi.current_config()).id
     WHERE periods.id = close_period.period;
-    PERFORM set_config('kpi.closing', '', true);
+    SET LOCAL kpi.closing = '';
     RETURN closed;
 END
 $$;
@@ -331,4 +331,4 @@ CREATE TRIGGER audit AFTER INSERT ON period_results FOR EACH ROW EXECUTE FUNCTIO
 
 GRANT SELECT ON assignment_scores, period_results TO kpi_user;
 REVOKE EXECUTE ON FUNCTION compute_scores(integer) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION period_scores(integer), average_results(integer, integer, integer), close_period(integer) TO kpi_user;
+GRANT EXECUTE ON FUNCTION period_config(integer), period_scores(integer), average_results(integer, integer, integer), close_period(integer) TO kpi_user;

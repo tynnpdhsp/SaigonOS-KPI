@@ -61,3 +61,7 @@ GRANT EXECUTE ON FUNCTION core.audit(), core.append_only() TO kpi;
 
 CREATE SCHEMA kpi AUTHORIZATION kpi;
 GRANT USAGE ON SCHEMA kpi TO kpi_user, workflow;
+ALTER DEFAULT PRIVILEGES FOR ROLE kpi REVOKE EXECUTE ON ROUTINES FROM PUBLIC;
+
+REVOKE EXECUTE ON FUNCTION pg_catalog.set_config(text, text, boolean) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION pg_catalog.set_config(text, text, boolean) TO authenticator;

@@ -130,3 +130,4 @@ CREATE TRIGGER audit AFTER INSERT OR UPDATE OR DELETE ON general_criteria FOR EA
 CREATE TRIGGER audit AFTER INSERT OR UPDATE OR DELETE ON calendar_days FOR EACH ROW EXECUTE FUNCTION core.audit();
 
 GRANT SELECT ON config_versions, general_sections, general_criteria, calendar_days TO kpi_user;
+GRANT EXECUTE ON FUNCTION current_config() TO kpi_user;

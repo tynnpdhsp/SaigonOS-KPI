@@ -45,6 +45,43 @@ test("functions that read every row are declared by the owner and keep an empty 
   assert.deepEqual(rows, []);
 });
 
+test("the api role can call only the functions that the api, the views and the policies need", async () => {
+  const rows = await db.superuser(
+    `SELECT p.proname AS name
+     FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace
+     WHERE n.nspname = 'kpi' AND has_function_privilege('kpi_user', p.oid, 'EXECUTE')
+     ORDER BY p.proname`,
+  );
+  assert.deepEqual(
+    rows.map((row) => row.name),
+    [
+      "acts_as_evaluator",
+      "annual_proposals",
+      "average_results",
+      "can_evaluate",
+      "can_view",
+      "close_period",
+      "coefficient",
+      "current_config",
+      "me",
+      "period_config",
+      "period_scores",
+    ],
+  );
+});
+
+test("no function of the app calls set_config, which the core keeps for itself", async () => {
+  const rows = await db.superuser(
+    `WITH app AS MATERIALIZED (
+        SELECT p.oid, p.proname
+        FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'kpi' AND p.prokind IN ('f', 'p')
+     )
+     SELECT proname AS name FROM app WHERE pg_get_functiondef(oid) ILIKE '%set_config%'`,
+  );
+  assert.deepEqual(rows, []);
+});
+
 test("calls without a token cannot reach the schema of the app", async () => {
   await assert.rejects(db.superuser("SET LOCAL ROLE anon; SELECT count(*) FROM kpi.officials"), /permission denied for schema kpi/);
 });

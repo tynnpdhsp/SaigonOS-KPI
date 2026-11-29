@@ -37,7 +37,7 @@ async function closedMonths(totals: Map<number, number>, months = 12, skip: Map<
   for (let number = 1; number <= months; number++) {
     const [row] = await db.owner("INSERT INTO periods (year, number) VALUES ($1, $2) RETURNING id", [year, number]);
     const id = Number(row!.id);
-    const statements: [string, unknown[]][] = [["SELECT set_config('kpi.closing', $1, true)", [String(id)]]];
+    const statements: [string, unknown[]][] = [[`SET LOCAL kpi.closing = '${id}'`, []]];
     for (const [official, total] of totals) {
       const value = number <= (skip.get(official) ?? 0) ? null : total;
       statements.push([

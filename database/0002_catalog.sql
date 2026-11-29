@@ -136,3 +136,4 @@ CREATE TRIGGER audit AFTER INSERT OR UPDATE OR DELETE ON complexity_groups FOR E
 CREATE TRIGGER audit AFTER INSERT OR UPDATE OR DELETE ON products FOR EACH ROW EXECUTE FUNCTION core.audit();
 
 GRANT SELECT ON catalogs, complexity_groups, products, catalog_products TO kpi_user;
+GRANT EXECUTE ON FUNCTION coefficient(numeric, numeric) TO kpi_user;

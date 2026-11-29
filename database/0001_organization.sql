@@ -147,3 +147,4 @@ CREATE TRIGGER audit AFTER INSERT OR UPDATE OR DELETE ON officials FOR EACH ROW 
 CREATE TRIGGER audit AFTER INSERT OR UPDATE OR DELETE ON supervision FOR EACH ROW EXECUTE FUNCTION core.audit();
 
 GRANT SELECT ON units, job_positions, officials, supervision TO kpi_user;
+GRANT EXECUTE ON FUNCTION me(), can_view(integer), can_evaluate(integer), acts_as_evaluator(integer) TO kpi_user;

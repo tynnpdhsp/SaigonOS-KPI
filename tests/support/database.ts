@@ -143,13 +143,13 @@ export class TestDatabase {
   private async run(role: string | null, claims: object | null, text: string, values: unknown[]): Promise<Row[]> {
     await this.client.query("BEGIN");
     try {
+      if (claims !== null) {
+        await this.client.query("SELECT set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
+      }
       if (role !== null) {
         await this.client.query(`SET LOCAL ROLE ${role}`);
       }
       await this.client.query("SET LOCAL search_path = kpi");
-      if (claims !== null) {
-        await this.client.query("SELECT set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
-      }
       const result = await this.client.query(text, values);
       await this.client.query("COMMIT");
       return result.rows as Row[];
