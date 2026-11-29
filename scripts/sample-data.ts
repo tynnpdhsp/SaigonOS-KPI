@@ -1,0 +1,258 @@
+// SPDX-License-Identifier: Apache-2.0
+import { spawnSync } from "node:child_process";
+import { randomInt } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { EMAIL_DOMAIN, PEOPLE, UNITS, type Person } from "./sample/data.ts";
+import { buildSample, type Calendar, currentStates, fullName, HAS_DATA, label, renderSql, type Sample } from "./sample/generate.ts";
+
+const REALM = "saigonos";
+const USAGE = `Cách dùng: npm run sample-data -- [--home THƯ_MỤC] [--today YYYY-MM-DD]
+
+Tạo dữ liệu mẫu của một sở giả định và tài khoản Keycloak cho từng công chức.
+Lệnh chạy trên máy chủ đang chạy SaigonOS, sau khi đã cài đặt ứng dụng bằng saigonos apply.
+
+  --home   Thư mục làm việc của SaigonOS, mặc định là biến SAIGONOS_HOME hoặc ~/saigonos
+  --today  Ngày dùng để chia tháng, mặc định là ngày hiện tại của cơ sở dữ liệu`;
+
+class Failure extends Error {}
+
+interface User {
+  id: string;
+  email?: string;
+}
+
+function fail(message: string): never {
+  throw new Failure(message);
+}
+
+function readEnv(home: string): Record<string, string> {
+  let text: string;
+  try {
+    text = readFileSync(join(home, ".env"), "utf8");
+  } catch {
+    fail(`Không đọc được file .env trong thư mục làm việc ${home}. Hãy chạy saigonos init trước, hoặc chỉ đúng thư mục bằng --home.`);
+  }
+  return Object.fromEntries(
+    text
+      .split("\n")
+      .filter((line) => line.includes("=") && !line.startsWith("#"))
+      .map((line) => [line.slice(0, line.indexOf("=")).trim(), line.slice(line.indexOf("=") + 1).trim()]),
+  );
+}
+
+function psql(home: string, sql: string): string[][] {
+  const result = spawnSync(
+    "docker",
+    ["compose", "exec", "-T", "postgres", "psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-At", "-F", "\t", "-U", "postgres", "-d", "saigonos"],
+    { cwd: home, input: sql, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+  );
+  if (result.error) {
+    fail(`Không chạy được lệnh docker compose: ${result.error.message}`);
+  }
+  if (result.status !== 0) {
+    fail(`Lệnh psql trong service postgres báo lỗi:\n${result.stderr.trim()}`);
+  }
+  return result.stdout
+    .split("\n")
+    .filter((line) => line !== "")
+    .map((line) => line.split("\t"));
+}
+
+function password(): string {
+  const alphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  for (;;) {
+    const groups = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join(""));
+    const value = groups.join("-");
+    if (/[a-z]/.test(value) && /[A-Z]/.test(value) && /[0-9]/.test(value)) {
+      return value;
+    }
+  }
+}
+
+function validDay(day: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && new Date(`${day}T00:00:00Z`).toISOString().startsWith(day);
+}
+
+class Keycloak {
+  private readonly base: string;
+  private readonly secret: string;
+  private token = "";
+  private expires = 0;
+
+  constructor(port: string, secret: string) {
+    this.base = `http://localhost:${port}/auth`;
+    this.secret = secret;
+  }
+
+  private async login(): Promise<string> {
+    if (Date.now() < this.expires) {
+      return this.token;
+    }
+    let response: Response;
+    try {
+      response = await fetch(`${this.base}/realms/master/protocol/openid-connect/token`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ grant_type: "password", client_id: "admin-cli", username: "admin", password: this.secret }),
+      });
+    } catch (error) {
+      fail(`Không kết nối được tới Keycloak tại ${this.base}: ${(error as Error).message}`);
+    }
+    if (!response.ok) {
+      fail(`Keycloak từ chối tài khoản quản trị admin, mã ${response.status}. Hãy kiểm tra KEYCLOAK_ADMIN_PASSWORD trong file .env.`);
+    }
+    const body = (await response.json()) as { access_token: string; expires_in: number };
+    this.token = body.access_token;
+    this.expires = Date.now() + (body.expires_in - 15) * 1000;
+    return this.token;
+  }
+
+  async call(method: string, path: string, body?: unknown): Promise<Response> {
+    const response = await fetch(`${this.base}/admin/realms/${REALM}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${await this.login()}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!response.ok && response.status !== 404) {
+      fail(`Keycloak trả lời ${method} ${path} bằng mã ${response.status}: ${(await response.text()).slice(0, 300)}`);
+    }
+    return response;
+  }
+}
+
+function representation(person: Person): Record<string, unknown> {
+  return {
+    username: person.username,
+    enabled: true,
+    firstName: person.given,
+    lastName: person.family,
+    email: `${person.username}@${EMAIL_DOMAIN}`,
+    emailVerified: true,
+    attributes: { unit: [person.unit] },
+  };
+}
+
+function table(rows: string[][]): string {
+  const widths = rows[0]!.map((_, column) => Math.max(...rows.map((row) => row[column]!.length)));
+  return rows.map((row) => row.map((cell, column) => cell.padEnd(widths[column]!)).join("  ").trimEnd()).join("\n");
+}
+
+function summary(sample: Sample, passwords: Map<string, string>): string {
+  const number = (value: number): string => value.toLocaleString("vi-VN");
+  const agency = UNITS[0]!;
+  const approved = sample.approvedYears.map((year) => `năm ${year}`).join(" và ");
+  const states = currentStates(sample);
+  const closed = sample.closed;
+  const lines = [
+    `Đã tạo dữ liệu mẫu theo ngày ${sample.today.split("-").reverse().join("/")}.`,
+    `- Cơ quan: ${agency.name}, gồm ${UNITS.length - 1} đơn vị và ${PEOPLE.length} công chức.`,
+    `- Danh mục sản phẩm ${approved} đã được phê duyệt. Danh mục năm ${sample.draftYear} là bản nháp.`,
+    closed.length > 0
+      ? `- Tháng ${label(closed[0]!)} đến tháng ${label(closed.at(-1)!)} đã tổng hợp và khóa kết quả.`
+      : "- Chưa có tháng nào đã tổng hợp và khóa kết quả.",
+    `- Tháng ${label(sample.pending)} đủ điều kiện để tổng hợp và khóa kết quả.`,
+    `- Tháng ${label(sample.current)} đang làm: ${states.approved} việc đã duyệt, ${states.waiting} việc chờ duyệt, ${states.rework} việc phải làm lại, ${states.overdue} việc quá hạn, ${states.open} việc chưa tới hạn.`,
+    `- Tổng cộng ${number(sample.tasks.length)} việc được giao, ${number(sample.forms.length)} phiếu tháng, ${sample.appeals.length} kiến nghị.`,
+    "",
+    "Các trường hợp có trong dữ liệu:",
+    ...sample.cases.map((item) => `- ${item}`),
+    "",
+    "Tài khoản đăng nhập. Mật khẩu chỉ hiện một lần ở đây:",
+    table([
+      ["Tài khoản", "Mật khẩu", "Họ và tên", "Chức vụ", "Đơn vị", "Role"],
+      ...PEOPLE.map((person) => [person.username, passwords.get(person.username)!, fullName(person), person.title, person.unit, person.roles.join(", ")]),
+    ]),
+  ];
+  return lines.join("\n");
+}
+
+async function main(): Promise<void> {
+  const { values } = parseArgs({ options: { home: { type: "string" }, today: { type: "string" }, help: { type: "boolean", short: "h" } } });
+  if (values.help) {
+    console.log(USAGE);
+    return;
+  }
+  const home = resolve(values.home ?? process.env.SAIGONOS_HOME ?? join(homedir(), "saigonos"));
+  const env = readEnv(home);
+  if (values.today !== undefined && !validDay(values.today)) {
+    fail(`Ngày ${values.today} không hợp lệ. Hãy ghi theo dạng YYYY-MM-DD, ví dụ 2026-12-10.`);
+  }
+  const [installed] = psql(home, "SELECT current_date, to_regnamespace('kpi') IS NOT NULL;");
+  if (installed?.[1] !== "t") {
+    fail("Chưa cài đặt ứng dụng kpi. Hãy chạy lệnh saigonos apply trong thư mục của ứng dụng trước.");
+  }
+  const [state, ...days] = psql(home, `SELECT ${HAS_DATA}, (kpi.current_config()).year_end_day;\nSELECT day, kind FROM kpi.calendar_days;`);
+  if (state?.[0] === "t") {
+    fail("Cơ sở dữ liệu đã có dữ liệu của ứng dụng kpi. Lệnh chỉ tạo dữ liệu mẫu cho ứng dụng vừa cài đặt, chưa có dữ liệu.");
+  }
+  const calendar: Calendar = new Map(days.map(([day, kind]) => [day!, kind as "holiday" | "workday"]));
+  const sample = buildSample({ today: values.today ?? installed[0]!, yearEndDay: Number(state![1]), calendar });
+
+  const keycloak = new Keycloak(env.SAIGONOS_KEYCLOAK_PORT ?? "", env.KEYCLOAK_ADMIN_PASSWORD ?? "");
+  const roles = new Map<string, unknown>();
+  for (const name of new Set(PEOPLE.flatMap((person) => person.roles))) {
+    const response = await keycloak.call("GET", `/roles/${encodeURIComponent(name)}`);
+    if (response.status === 404) {
+      fail(`Keycloak chưa có realm role ${name}. Hãy chạy lệnh saigonos apply trong thư mục của ứng dụng trước.`);
+    }
+    roles.set(name, await response.json());
+  }
+  const existing = new Map<string, User>();
+  for (const person of PEOPLE) {
+    const response = await keycloak.call("GET", `/users?exact=true&username=${encodeURIComponent(person.username)}`);
+    const [user] = (await response.json()) as User[];
+    if (user) {
+      existing.set(person.username, user);
+    }
+  }
+  const foreign = [...existing].filter(([username, user]) => user.email !== `${username}@${EMAIL_DOMAIN}`).map(([username]) => username);
+  if (foreign.length > 0) {
+    fail(`Keycloak đã có tài khoản ${foreign.join(", ")} không do lệnh này tạo. Lệnh dừng và không thay đổi gì.`);
+  }
+
+  const created: string[] = [];
+  const accounts = new Map<string, string>();
+  const passwords = new Map<string, string>();
+  try {
+    for (const person of PEOPLE) {
+      const secret = password();
+      let id = existing.get(person.username)?.id;
+      if (id) {
+        await keycloak.call("PUT", `/users/${id}`, representation(person));
+        await keycloak.call("PUT", `/users/${id}/reset-password`, { type: "password", value: secret, temporary: false });
+      } else {
+        const response = await keycloak.call("POST", "/users", {
+          ...representation(person),
+          credentials: [{ type: "password", value: secret, temporary: false }],
+        });
+        id = response.headers.get("Location")?.split("/").pop();
+        if (!id) {
+          fail(`Keycloak không trả về mã của tài khoản ${person.username}.`);
+        }
+        created.push(id);
+      }
+      await keycloak.call(
+        "POST",
+        `/users/${id}/role-mappings/realm`,
+        person.roles.map((name) => roles.get(name)),
+      );
+      accounts.set(person.username, id);
+      passwords.set(person.username, secret);
+    }
+    psql(home, renderSql(sample, accounts));
+  } catch (error) {
+    for (const id of created) {
+      await keycloak.call("DELETE", `/users/${id}`).catch(() => undefined);
+    }
+    throw error;
+  }
+  console.log(summary(sample, passwords));
+}
+
+main().catch((error: unknown) => {
+  console.error(error instanceof Failure ? error.message : error);
+  process.exitCode = 1;
+});
