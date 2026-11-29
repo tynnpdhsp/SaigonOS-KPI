@@ -1,0 +1,31 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+# Nhật ký thay đổi
+
+File này ghi lại các thay đổi đáng chú ý của SaigonOS KPI. Cách ghi tuân theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Số phiên bản tuân theo [Semantic Versioning](https://semver.org/lang/vi/).
+
+Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chưa có trong release nào.
+
+## [Chưa phát hành]
+
+## [0.1.0] - 2026-11-29
+
+### Thêm
+
+- Bản khai báo của ứng dụng `kpi` với bốn role `kpi.cong-chuc`, `kpi.truong-phong`, `kpi.to-chuc-can-bo` và `kpi.lanh-dao`.
+- Luật truy cập API: chỉ người có role của ứng dụng gọi được API. Chỉ tổ chức cán bộ được tổng hợp và khóa kết quả của kỳ, ghi tháng vắng, căn cứ xếp loại và mức xếp loại của tổ chức. Chỉ lãnh đạo được ghi quyết định xếp loại năm.
+- Bảng đơn vị, vị trí việc làm, công chức và phân công cấp phó. Người đánh giá của mỗi công chức được xác định theo Điều 10 Nghị định 335/2025/NĐ-CP.
+- Danh mục sản phẩm theo năm với 5 nhóm độ phức tạp, khung điểm và một sản phẩm chuẩn. Hệ số quy đổi bằng điểm của sản phẩm chia điểm của sản phẩm chuẩn, làm tròn một chữ số thập phân. Danh mục đã phê duyệt thì không sửa được.
+- Bộ cấu hình mặc định theo Nghị định 335/2025/NĐ-CP. Mỗi lần đổi cấu hình tạo một phiên bản mới.
+- Mười tiêu chí chung của Mẫu số 01 và bảng ngày nghỉ, ngày làm bù năm 2026 để đếm ngày làm việc.
+- Kỳ theo dõi theo tháng hoặc theo quý. Kỳ tháng 12 tính các việc có hạn tới ngày 15/12, các việc có hạn sau đó tính vào kỳ tháng 1 năm sau.
+- Việc được giao giữ hệ số của danh mục đã phê duyệt tại lúc giao, có tỷ trọng cho việc làm chung hoặc kéo dài, và quy đổi theo giờ cho việc bổ trợ. Chỉ người đánh giá của công chức mới giao và duyệt việc.
+- Phiếu tháng theo Mẫu số 01: công chức tự chấm 10 tiêu chí chung rồi nộp, người đánh giá trả lại hoặc xác nhận, sửa điểm phải ghi lý do. Phiếu đã xác nhận thì không sửa được.
+- Điểm đ, e của lãnh đạo, tháng vắng vì ốm, thai sản hay việc riêng, căn cứ xếp loại không hoàn thành theo khoản 4 Điều 20 và mức xếp loại của tổ chức. Tổ chức cán bộ ghi thay cho người đứng đầu cơ quan, là người do cấp trên đánh giá.
+- Tính điểm tháng theo Điều 14 đến 17 và Bảng 1 đến 3 của sổ tay: số lượng, chất lượng, tiến độ, điểm d, đ, e của lãnh đạo, điểm kết quả tối đa 70 và điểm tháng. Lãnh đạo được tính sau những người thuộc phạm vi của mình.
+- Tổng hợp và khóa kết quả của kỳ: kết quả được lưu lại, kỳ đã chốt không thêm, sửa hay xóa được dữ liệu, kể cả khi sửa thẳng trong cơ sở dữ liệu. Điểm quý, 6 tháng và năm là trung bình các kỳ đã chốt.
+- Đề xuất xếp loại năm theo Điều 11 và Điều 20: trung bình các kỳ đã chốt, không xếp loại khi công tác dưới 06 tháng trừ nghỉ ốm và thai sản, không hoàn thành khi có căn cứ ở khoản 4 Điều 20, trần 20% hoặc 25% số người xuất sắc, người đứng đầu không cao hơn mức của tổ chức.
+- Quyết định xếp loại năm ghi số và ngày ký của quyết định công nhận, giữ mọi phiên bản. Kiến nghị có hạn giải quyết 07 ngày làm việc.
+- Lệnh `npm run sample-data` tạo dữ liệu mẫu của một sở giả định có 30 công chức và tài khoản Keycloak có role và thuộc tính `unit` cho từng người. Các tháng được chia theo ngày chạy lệnh: tháng trước chờ tổng hợp và khóa kết quả, các tháng trước nữa đã khóa, tháng này đang làm. Lệnh dừng khi ứng dụng đã có dữ liệu.
+
+[Chưa phát hành]: https://github.com/tynnpdhsp/SaigonOS-KPI/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v0.1.0

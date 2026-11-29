@@ -1,0 +1,23 @@
+{
+  "name": "saigonos-kpi",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "deps": "node scripts/dependencies.ts",
+    "sample-data": "node scripts/sample-data.ts",
+    "typecheck": "tsc",
+    "test": "node --test tests/*.test.ts",
+    "test:integration": "node --test --test-concurrency=1 tests/integration/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@types/pg": "8.23.1",
+    "pg": "8.23.1",
+    "typescript": "7.0.2"
+  }
+}

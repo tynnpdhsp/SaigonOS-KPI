@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: Apache-2.0
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+interface Rule {
+  methods?: string[];
+  paths?: string[];
+  roles: string[];
+}
+
+interface Manifest {
+  name: string;
+  version: string;
+  roles: { name: string; description: string }[];
+  access: Rule[];
+}
+
+function readJson<T>(file: string): T {
+  return JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8")) as T;
+}
+
+const manifest = readJson<Manifest>("saigonos-app.json");
+const pkg = readJson<{ version: string }>("package.json");
+const ROLES = ["kpi.cong-chuc", "kpi.truong-phong", "kpi.to-chuc-can-bo", "kpi.lanh-dao"];
+
+test("manifest names the app kpi with the package version", () => {
+  assert.equal(manifest.name, "kpi");
+  assert.equal(manifest.version, pkg.version);
+});
+
+test("manifest declares the four roles of the app", () => {
+  assert.deepEqual(
+    manifest.roles.map((role) => role.name),
+    ROLES,
+  );
+});
+
+test("every api call needs one of the roles of the app", () => {
+  const gate = manifest.access.find((rule) => !rule.methods && !rule.paths);
+  assert.deepEqual(gate?.roles, ROLES);
+});
+
+test("rules for single endpoints name only declared roles", () => {
+  for (const rule of manifest.access) {
+    assert.ok(rule.roles.every((role) => ROLES.includes(role)), JSON.stringify(rule));
+  }
+  const closing = manifest.access.find((rule) => rule.paths?.includes("/rpc/close_period"));
+  assert.deepEqual(closing?.roles, ["kpi.to-chuc-can-bo"]);
+});

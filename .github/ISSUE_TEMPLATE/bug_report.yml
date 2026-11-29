@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Báo lỗi
+description: Báo cáo một lỗi của SaigonOS KPI
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: Mô tả lỗi
+      description: Mô tả lỗi gặp phải và kết quả mong đợi.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Các bước tái hiện lỗi
+      placeholder: |
+        1. Đăng nhập bằng tài khoản có role ...
+        2. Mở trang ...
+        3. Lỗi xuất hiện ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Phiên bản của ứng dụng và của SaigonOS
+      description: Trường `version` trong file `saigonos-app.json` và kết quả của lệnh `saigonos --version`.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Môi trường
+      description: Hệ điều hành, trình duyệt, phiên bản Docker.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log lỗi
+      description: Dán nguyên văn thông báo lỗi. Cần xóa mật khẩu và khóa bí mật trước khi gửi.
+      render: text

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://raw.githubusercontent.com/tynnpdhsp/SaigonOS/main/schemas/saigonos-app.schema.json",
+  "name": "kpi",
+  "title": "Đánh giá công chức theo KPI",
+  "version": "0.1.0",
+  "roles": [
+    {
+      "name": "kpi.cong-chuc",
+      "description": "Xem việc được giao, nộp sản phẩm, tự chấm tiêu chí chung và xem điểm của mình"
+    },
+    {
+      "name": "kpi.truong-phong",
+      "description": "Giao việc, duyệt sản phẩm, xác nhận phiếu tháng và xem điểm của phòng mình"
+    },
+    {
+      "name": "kpi.to-chuc-can-bo",
+      "description": "Quản lý danh mục sản phẩm và kỳ đánh giá, tổng hợp và khóa kết quả tháng"
+    },
+    {
+      "name": "kpi.lanh-dao",
+      "description": "Xem kết quả của cả cơ quan, quyết định xếp loại năm và giải quyết kiến nghị"
+    }
+  ],
+  "database": "database",
+  "access": [
+    {
+      "roles": ["kpi.cong-chuc", "kpi.truong-phong", "kpi.to-chuc-can-bo", "kpi.lanh-dao"]
+    },
+    {
+      "methods": ["POST"],
+      "paths": ["/rpc/close_period"],
+      "roles": ["kpi.to-chuc-can-bo"]
+    },
+    {
+      "methods": ["POST"],
+      "paths": ["/annual_ratings"],
+      "roles": ["kpi.lanh-dao"]
+    },
+    {
+      "methods": ["POST", "PATCH", "PUT", "DELETE"],
+      "paths": ["/absences", "/rating_conditions", "/org_ratings"],
+      "roles": ["kpi.to-chuc-can-bo"]
+    }
+  ]
+}

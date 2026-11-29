@@ -1,0 +1,139 @@
+# SPDX-License-Identifier: Apache-2.0
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  SAIGONOS_VERSION: "1.2.0"
+  SAIGONOS_SHA256: 95109b7f538352f625a904078df21a0dd83846ed0c1e3b0b3a38673f2c6cc207
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Cài đặt công cụ từ lock file
+        run: npm ci
+      - name: Kiểm tra giấy phép
+        run: pipx run --spec reuse==6.3.0 reuse lint
+      - name: Kiểm tra kiểu của mã TypeScript
+        run: npm run typecheck
+      - name: Kiểm tra DEPENDENCIES.md khớp với lock file
+        run: npm run deps -- --check
+
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18.6-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      KPI_TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:55432/postgres
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Cài đặt công cụ từ lock file
+        run: npm ci
+      - name: Chạy unit test
+        run: npm test
+
+  manifest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Cài đặt SaigonOS từ file release
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLO "https://github.com/tynnpdhsp/SaigonOS/releases/download/v${SAIGONOS_VERSION}/saigonos-${SAIGONOS_VERSION}.tar.gz"
+          echo "${SAIGONOS_SHA256}  saigonos-${SAIGONOS_VERSION}.tar.gz" | sha256sum --check
+          tar -xzf "saigonos-${SAIGONOS_VERSION}.tar.gz"
+          pip install "./saigonos-${SAIGONOS_VERSION}"
+      - name: Kiểm tra bản khai báo và các thư mục của ứng dụng
+        run: |
+          saigonos init --home "$RUNNER_TEMP/saigonos"
+          saigonos apply --check --home "$RUNNER_TEMP/saigonos" .
+
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Cài đặt SaigonOS từ file release
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLO "https://github.com/tynnpdhsp/SaigonOS/releases/download/v${SAIGONOS_VERSION}/saigonos-${SAIGONOS_VERSION}.tar.gz"
+          echo "${SAIGONOS_SHA256}  saigonos-${SAIGONOS_VERSION}.tar.gz" | sha256sum --check
+          tar -xzf "saigonos-${SAIGONOS_VERSION}.tar.gz"
+          pip install "./saigonos-${SAIGONOS_VERSION}"
+      - name: Cài đặt công cụ từ lock file
+        run: npm ci
+      - name: Khởi động SaigonOS và cài đặt ứng dụng
+        run: |
+          saigonos init --home "$RUNNER_TEMP/saigonos" --no-monitoring
+          saigonos up --home "$RUNNER_TEMP/saigonos"
+          saigonos apply --home "$RUNNER_TEMP/saigonos" .
+      - name: Chạy integration test trên SaigonOS thật
+        env:
+          SAIGONOS_HOME: ${{ runner.temp }}/saigonos
+        run: npm run test:integration
+      - name: In log của các service khi có lỗi
+        if: failure()
+        working-directory: ${{ runner.temp }}/saigonos
+        run: docker compose logs --no-color --tail 200 postgres postgrest apisix keycloak core
+
+  required:
+    if: always()
+    needs: [lint, test, manifest, integration]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Kiểm tra mọi job ở trên đều đạt
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: for result in $RESULTS; do test "$result" = success; done

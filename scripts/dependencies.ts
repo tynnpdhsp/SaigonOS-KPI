@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: Apache-2.0
+import { readFileSync, writeFileSync } from "node:fs";
+
+const OUTPUT = "DEPENDENCIES.md";
+const TAG = ["SPDX", "License", "Identifier"].join("-");
+const LIBRARY_LICENSES = ["0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MIT"];
+const TOOL_LICENSES = [...LIBRARY_LICENSES];
+const DESCRIPTIONS: Record<string, string> = {
+  "@types/node": "Khai báo kiểu cho các API của Node.js",
+  "@types/pg": "Khai báo kiểu cho thư viện pg",
+  pg: "Kết nối PostgreSQL trong unit test của các file SQL",
+  typescript: "Kiểm tra kiểu của mã TypeScript",
+};
+
+interface LockEntry {
+  version?: string;
+  license?: string;
+  dev?: boolean;
+}
+
+interface Row {
+  name: string;
+  version: string;
+  license: string;
+  description: string;
+}
+
+function readJson<T>(path: string): T {
+  return JSON.parse(readFileSync(path, "utf8")) as T;
+}
+
+function allowed(expression: string, licenses: string[]): boolean {
+  const plain = expression.replace(/[()]/g, "");
+  if (plain.includes(" AND ")) {
+    return plain.split(" AND ").every((part) => licenses.includes(part.trim()));
+  }
+  return plain.split(" OR ").some((part) => licenses.includes(part.trim()));
+}
+
+function list(items: string[]): string {
+  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} và ${items.at(-1)}`;
+}
+
+function table(header: string, rows: Row[]): string {
+  const lines = [`| ${header} | Phiên bản | Giấy phép | Mô tả | Nguồn |`, "|---|---|---|---|---|"];
+  const sorted = [...rows].sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
+  for (const row of sorted) {
+    const source = `https://www.npmjs.com/package/${row.name}/v/${row.version}`;
+    lines.push(`| ${row.name} | ${row.version} | ${row.license} | ${row.description} | ${source} |`);
+  }
+  return lines.join("\n");
+}
+
+const manifest = readJson<{ dependencies?: Record<string, string>; devDependencies?: Record<string, string> }>(
+  "package.json",
+);
+const lock = readJson<{ packages: Record<string, LockEntry> }>("package-lock.json");
+const direct = new Set([...Object.keys(manifest.dependencies ?? {}), ...Object.keys(manifest.devDependencies ?? {})]);
+const errors: string[] = [];
+const libraries: Row[] = [];
+const tools: Row[] = [];
+
+for (const [path, entry] of Object.entries(lock.packages)) {
+  if (!path) {
+    continue;
+  }
+  const name = path.slice(path.lastIndexOf("node_modules/") + "node_modules/".length);
+  const version = entry.version ?? "";
+  const license = entry.license ?? "";
+  if (!allowed(license, entry.dev ? TOOL_LICENSES : LIBRARY_LICENSES)) {
+    errors.push(`Gói ${name} ${version} dùng giấy phép "${license || "không ghi"}" chưa được cho phép.`);
+  }
+  const isDirect = direct.has(name) && path === `node_modules/${name}`;
+  const description = isDirect ? DESCRIPTIONS[name] : "Phụ thuộc gián tiếp";
+  if (description === undefined) {
+    errors.push(`Gói ${name} chưa có mô tả trong scripts/dependencies.ts.`);
+  }
+  const row = { name, version, license, description: description ?? "" };
+  if (!entry.dev) {
+    libraries.push(row);
+  } else if (isDirect) {
+    tools.push(row);
+  }
+}
+
+const extra = TOOL_LICENSES.filter((license) => !LIBRARY_LICENSES.includes(license));
+const toolRule =
+  extra.length > 0
+    ? `Công cụ phát triển được dùng thêm ${list(extra)}. Các công cụ này không được phân phối cùng ứng dụng nên không ảnh hưởng đến giấy phép Apache-2.0 của ứng dụng.`
+    : "Công cụ phát triển cũng chỉ được dùng các giấy phép này.";
+const text = `<!-- ${TAG}: Apache-2.0 -->
+# Thư viện và gói phụ thuộc
+
+File này liệt kê các thư viện và công cụ mà ứng dụng sử dụng. Mỗi dòng ghi phiên bản, giấy phép, mô tả và nguồn. File do lệnh \`npm run deps\` tạo ra từ \`package.json\` và \`package-lock.json\`. Không sửa trực tiếp file này.
+
+Ứng dụng chạy trên [SaigonOS](https://github.com/tynnpdhsp/SaigonOS), một dự án dùng giấy phép Apache-2.0. Ứng dụng không đóng gói phần mềm nào của SaigonOS.
+
+## Thư viện đi kèm ứng dụng
+
+${
+  libraries.length > 0
+    ? `Các thư viện này được đóng gói vào giao diện của ứng dụng. Danh sách được lấy từ \`package-lock.json\`, kể cả phụ thuộc gián tiếp.\n\n${table("Thư viện", libraries)}`
+    : "Ứng dụng chưa dùng thư viện nào."
+}
+
+## Công cụ phát triển
+
+Các công cụ này chỉ dùng khi phát triển và khi chạy CI. Chúng không được cài đặt cùng ứng dụng. Bảng chỉ liệt kê công cụ khai báo trực tiếp trong \`package.json\`. Phụ thuộc gián tiếp của chúng nằm trong \`package-lock.json\`.
+
+${table("Công cụ", tools)}
+
+## Quy tắc về giấy phép
+
+- Mỗi thư viện và công cụ giữ nguyên giấy phép gốc.
+- Thư viện đi kèm ứng dụng chỉ được dùng các giấy phép ${list(LIBRARY_LICENSES)}.
+- ${toolRule}
+- Lệnh \`npm run deps -- --check\` báo lỗi khi gặp giấy phép khác, khi thư viện khai báo trực tiếp chưa có mô tả hoặc khi file này lệch với lock file.
+- Ứng dụng không sao chép và không sửa mã nguồn của dự án khác.
+`;
+
+if (errors.length > 0) {
+  console.error(errors.join("\n"));
+  process.exit(1);
+}
+if (process.argv.includes("--check")) {
+  let current = "";
+  try {
+    current = readFileSync(OUTPUT, "utf8");
+  } catch {
+    current = "";
+  }
+  if (current !== text) {
+    console.error(`${OUTPUT} lệch với lock file. Chạy npm run deps rồi commit lại.`);
+    process.exit(1);
+  }
+  console.log(`${OUTPUT} khớp với lock file.`);
+} else {
+  writeFileSync(OUTPUT, text);
+  console.log(`Đã tạo ${OUTPUT}.`);
+}

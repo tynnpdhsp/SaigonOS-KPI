@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18.6-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+      KPI_TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:55432/postgres
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Kiểm tra tag nằm trên branch main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Cài đặt công cụ từ lock file
+        run: npm ci
+      - name: Chạy lại kiểm tra giấy phép, kiểu, DEPENDENCIES.md và unit test
+        run: |
+          pipx run --spec reuse==6.3.0 reuse lint
+          npm run typecheck
+          npm run deps -- --check
+          npm test
+      - name: Kiểm tra tag khớp phiên bản và lấy release notes từ CHANGELOG
+        run: node scripts/release-notes.ts "$TAG" > "$RUNNER_TEMP/notes.md"
+      - name: Đóng gói mã nguồn
+        run: |
+          version="${TAG#v}"
+          mkdir dist
+          git archive --format=tar.gz --prefix="saigonos-kpi-${version}/" -o "dist/saigonos-kpi-${version}.tar.gz" "$TAG"
+          cd dist && sha256sum "saigonos-kpi-${version}.tar.gz" > SHA256SUMS
+      - name: Tạo draft release
+        run: |
+          flags=()
+          if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$TAG" --draft --verify-tag --title "SaigonOS KPI ${TAG#v}" \
+            --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
+      - name: Đính kèm file vào draft release
+        run: gh release upload "$TAG" dist/*
+      - name: Công bố release
+        run: gh release edit "$TAG" --draft=false
