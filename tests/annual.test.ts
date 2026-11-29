@@ -146,8 +146,9 @@ test("a head is not rated above their organisation", async () => {
   assert.deepEqual([map.get(org.headB.id)!.proposed_level, map.get(org.headB.id)!.limited_by_org], ["good", false]);
 });
 
-test("annual decisions keep every version and nobody decides their own", async () => {
-  const insert = "INSERT INTO annual_ratings (official_id, year, level, average, months) VALUES ($1, $2, $3, 80, 12) RETURNING version, decided_by";
+test("annual decisions cite the signed decision, keep every version and nobody decides their own", async () => {
+  const insert = `INSERT INTO annual_ratings (official_id, year, level, average, months, decision_number, decision_date)
+    VALUES ($1, $2, $3, 80, 12, '125/QĐ-SNV', make_date($2, 12, 20)) RETURNING version, decided_by`;
   const [first] = await db.as(org.director.caller, insert, [org.staffA1.id, year, "good"]);
   const [second] = await db.as(org.director.caller, insert, [org.staffA1.id, year, "excellent"]);
   assert.deepEqual([first, second], [
@@ -158,6 +159,15 @@ test("annual decisions keep every version and nobody decides their own", async (
   await assert.rejects(db.superuser("UPDATE kpi.annual_ratings SET level = 'fail'"), /chỉ cho phép thêm dòng/);
   await assert.rejects(db.as(org.director.caller, insert, [org.director.id, year, "excellent"]), /Không tự quyết định/);
   await assert.rejects(db.as(org.headA.caller, insert, [org.staffA1.id, year, "good"]), /row-level security/);
+  await assert.rejects(
+    db.as(
+      org.director.caller,
+      `INSERT INTO annual_ratings (official_id, year, level, decision_number, decision_date)
+       VALUES ($1, $2, 'good', '7/QĐ-SNV', make_date($2 - 1, 12, 31))`,
+      [org.staffA2.id, year],
+    ),
+    /violates check constraint/,
+  );
 });
 
 test("appeals are due seven working days after they are received", async () => {

@@ -135,9 +135,12 @@ CREATE TABLE annual_ratings (
     level text NOT NULL CHECK (level IN ('excellent', 'good', 'pass', 'fail')),
     handling text CHECK (length(handling) <= 4000),
     note text CHECK (length(note) <= 4000),
+    decision_number text NOT NULL CHECK (decision_number = btrim(decision_number) AND length(decision_number) BETWEEN 1 AND 50),
+    decision_date date NOT NULL,
     decided_by integer REFERENCES officials (id),
     decided_at timestamptz NOT NULL DEFAULT now(),
-    PRIMARY KEY (official_id, year, version)
+    PRIMARY KEY (official_id, year, version),
+    CHECK (decision_date >= make_date(year, 1, 1))
 );
 CREATE TRIGGER append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON annual_ratings
     FOR EACH STATEMENT EXECUTE FUNCTION core.append_only();

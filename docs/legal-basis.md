@@ -57,3 +57,18 @@ Các con số dưới đây nằm trong bảng cấu hình của ứng dụng, k
 - Chữ ký số chuyên dùng công vụ. Mục 2 Chương VIII của sổ tay cho phép thay bằng nhật ký phê duyệt. Ứng dụng dùng audit log của SaigonOS.
 - Đánh giá, xếp loại tổ chức (Chương II Nghị định). Ứng dụng chỉ nhận mức xếp loại của tổ chức do người dùng nhập, để áp dụng khoản 6 Điều 20.
 - Ý kiến của cấp ủy và biên bản họp xếp loại (Điều 21). Ứng dụng chỉ lưu file được tải lên.
+
+## Trường dữ liệu theo Nghị định 27/2026/NĐ-CP
+
+Điểm d khoản 1 Điều 26 Nghị định 335/2025/NĐ-CP yêu cầu đồng bộ kết quả đánh giá theo tháng hoặc quý và kết quả xếp loại năm. Mục VI.3 Phụ lục Nghị định 27/2026/NĐ-CP có 6 trường về đánh giá, xếp loại chất lượng. Bảng dưới ghi dữ liệu của ứng dụng cho từng trường.
+
+| Trường ở mục VI.3 | Kết quả của kỳ tháng hoặc quý | Kết quả xếp loại năm |
+|---|---|---|
+| Từ ngày, tháng, năm | Ngày đầu của kỳ (`periods.due_from`) | Ngày đầu của kỳ sớm nhất trong năm có kết quả |
+| Đến ngày, tháng, năm | Ngày cuối của kỳ (`periods.due_to`) | Ngày cuối của kỳ muộn nhất trong năm có kết quả |
+| Kết quả đánh giá | Điểm của kỳ đã chốt (`period_results.total`) | Điểm trung bình các kỳ đã chốt (`annual_ratings.average`) |
+| Năm xếp loại chất lượng | Không có | `annual_ratings.year` |
+| Mức xếp loại chất lượng | Không có | `annual_ratings.level` của phiên bản mới nhất |
+| Quyết định công nhận kết quả đánh giá, xếp loại chất lượng | Không có | Số và ngày ký của quyết định (`annual_ratings.decision_number`, `annual_ratings.decision_date`) |
+
+Mức xếp loại được ghi bằng tên ở Điều 20 Nghị định 335/2025/NĐ-CP: `excellent` là Hoàn thành xuất sắc nhiệm vụ, `good` là Hoàn thành tốt nhiệm vụ, `pass` là Hoàn thành nhiệm vụ, `fail` là Không hoàn thành nhiệm vụ. Theo cách hiểu 7, kỳ tháng 1 bắt đầu từ ngày 16/12 năm trước và kỳ tháng 12 kết thúc ngày 15/12.
