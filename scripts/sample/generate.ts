@@ -1,0 +1,1154 @@
+// SPDX-License-Identifier: Apache-2.0
+import {
+  AGENCY,
+  EXTRA_WORK,
+  GROUPS,
+  NEXT_YEAR_POINTS,
+  NEXT_YEAR_PRODUCTS,
+  ORG_RATINGS,
+  PEOPLE,
+  POSITIONS,
+  PRODUCTS,
+  STANDARD_HOURS,
+  SUPERVISION,
+  TEXTS,
+  UNITS,
+  type Person,
+  type Product,
+  type Profile,
+} from "./data.ts";
+
+export type Calendar = Map<string, "holiday" | "workday">;
+type Value = string | number | boolean | null | undefined;
+
+export interface Options {
+  today: string;
+  yearEndDay: number;
+  calendar: Calendar;
+}
+
+export interface Period {
+  year: number;
+  number: number;
+  from: string;
+  to: string;
+}
+
+export interface Task {
+  official: string;
+  period: Period;
+  basis: "catalog" | "outside" | "hours";
+  task?: string;
+  title: string;
+  output: string;
+  coefficient: number;
+  share: number;
+  hours?: number;
+  kind: "planned" | "extra" | "adhoc";
+  quantity: number;
+  due: string;
+  assigner: string;
+  assignedAt: string;
+  transferred: boolean;
+  from?: string;
+  done?: number;
+  doneOn?: string;
+  approver?: string;
+  approvedAt?: string;
+  rework: number;
+  delayExcuse?: string;
+  qualityExcuse?: string;
+  excuser?: string;
+}
+
+export interface Score {
+  criterion: string;
+  self: number;
+  confirmed: number;
+  reason?: string;
+}
+
+export interface Form {
+  official: string;
+  period: Period;
+  strengths: string;
+  weaknesses: string;
+  submittedAt: string;
+  comment: string;
+  confirmer: string;
+  confirmedAt: string;
+  scores: Score[];
+}
+
+export interface Assessment {
+  official: string;
+  period: Period;
+  organizing?: string;
+  unity?: string;
+  assessor: string;
+}
+
+export interface Appeal {
+  official: string;
+  period: Period;
+  content: string;
+  receivedOn: string;
+  response?: string;
+  responder?: string;
+}
+
+export interface Sample {
+  today: string;
+  history: Period[];
+  closed: Period[];
+  pending: Period;
+  current: Period;
+  approvedYears: number[];
+  draftYear: number;
+  people: Person[];
+  tasks: Task[];
+  forms: Form[];
+  assessments: Assessment[];
+  absences: { official: string; year: number; month: number; reason: string; note: string }[];
+  conditions: { official: string; year: number; decidedOn: string; note: string }[];
+  ratings: { unit: string; year: number; level: string }[];
+  appeals: Appeal[];
+  totals: Map<string, Map<string, number>>;
+  cases: string[];
+}
+
+interface Plan {
+  person: Person;
+  random: Random;
+  tasks: Task[];
+}
+
+interface Adjustment {
+  criterion: string;
+  amount: number;
+  reason: string;
+}
+
+const DAY = 86_400_000;
+const RATE = 0.25;
+const BANDS: Record<Profile, [number, number]> = { excellent: [93, 99], good: [76, 89.5], fair: [58, 68.5] };
+const GENERAL: Record<Profile, [number, number]> = { excellent: [29.5, 30], good: [26.5, 29], fair: [24, 26.5] };
+const CRITERIA: [string, number][] = [
+  ["I.1", 5],
+  ["I.2", 5],
+  ["II.1", 2.5],
+  ["II.2", 2.5],
+  ["II.3", 2.5],
+  ["II.4", 2.5],
+  ["III.1", 2.5],
+  ["III.2", 2.5],
+  ["III.3", 2.5],
+  ["III.4", 2.5],
+];
+const SOFT_CRITERIA = ["II.1", "II.2", "II.3", "II.4", "III.1", "III.2", "III.3", "III.4"];
+const EXTRA_TITLES: [string, string][] = [
+  ["bao-cao-so-lieu", "Hỗ trợ phòng bạn tổng hợp số liệu báo cáo"],
+  ["van-ban", "Nhận thêm việc soạn văn bản của đồng nghiệp đi công tác"],
+];
+const ADHOC_TITLE = "Báo cáo nhanh theo yêu cầu đột xuất của Ủy ban nhân dân tỉnh";
+const JOINT = { people: ["dtlong", "tndlinh"], product: "hoi-thao", share: 0.5 };
+const NO_LIMIT = "9999-12-31";
+
+export const HAS_DATA = [
+  "units",
+  "job_positions",
+  "officials",
+  "catalogs",
+  "periods",
+  "absences",
+  "rating_conditions",
+  "org_ratings",
+  "annual_ratings",
+  "appeals",
+]
+  .map((table) => `EXISTS (SELECT FROM kpi.${table})`)
+  .join(" OR ");
+
+export class Random {
+  private state: number;
+
+  constructor(seed: string) {
+    let hash = 2166136261;
+    for (const char of seed) {
+      hash ^= char.codePointAt(0)!;
+      hash = Math.imul(hash, 16777619);
+    }
+    this.state = hash >>> 0;
+  }
+
+  next(): number {
+    this.state = (this.state + 0x6d2b79f5) >>> 0;
+    let value = this.state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  }
+
+  int(min: number, max: number): number {
+    return min + Math.floor(this.next() * (max - min + 1));
+  }
+
+  chance(probability: number): boolean {
+    return this.next() < probability;
+  }
+
+  pick<T>(items: readonly T[]): T {
+    return items[Math.floor(this.next() * items.length)]!;
+  }
+
+  shuffle<T>(items: T[]): T[] {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(this.next() * (i + 1));
+      [copy[i], copy[j]] = [copy[j]!, copy[i]!];
+    }
+    return copy;
+  }
+}
+
+function pad(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+function toTime(day: string): number {
+  return Date.parse(`${day}T00:00:00Z`);
+}
+
+function toDay(time: number): string {
+  return new Date(time).toISOString().slice(0, 10);
+}
+
+export function addDays(day: string, days: number): string {
+  return toDay(toTime(day) + days * DAY);
+}
+
+function daysBetween(later: string, earlier: string): number {
+  return Math.round((toTime(later) - toTime(earlier)) / DAY);
+}
+
+function earliest(a: string, b: string): string {
+  return a < b ? a : b;
+}
+
+function latest(a: string, b: string): string {
+  return a > b ? a : b;
+}
+
+export function isWorkingDay(day: string, calendar: Calendar): boolean {
+  const kind = calendar.get(day);
+  if (kind) {
+    return kind === "workday";
+  }
+  const weekday = new Date(toTime(day)).getUTCDay();
+  return weekday !== 0 && weekday !== 6;
+}
+
+export function nextWorkingDay(day: string, calendar: Calendar): string {
+  let result = addDays(day, 1);
+  while (!isWorkingDay(result, calendar)) {
+    result = addDays(result, 1);
+  }
+  return result;
+}
+
+function previousWorkingDay(day: string, calendar: Calendar): string {
+  let result = addDays(day, -1);
+  while (!isWorkingDay(result, calendar)) {
+    result = addDays(result, -1);
+  }
+  return result;
+}
+
+function workingDays(from: string, to: string, calendar: Calendar): string[] {
+  const days: string[] = [];
+  for (let day = from; day <= to; day = addDays(day, 1)) {
+    if (isWorkingDay(day, calendar)) {
+      days.push(day);
+    }
+  }
+  return days;
+}
+
+export function bounds(year: number, number: number, yearEndDay: number): Period {
+  const end = pad(Math.min(yearEndDay, 31));
+  const from = number === 1 ? addDays(`${year - 1}-12-${end}`, 1) : `${year}-${pad(number)}-01`;
+  const to = number === 12 ? `${year}-12-${end}` : toDay(Date.UTC(year, number, 0));
+  return { year, number, from, to };
+}
+
+export function periodOf(day: string, yearEndDay: number): { year: number; number: number } {
+  const [year, month, date] = day.split("-").map(Number) as [number, number, number];
+  return month === 12 && date > yearEndDay ? { year: year + 1, number: 1 } : { year, number: month };
+}
+
+export function label(period: Period): string {
+  return `${period.number}/${period.year}`;
+}
+
+function key(period: Period): string {
+  return `${period.year}-${pad(period.number)}`;
+}
+
+function at(day: string, time: string): string {
+  return `${day} ${time}:00+07`;
+}
+
+function round(value: number, digits: number): number {
+  const factor = 10 ** digits;
+  return Math.round(value * factor) / factor;
+}
+
+export function coefficientOf(product: Product): number {
+  const standard = PRODUCTS.find((item) => item.standard)!;
+  return round(product.points / standard.points, 1);
+}
+
+export function fullName(person: Person): string {
+  return `${person.family} ${person.given}`;
+}
+
+export function person(username: string): Person {
+  const found = PEOPLE.find((item) => item.username === username);
+  if (!found) {
+    throw new Error(`Không có công chức ${username} trong dữ liệu mẫu`);
+  }
+  return found;
+}
+
+function headOf(unit: string): Person {
+  return PEOPLE.find((item) => item.unit === unit && item.rank === "head")!;
+}
+
+export function evaluatorOf(official: Person): string {
+  if (official.rank === "head" && official.unit === AGENCY) {
+    return PEOPLE.find((item) => item.roles.includes("kpi.to-chuc-can-bo"))!.username;
+  }
+  if (official.rank === "head") {
+    return headOf(UNITS.find((unit) => unit.code === official.unit)!.parent!).username;
+  }
+  return headOf(official.unit).username;
+}
+
+function membersOf(official: Person): string[] {
+  if (official.rank === "deputy") {
+    return SUPERVISION.find(([deputy]) => deputy === official.username)?.[1] ?? [];
+  }
+  if (official.rank === "head") {
+    const units = new Set([official.unit, ...UNITS.filter((unit) => unit.parent === official.unit).map((unit) => unit.code)]);
+    return PEOPLE.filter((item) => item !== official && units.has(item.unit)).map((item) => item.username);
+  }
+  return [];
+}
+
+function depth(official: Person): number {
+  if (official.rank === "staff") {
+    return 0;
+  }
+  if (official.unit !== AGENCY) {
+    return official.rank === "deputy" ? 1 : 2;
+  }
+  return official.rank === "deputy" ? 3 : 4;
+}
+
+function ratios(tasks: Task[]): [number, number, number] {
+  let assigned = 0;
+  let completed = 0;
+  let onTime = 0;
+  let quality = 0;
+  for (const task of tasks) {
+    const weight = task.coefficient * task.share;
+    if (task.kind === "planned") {
+      assigned += weight * task.quantity;
+    }
+    if (task.transferred || !task.approvedAt) {
+      continue;
+    }
+    const done = weight * (task.done ?? 0);
+    const late = task.delayExcuse ? 0 : Math.max(daysBetween(task.doneOn!, task.due), 0);
+    completed += done;
+    onTime += Math.max(done - late * RATE * done, 0);
+    quality += task.qualityExcuse ? done : Math.max(done - task.rework * RATE * done, 0);
+  }
+  return [completed / assigned, quality / assigned, onTime / assigned];
+}
+
+export function total(tasks: Task[], general: number, leader?: [number, number, number]): number {
+  const [a, b, c] = ratios(tasks);
+  const rate = leader ? (a + b + c + leader[0] + leader[1] + leader[2]) / 6 : (a + b + c) / 3;
+  return general + Math.min(rate * 70, 70);
+}
+
+class Builder {
+  private readonly calendar: Calendar;
+  private readonly sample: Sample;
+  private readonly absent = new Set<string>();
+
+  constructor(options: Options) {
+    this.calendar = options.calendar;
+    const now = periodOf(options.today, options.yearEndDay);
+    const current = bounds(now.year, now.number, options.yearEndDay);
+    const last = now.number === 1 ? { year: now.year - 1, number: 12 } : { year: now.year, number: now.number - 1 };
+    const history: Period[] = [];
+    for (let number = 1; number <= last.number; number++) {
+      history.push(bounds(last.year, number, options.yearEndDay));
+    }
+    const hired = toDay(Date.UTC(now.year, now.number - 5, 1));
+    this.sample = {
+      today: options.today,
+      history,
+      closed: history.slice(0, -1),
+      pending: history.at(-1)!,
+      current,
+      approvedYears: [...new Set([...history, current].map((period) => period.year))].sort((a, b) => a - b),
+      draftYear: current.year + 1,
+      people: PEOPLE.map((item) => ({ ...item, startedOn: item.startedOn || hired })),
+      tasks: [],
+      forms: [],
+      assessments: [],
+      absences: [],
+      conditions: [],
+      ratings: [],
+      appeals: [],
+      totals: new Map(),
+      cases: [],
+    };
+  }
+
+  build(): Sample {
+    const sample = this.sample;
+    const year = sample.pending.year;
+    const sick = this.fromEnd(3);
+    const unpaid = this.fromEnd(5);
+    this.absence("lthnhung", year, [1, 2, 3], "maternity");
+    if (sick) {
+      this.absence("lvsang", sick.year, [sick.number], "sick");
+    }
+    if (unpaid) {
+      this.absence("tvloc", unpaid.year, [unpaid.number], "unpaid");
+    }
+    for (const [unit, level] of ORG_RATINGS) {
+      sample.ratings.push({ unit, year, level });
+    }
+    sample.conditions.push({
+      official: "tbnam",
+      year,
+      decidedOn: this.workday((this.fromEnd(3) ?? sample.pending).from, 18),
+      note: TEXTS.discipline,
+    });
+    for (const period of sample.history) {
+      this.month(period);
+    }
+    this.progress(sample.current);
+    this.appeals();
+    this.describe(year, sick, unpaid);
+    return sample;
+  }
+
+  private fromEnd(offset: number): Period | undefined {
+    const closed = this.sample.closed;
+    return closed.length >= offset ? closed[closed.length - offset] : undefined;
+  }
+
+  private startOf(username: string): string {
+    return this.sample.people.find((item) => item.username === username)!.startedOn;
+  }
+
+  private workday(from: string, days: number): string {
+    let day = addDays(from, days);
+    while (!isWorkingDay(day, this.calendar)) {
+      day = addDays(day, 1);
+    }
+    return day;
+  }
+
+  private absence(official: string, year: number, months: number[], reason: "maternity" | "sick" | "unpaid"): void {
+    for (const month of months) {
+      this.sample.absences.push({ official, year, month, reason, note: TEXTS.absences[reason] });
+      this.absent.add(`${official}:${year}-${pad(month)}`);
+    }
+  }
+
+  private present(official: Person, period: Period): boolean {
+    return this.startOf(official.username) <= period.to && !this.absent.has(`${official.username}:${key(period)}`);
+  }
+
+  private draw(official: Person, period: Period, random: Random, limit: string, force: { extra?: boolean; adhoc?: boolean } = {}): Task[] {
+    const tasks: Task[] = [];
+    const startedOn = this.startOf(official.username);
+    const days = workingDays(latest(period.from, startedOn), period.to, this.calendar);
+    const evaluator = evaluatorOf(official);
+    const add = (product: string, quantity: number, kind: Task["kind"], share = 1, title?: string): void => {
+      const due = random.pick(days);
+      const catalog = PRODUCTS.find((item) => item.key === product);
+      const extra = EXTRA_WORK.find((item) => item.key === product);
+      const assigned = latest(earliest(addDays(due, -random.int(5, 14)), addDays(limit, -1)), startedOn);
+      const task: Task = {
+        official: official.username,
+        period,
+        basis: catalog ? "catalog" : extra!.basis,
+        title: title ?? random.pick(catalog?.titles ?? extra!.titles),
+        output: catalog?.output ?? extra!.output,
+        coefficient: 1,
+        share,
+        kind,
+        quantity,
+        due,
+        assigner: evaluator,
+        assignedAt: at(earliest(assigned, due), "08:00"),
+        transferred: false,
+        rework: 0,
+      };
+      if (catalog) {
+        task.task = catalog.task;
+        task.coefficient = coefficientOf(catalog);
+      } else if (extra!.basis === "hours") {
+        task.hours = random.int(extra!.hours![0], extra!.hours![1]);
+        task.coefficient = Math.max(round(task.hours / STANDARD_HOURS, 1), 0.1);
+      } else {
+        task.coefficient = extra!.coefficient!;
+      }
+      if (share < 1 && !title) {
+        task.title = `${task.title}: phần việc trong tháng`;
+      }
+      tasks.push(task);
+    };
+    for (const work of official.work) {
+      if (work.chance === undefined || random.chance(work.chance)) {
+        add(work.product, work.share ? 1 : random.int(work.min ?? 1, work.max ?? 1), "planned", work.share ?? 1);
+      }
+    }
+    if (!tasks.some((task) => task.kind === "planned")) {
+      const work = official.work[0]!;
+      add(work.product, work.share ? 1 : (work.max ?? 1), "planned", work.share ?? 1);
+    }
+    if (JOINT.people.includes(official.username) && period.number % 3 === 2) {
+      const product = PRODUCTS.find((item) => item.key === JOINT.product)!;
+      add(JOINT.product, 1, "planned", JOINT.share, `${product.titles[0]} (làm chung)`);
+    }
+    if (random.chance(0.15) || force.extra) {
+      const [product, title] = random.pick(EXTRA_TITLES);
+      add(product, product === "van-ban" ? random.int(2, 3) : 1, "extra", 1, title);
+    }
+    if (random.chance(0.1) || force.adhoc) {
+      add("bao-cao-so-lieu", 1, "adhoc", 1, ADHOC_TITLE);
+    }
+    return tasks;
+  }
+
+  private complete(task: Task, random: Random, limit: string): void {
+    let doneOn = task.due;
+    for (let i = random.int(0, 2); i > 0; i--) {
+      doneOn = previousWorkingDay(doneOn, this.calendar);
+    }
+    doneOn = earliest(latest(doneOn, task.assignedAt.slice(0, 10)), limit);
+    task.done = task.quantity;
+    task.doneOn = doneOn;
+    task.approver = task.assigner;
+    task.approvedAt = at(earliest(nextWorkingDay(doneOn, this.calendar), limit), "15:30");
+  }
+
+  private late(task: Task, limit: string): boolean {
+    const days = Math.max(daysBetween(task.doneOn!, task.due), 0) + 1;
+    const doneOn = addDays(task.due, days);
+    if (days > 3 || doneOn > limit) {
+      return false;
+    }
+    task.doneOn = doneOn;
+    task.approvedAt = at(earliest(nextWorkingDay(doneOn, this.calendar), limit), "15:30");
+    return true;
+  }
+
+  private shape(plan: Plan, general: number, leader: [number, number, number] | undefined, limit: string): boolean {
+    const { person: official, random, tasks } = plan;
+    const [low, high] = BANDS[official.profile];
+    const target = round(low + (high - low) * (0.3 + 0.7 * random.next()), 1);
+    let value = total(tasks, general, leader);
+    for (let pass = 0; pass < 3 && value > target; pass++) {
+      const choices = random.shuffle(
+        tasks.flatMap((task) => (task.approvedAt && !task.transferred ? (["late", "rework", "partial"] as const).map((kind) => [kind, task] as const) : [])),
+      );
+      for (const [kind, task] of choices) {
+        const saved = { done: task.done, doneOn: task.doneOn, approvedAt: task.approvedAt, rework: task.rework };
+        let changed = false;
+        if (kind === "late") {
+          changed = this.late(task, limit);
+        } else if (kind === "rework" && task.rework < 2) {
+          task.rework += 1;
+          changed = true;
+        } else if (kind === "partial" && task.quantity >= 2 && task.done === task.quantity) {
+          task.done = task.quantity >= 10 ? Math.round(task.quantity * 0.9) : task.quantity - 1;
+          changed = true;
+        }
+        if (!changed) {
+          continue;
+        }
+        const next = total(tasks, general, leader);
+        if (next < low) {
+          Object.assign(task, saved);
+          continue;
+        }
+        value = next;
+        if (value <= target) {
+          break;
+        }
+      }
+    }
+    return value <= high;
+  }
+
+  private excuse(plan: Plan, limit: string): void {
+    const { person: official, random, tasks } = plan;
+    const clean = tasks.filter((task) => task.approvedAt && !task.transferred && task.rework === 0 && task.doneOn! <= task.due);
+    if (clean.length > 0 && random.chance(0.08)) {
+      const task = random.pick(clean);
+      const doneOn = addDays(task.due, 2);
+      if (doneOn <= limit) {
+        task.doneOn = doneOn;
+        task.approvedAt = at(earliest(nextWorkingDay(doneOn, this.calendar), limit), "15:30");
+        task.delayExcuse = random.pick(TEXTS.delayExcuses);
+        task.excuser = evaluatorOf(official);
+      }
+    }
+    if (clean.length > 0 && random.chance(0.05)) {
+      const task = random.pick(clean);
+      if (!task.delayExcuse) {
+        task.rework = 1;
+        task.qualityExcuse = random.pick(TEXTS.qualityExcuses);
+        task.excuser = evaluatorOf(official);
+      }
+    }
+  }
+
+  private scores(general: number, random: Random, adjustments: Adjustment[]): Score[] {
+    const values = new Map(CRITERIA);
+    let sum = 30;
+    while (sum > general) {
+      const criterion = random.pick(SOFT_CRITERIA);
+      const value = values.get(criterion)!;
+      if (value > 1.5) {
+        values.set(criterion, value - 0.5);
+        sum -= 0.5;
+      }
+    }
+    return CRITERIA.map(([criterion]) => {
+      const self = values.get(criterion)!;
+      const adjustment = adjustments.find((item) => item.criterion === criterion);
+      return adjustment
+        ? { criterion, self, confirmed: Math.max(self - adjustment.amount, 0), reason: adjustment.reason }
+        : { criterion, self, confirmed: self };
+    });
+  }
+
+  private transfer(plans: Map<string, Plan>, from: string, to: string, limit: string): void {
+    const giver = plans.get(from);
+    const receiver = plans.get(to);
+    const planned = giver?.tasks.filter((task) => task.kind === "planned") ?? [];
+    if (!giver || !receiver || planned.length < 2) {
+      return;
+    }
+    const task = planned.reduce((a, b) => (a.coefficient * a.share * a.quantity <= b.coefficient * b.share * b.quantity ? a : b));
+    const copy: Task = { ...task, official: to, kind: "extra", from, assigner: evaluatorOf(receiver.person) };
+    Object.assign(task, { transferred: true, done: undefined, doneOn: undefined, approver: undefined, approvedAt: undefined });
+    this.complete(copy, receiver.random, limit);
+    receiver.tasks.push(copy);
+  }
+
+  private month(period: Period): void {
+    const sample = this.sample;
+    const limit = period === sample.pending ? addDays(sample.today, -1) : NO_LIMIT;
+    const weak = period === this.fromEnd(1);
+    const plans = new Map<string, Plan>();
+    for (const official of PEOPLE) {
+      if (!this.present(official, period)) {
+        continue;
+      }
+      const random = new Random(`${key(period)}:${official.username}`);
+      const tasks = this.draw(official, period, random, limit);
+      for (const task of tasks) {
+        this.complete(task, random, limit);
+      }
+      plans.set(official.username, { person: official, random, tasks });
+    }
+    if (period === this.fromEnd(2)) {
+      this.transfer(plans, "qtmduyen", "ltpthao", limit);
+      const report = plans.get("cnhan")?.tasks.find((task) => task.task === PRODUCTS.find((item) => item.key === "bao-cao-so-lieu")!.task);
+      if (report) {
+        this.late(report, limit);
+        this.late(report, limit);
+      }
+    }
+    const struggling = weak ? plans.get("ovtai") : undefined;
+    if (struggling) {
+      struggling.tasks = struggling.tasks.filter((task) => task.kind === "planned");
+      for (const task of struggling.tasks) {
+        task.done = task.quantity === 1 ? 0.5 : Math.floor(task.quantity / 2);
+        task.rework = 1;
+        task.doneOn = addDays(task.due, 3);
+        task.approvedAt = at(nextWorkingDay(task.doneOn, this.calendar), "15:30");
+      }
+    }
+    const totals = new Map<string, number>();
+    const scores = new Map<string, Score[]>();
+    for (const plan of [...plans.values()].sort((a, b) => depth(a.person) - depth(b.person))) {
+      const { person: official, random, tasks } = plan;
+      const [low, high] = GENERAL[official.profile];
+      const self = plan === struggling ? 24 : low + 0.5 * random.int(0, Math.round((high - low) * 2));
+      const adjustments =
+        plan === struggling ? TEXTS.weakAdjustments : official.profile !== "excellent" && random.chance(0.12) ? [random.pick(TEXTS.adjustments)] : [];
+      const own = this.scores(self, random, adjustments);
+      const general = own.reduce((sum, score) => sum + score.confirmed, 0);
+      let leader: [number, number, number] | undefined;
+      if (official.rank !== "staff") {
+        const below = membersOf(official).some((member) => (totals.get(member) ?? 100) < 50);
+        const organizing = weak && official.username === "cmtri";
+        const unity = period === this.fromEnd(4) && official.username === "ntlanh";
+        leader = [below ? 0.5 : 1, organizing ? 0.5 : 1, unity ? 0.5 : 1];
+        sample.assessments.push({
+          official: official.username,
+          period,
+          organizing: organizing ? TEXTS.organizing : undefined,
+          unity: unity ? TEXTS.unity : undefined,
+          assessor: evaluatorOf(official),
+        });
+      }
+      if (plan !== struggling) {
+        const snapshot = tasks.map((task) => ({ ...task }));
+        if (!this.shape(plan, general, leader, limit)) {
+          plan.tasks = snapshot.filter((task) => task.kind === "planned" || task.from);
+          this.shape(plan, general, leader, limit);
+        }
+        this.excuse(plan, limit);
+      }
+      totals.set(official.username, total(plan.tasks, general, leader));
+      scores.set(official.username, own);
+    }
+    sample.totals.set(key(period), totals);
+    for (const plan of plans.values()) {
+      const official = plan.person;
+      const random = new Random(`${key(period)}:${official.username}:form`);
+      const texts = plan === struggling ? "weak" : official.profile;
+      const submitted = earliest(this.workday(period.to, random.int(1, 3)), limit);
+      const confirmed = earliest(this.workday(submitted, random.int(1, 2)), limit);
+      sample.tasks.push(...plan.tasks);
+      sample.forms.push({
+        official: official.username,
+        period,
+        strengths: random.pick(TEXTS.strengths[texts]),
+        weaknesses: random.pick(TEXTS.weaknesses[texts]),
+        submittedAt: at(submitted, "09:00"),
+        comment: random.pick(TEXTS.comments[texts]),
+        confirmer: evaluatorOf(official),
+        confirmedAt: at(confirmed, "16:00"),
+        scores: scores.get(official.username)!,
+      });
+    }
+  }
+
+  private progress(period: Period): void {
+    const sample = this.sample;
+    const today = sample.today;
+    const yesterday = addDays(today, -1);
+    const ahead = workingDays(addDays(today, 1), period.to, this.calendar);
+    const plans = new Map<string, Plan>();
+    for (const official of PEOPLE) {
+      if (!this.present(official, period)) {
+        continue;
+      }
+      const random = new Random(`${key(period)}:${official.username}`);
+      const username = official.username;
+      const tasks = this.draw(official, period, random, today, { extra: username === "tqhuy", adhoc: username === "cnhan" });
+      const risky = username === "ovtai";
+      const kept = new Set<Task>();
+      const planned = tasks.filter((task) => task.kind === "planned");
+      if (username === "hdkhoa" && ahead.length > 0) {
+        planned[0]!.due = ahead[0]!;
+        kept.add(planned[0]!);
+      }
+      if (username === "pttxuan" && ahead.length > 0) {
+        planned.at(-1)!.due = ahead.at(-1)!;
+        kept.add(planned.at(-1)!);
+      }
+      for (const task of tasks) {
+        if (kept.has(task)) {
+          continue;
+        }
+        const roll = random.next();
+        const assigned = task.assignedAt.slice(0, 10);
+        if (task.due < today) {
+          if (roll < (risky ? 0.15 : 0.55)) {
+            this.complete(task, random, yesterday);
+          } else if (!risky && roll < 0.68) {
+            this.complete(task, random, yesterday);
+            this.late(task, yesterday);
+          } else if (!risky && roll < 0.82) {
+            this.complete(task, random, yesterday);
+            delete task.approver;
+            delete task.approvedAt;
+          } else if (roll < (risky ? 0.4 : 0.9)) {
+            task.rework = 1;
+          }
+        } else if (assigned < yesterday && roll < 0.1) {
+          this.complete(task, random, yesterday);
+        } else if (assigned < yesterday && roll < 0.16) {
+          this.complete(task, random, yesterday);
+          delete task.approver;
+          delete task.approvedAt;
+        }
+      }
+      const past = tasks.filter((task) => task.due < today && !kept.has(task));
+      const reset = (task: Task): void => {
+        Object.assign(task, { done: undefined, doneOn: undefined, approver: undefined, approvedAt: undefined, rework: 0 });
+      };
+      if (risky && past.length > 0) {
+        reset(past[0]!);
+      }
+      if (risky && past.length > 1) {
+        reset(past[1]!);
+        past[1]!.rework = 1;
+      }
+      if (username === "ltpthao" && past.length > 0) {
+        const task = past.find((item) => item.approvedAt) ?? past[0]!;
+        this.complete(task, random, yesterday);
+        delete task.approver;
+        delete task.approvedAt;
+      }
+      plans.set(username, { person: official, random, tasks });
+    }
+    const giver = plans.get("pttxuan");
+    const receiver = plans.get("hdkhoa");
+    const open = ahead.length > 0 ? giver?.tasks.filter((task) => task.kind === "planned").at(-1) : undefined;
+    if (open && receiver) {
+      receiver.tasks.push({ ...open, official: "hdkhoa", kind: "extra", from: "pttxuan", assigner: evaluatorOf(receiver.person) });
+      open.transferred = true;
+    }
+    for (const plan of plans.values()) {
+      sample.tasks.push(...plan.tasks);
+    }
+  }
+
+  private appeals(): void {
+    const sample = this.sample;
+    const recent = this.fromEnd(1);
+    const older = this.fromEnd(2);
+    if (!recent || !older) {
+      return;
+    }
+    let inTime = sample.today;
+    let overdue = sample.today;
+    for (let i = 0; i < 10; i++) {
+      overdue = previousWorkingDay(overdue, this.calendar);
+      if (i < 2) {
+        inTime = overdue;
+      }
+    }
+    sample.appeals.push(
+      {
+        official: "cnhan",
+        period: older,
+        content: TEXTS.appeals.rejected,
+        receivedOn: this.workday(older.to, 3),
+        response: TEXTS.appeals.rejectedReply,
+        responder: evaluatorOf(person("cnhan")),
+      },
+      { official: "ovtai", period: recent, content: TEXTS.appeals.weak, receivedOn: latest(inTime, addDays(recent.to, 1)) },
+      { official: "qtmduyen", period: older, content: TEXTS.appeals.overdue, receivedOn: latest(overdue, addDays(older.to, 1)) },
+    );
+  }
+
+  private describe(year: number, sick: Period | undefined, unpaid: Period | undefined): void {
+    const sample = this.sample;
+    const cases = sample.cases;
+    const name = (username: string): string => fullName(person(username));
+    const weak = this.fromEnd(1);
+    if (weak) {
+      cases.push(
+        `${name("ovtai")} có kết quả tháng ${label(weak)} dưới 50 điểm. Trong tháng này, điểm d của Trưởng phòng ${name("cmtri")} và Giám đốc ${name("lqthinh")} còn 50%.`,
+      );
+    }
+    cases.push(`${name("lthnhung")} nghỉ thai sản từ tháng 1 đến tháng 3/${year}.`);
+    if (sick) {
+      cases.push(`${name("lvsang")} nghỉ ốm cả tháng ${label(sick)}.`);
+    }
+    if (unpaid) {
+      cases.push(`${name("tvloc")} nghỉ việc riêng không hưởng lương tháng ${label(unpaid)}.`);
+    }
+    cases.push(`${name("dgbao")} vào làm từ ngày ${this.startOf("dgbao").split("-").reverse().join("/")}.`);
+    cases.push(`${name("tbnam")} bị kỷ luật khiển trách trong năm ${year}.`);
+    const best = PEOPLE.filter((item) => item.rank === "staff" && item.profile === "excellent").map(fullName);
+    cases.push(`${best.length} chuyên viên đạt từ 93 điểm trở lên ở mọi tháng: ${best.join(", ")}.`);
+    const good = ORG_RATINGS.filter(([, level]) => level === "good").map(([code]) => UNITS.find((unit) => unit.code === code)!.name);
+    cases.push(`Mức xếp loại năm ${year} của ${good.join(" và ")} là hoàn thành tốt nhiệm vụ. Các đơn vị còn lại hoàn thành xuất sắc nhiệm vụ.`);
+    for (const task of sample.tasks.filter((item) => item.from)) {
+      cases.push(`Tháng ${label(task.period)}, ${name(task.from!)} chuyển việc "${task.title}" cho ${name(task.official)}.`);
+    }
+    if (sample.appeals.length > 0) {
+      cases.push("Có ba kiến nghị: một đã được trả lời, một còn trong hạn giải quyết, một đã quá hạn.");
+    }
+  }
+}
+
+export function buildSample(options: Options): Sample {
+  return new Builder(options).build();
+}
+
+export function currentStates(sample: Sample): Record<"approved" | "waiting" | "rework" | "overdue" | "open" | "transferred", number> {
+  const states = { approved: 0, waiting: 0, rework: 0, overdue: 0, open: 0, transferred: 0 };
+  for (const task of sample.tasks.filter((item) => item.period === sample.current)) {
+    if (task.transferred) {
+      states.transferred += 1;
+    } else if (task.approvedAt) {
+      states.approved += 1;
+    } else if (task.doneOn) {
+      states.waiting += 1;
+    } else if (task.rework > 0) {
+      states.rework += 1;
+    } else if (task.due < sample.today) {
+      states.overdue += 1;
+    } else {
+      states.open += 1;
+    }
+  }
+  return states;
+}
+
+function literal(value: Value): string {
+  if (value === null || value === undefined) {
+    return "NULL";
+  }
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  return `'${value.replaceAll("'", "''")}'`;
+}
+
+function values(rows: Value[][]): string {
+  return rows.map((row) => `    (${row.map(literal).join(", ")})`).join(",\n");
+}
+
+function join(column: string): string {
+  return `JOIN periods ON periods.kind = 'month' AND periods.year = v.year AND periods.number = v.number
+JOIN officials ON officials.user_id = v.${column}`;
+}
+
+function catalog(year: number, products: Product[], approver?: string): string {
+  const lines = [
+    `INSERT INTO catalogs (year, name, standard_hours) VALUES (${year}, ${literal(`Danh mục sản phẩm năm ${year}`)}, ${STANDARD_HOURS});`,
+    `INSERT INTO complexity_groups (catalog_id, level, max_points, description)
+SELECT catalogs.id, v.level, v.max_points, v.description
+FROM catalogs, (VALUES
+${values(GROUPS.map(([level, max, description]) => [level, max, description]))}
+) AS v (level, max_points, description)
+WHERE catalogs.year = ${year} AND catalogs.status = 'draft';`,
+    `INSERT INTO products (catalog_id, level, task, detail, output, points, is_standard)
+SELECT catalogs.id, v.level, v.task, v.detail, v.output, v.points, v.is_standard
+FROM catalogs, (VALUES
+${values(products.map((product) => [product.level, product.task, product.detail, product.output, product.points, product.standard ?? false]))}
+) AS v (level, task, detail, output, points, is_standard)
+WHERE catalogs.year = ${year} AND catalogs.status = 'draft';`,
+  ];
+  if (approver) {
+    lines.push(
+      `UPDATE catalogs SET status = 'approved', approved_by = ${literal(approver)}, approved_at = '${year - 1}-12-20 09:00:00+07'
+WHERE year = ${year} AND status = 'draft';`,
+    );
+  }
+  return lines.join("\n");
+}
+
+function assignments(tasks: Task[], user: (username?: string) => string | null): string {
+  const rows = values(
+    tasks.map((task) => [
+      task.period.year,
+      task.period.number,
+      user(task.official),
+      task.basis,
+      task.task,
+      task.title,
+      task.output,
+      task.coefficient,
+      task.share,
+      task.hours,
+      task.kind,
+      task.quantity,
+      task.due,
+      user(task.assigner),
+      task.assignedAt,
+      task.transferred,
+      task.done,
+      task.doneOn,
+      user(task.approver),
+      task.approvedAt,
+      task.rework,
+      task.delayExcuse,
+      task.qualityExcuse,
+      user(task.excuser),
+      user(task.from),
+    ]),
+  );
+  return `INSERT INTO assignments (period_id, official_id, basis, product_id, title, output, coefficient, share, hours, kind, quantity,
+    due_on, assigned_by, assigned_at, transferred, transferred_from, completed_quantity, completed_on, approved_by, approved_at,
+    rework_count, delay_excuse, delay_excused_by, quality_excuse, quality_excused_by)
+SELECT periods.id, officials.id, v.basis, products.id, v.title, v.output, v.coefficient::numeric, v.share::numeric, v.hours::numeric,
+    v.kind, v.quantity::numeric, v.due_on::date, assigner.id, v.assigned_at::timestamptz, v.transferred,
+    (SELECT origin.id FROM assignments AS origin JOIN officials AS holder ON holder.id = origin.official_id
+     WHERE origin.period_id = periods.id AND holder.user_id = v.origin AND origin.title = v.title AND origin.transferred),
+    v.done::numeric, v.done_on::date, approver.id, v.approved_at::timestamptz, v.rework::smallint,
+    v.delay_excuse, CASE WHEN v.delay_excuse IS NOT NULL THEN excuser.id END,
+    v.quality_excuse, CASE WHEN v.quality_excuse IS NOT NULL THEN excuser.id END
+FROM (VALUES
+${rows}
+) AS v (year, number, official, basis, task, title, output, coefficient, share, hours, kind, quantity, due_on, assigner, assigned_at,
+    transferred, done, done_on, approver, approved_at, rework, delay_excuse, quality_excuse, excuser, origin)
+${join("official")}
+JOIN officials AS assigner ON assigner.user_id = v.assigner
+LEFT JOIN catalogs ON catalogs.year = v.year AND catalogs.status = 'approved' AND v.task IS NOT NULL
+LEFT JOIN products ON products.catalog_id = catalogs.id AND products.task = v.task
+LEFT JOIN officials AS approver ON approver.user_id = v.approver
+LEFT JOIN officials AS excuser ON excuser.user_id = v.excuser;`;
+}
+
+export function renderSql(sample: Sample, accounts: Map<string, string>): string {
+  const user = (username?: string): string | null => {
+    if (!username) {
+      return null;
+    }
+    const id = accounts.get(username);
+    if (!id) {
+      throw new Error(`Chưa có tài khoản Keycloak của ${username}`);
+    }
+    return id;
+  };
+  const director = PEOPLE.find((item) => item.unit === AGENCY && item.rank === "head")!;
+  const nextYear = PRODUCTS.map((product) => ({ ...product, points: NEXT_YEAR_POINTS[product.key] ?? product.points })).concat(NEXT_YEAR_PRODUCTS);
+  const forms = sample.forms;
+  const statements = [
+    "BEGIN;",
+    "SET LOCAL ROLE kpi;",
+    "SET LOCAL search_path = kpi;",
+    `DO $$
+BEGIN
+    IF ${HAS_DATA} THEN
+        RAISE EXCEPTION 'Cơ sở dữ liệu đã có dữ liệu của ứng dụng kpi';
+    END IF;
+END
+$$;`,
+    `INSERT INTO units (code, name) VALUES (${literal(UNITS[0]!.code)}, ${literal(UNITS[0]!.name)});`,
+    `INSERT INTO units (parent_id, code, name)
+SELECT parent.id, v.code, v.name
+FROM (VALUES
+${values(UNITS.slice(1).map((unit) => [unit.code, unit.name, unit.parent]))}
+) AS v (code, name, parent)
+JOIN units AS parent ON parent.code = v.parent;`,
+    `INSERT INTO job_positions (code, name, peer_group) VALUES
+${values(POSITIONS.map((position) => [position.code, position.name, position.peerGroup]))};`,
+    `INSERT INTO officials (user_id, full_name, unit_id, job_position_id, title, role, started_on)
+SELECT v.user_id, v.full_name, units.id, job_positions.id, v.title, v.role, v.started_on::date
+FROM (VALUES
+${values(sample.people.map((item) => [user(item.username), fullName(item), item.unit, item.position, item.title, item.rank, item.startedOn]))}
+) AS v (user_id, full_name, unit, position, title, role, started_on)
+JOIN units ON units.code = v.unit
+JOIN job_positions ON job_positions.code = v.position;`,
+    `INSERT INTO supervision (deputy_id, official_id)
+SELECT deputy.id, member.id
+FROM (VALUES
+${values(SUPERVISION.flatMap(([deputy, members]) => members.map((member) => [user(deputy), user(member)])))}
+) AS v (deputy, member)
+JOIN officials AS deputy ON deputy.user_id = v.deputy
+JOIN officials AS member ON member.user_id = v.member;`,
+    ...sample.approvedYears.map((year) => catalog(year, PRODUCTS, user(director.username)!)),
+    catalog(sample.draftYear, nextYear),
+    `INSERT INTO org_ratings (unit_id, year, level)
+SELECT units.id, v.year, v.level
+FROM (VALUES
+${values(sample.ratings.map((rating) => [rating.unit, rating.year, rating.level]))}
+) AS v (unit, year, level)
+JOIN units ON units.code = v.unit;`,
+    `INSERT INTO rating_conditions (official_id, year, kind, decided_on, note)
+SELECT officials.id, v.year, 'discipline', v.decided_on::date, v.note
+FROM (VALUES
+${values(sample.conditions.map((condition) => [user(condition.official), condition.year, condition.decidedOn, condition.note]))}
+) AS v (official, year, decided_on, note)
+JOIN officials ON officials.user_id = v.official;`,
+    `INSERT INTO absences (official_id, year, month, reason, note)
+SELECT officials.id, v.year, v.month, v.reason, v.note
+FROM (VALUES
+${values(sample.absences.map((absence) => [user(absence.official), absence.year, absence.month, absence.reason, absence.note]))}
+) AS v (official, year, month, reason, note)
+JOIN officials ON officials.user_id = v.official;`,
+    `INSERT INTO periods (year, number) VALUES ${[...sample.history, sample.current].map((period) => `(${period.year}, ${period.number})`).join(", ")};`,
+    assignments(
+      sample.tasks.filter((task) => !task.from),
+      user,
+    ),
+  ];
+  const transfers = sample.tasks.filter((task) => task.from);
+  if (transfers.length > 0) {
+    statements.push(assignments(transfers, user));
+  }
+  statements.push(
+    `INSERT INTO monthly_forms (period_id, official_id, strengths, weaknesses, submitted_at)
+SELECT periods.id, officials.id, v.strengths, v.weaknesses, v.submitted_at::timestamptz
+FROM (VALUES
+${values(forms.map((form) => [form.period.year, form.period.number, user(form.official), form.strengths, form.weaknesses, form.submittedAt]))}
+) AS v (year, number, official, strengths, weaknesses, submitted_at)
+${join("official")};`,
+    `INSERT INTO general_scores (period_id, official_id, criterion, self_score, confirmed_score, adjust_reason)
+SELECT periods.id, officials.id, v.criterion, v.self_score, v.confirmed_score, v.adjust_reason
+FROM (VALUES
+${values(forms.flatMap((form) => form.scores.map((score) => [form.period.year, form.period.number, user(form.official), score.criterion, score.self, score.confirmed, score.reason])))}
+) AS v (year, number, official, criterion, self_score, confirmed_score, adjust_reason)
+${join("official")};`,
+    `UPDATE monthly_forms SET reviewer_comment = v.comment, confirmed_by = confirmer.id, confirmed_at = v.confirmed_at::timestamptz
+FROM (VALUES
+${values(forms.map((form) => [form.period.year, form.period.number, user(form.official), form.comment, user(form.confirmer), form.confirmedAt]))}
+) AS v (year, number, official, comment, confirmer, confirmed_at)
+${join("official")}
+JOIN officials AS confirmer ON confirmer.user_id = v.confirmer
+WHERE monthly_forms.period_id = periods.id AND monthly_forms.official_id = officials.id;`,
+    `INSERT INTO leader_assessments (period_id, official_id, organizing, organizing_reason, unity, unity_reason, assessed_by)
+SELECT periods.id, officials.id, CASE WHEN v.organizing_reason IS NULL THEN 'full' ELSE 'reduced' END, v.organizing_reason,
+    CASE WHEN v.unity_reason IS NULL THEN 'full' ELSE 'reduced' END, v.unity_reason, assessor.id
+FROM (VALUES
+${values(sample.assessments.map((item) => [item.period.year, item.period.number, user(item.official), item.organizing, item.unity, user(item.assessor)]))}
+) AS v (year, number, official, organizing_reason, unity_reason, assessor)
+${join("official")}
+JOIN officials AS assessor ON assessor.user_id = v.assessor;`,
+  );
+  if (sample.closed.length > 0) {
+    statements.push(`DO $$
+DECLARE
+    closing integer;
+BEGIN
+    FOR closing IN
+        SELECT periods.id FROM periods
+        WHERE (periods.year, periods.number) IN (${sample.closed.map((period) => `(${period.year}, ${period.number})`).join(", ")})
+        ORDER BY periods.due_from
+    LOOP
+        PERFORM close_period(closing);
+    END LOOP;
+END
+$$;`);
+  }
+  if (sample.appeals.length > 0) {
+    statements.push(`INSERT INTO appeals (official_id, period_id, content, received_on)
+SELECT officials.id, periods.id, v.content, v.received_on::date
+FROM (VALUES
+${values(sample.appeals.map((appeal) => [appeal.period.year, appeal.period.number, user(appeal.official), appeal.content, appeal.receivedOn]))}
+) AS v (year, number, official, content, received_on)
+${join("official")};`);
+    for (const appeal of sample.appeals.filter((item) => item.response)) {
+      statements.push(`UPDATE appeals SET status = 'rejected', response = ${literal(appeal.response)}, responded_by = responder.id
+FROM officials AS responder, officials AS holder, periods
+WHERE responder.user_id = ${literal(user(appeal.responder))} AND holder.user_id = ${literal(user(appeal.official))}
+    AND periods.kind = 'month' AND periods.year = ${appeal.period.year} AND periods.number = ${appeal.period.number}
+    AND appeals.official_id = holder.id AND appeals.period_id = periods.id;`);
+    }
+  }
+  statements.push("COMMIT;");
+  return `${statements.join("\n\n")}\n`;
+}
