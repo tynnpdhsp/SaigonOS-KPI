@@ -7,9 +7,12 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 
 ## [Chưa phát hành]
 
+## [0.1.0] - 2026-11-29
+
 ### Thêm
 
 - Bản khai báo của ứng dụng `kpi` với bốn role `kpi.cong-chuc`, `kpi.truong-phong`, `kpi.to-chuc-can-bo` và `kpi.lanh-dao`.
+- Luật truy cập API: chỉ người có role của ứng dụng gọi được API. Chỉ tổ chức cán bộ được tổng hợp và khóa kết quả của kỳ, ghi tháng vắng, căn cứ xếp loại và mức xếp loại của tổ chức. Chỉ lãnh đạo được ghi quyết định xếp loại năm.
 - Bảng đơn vị, vị trí việc làm, công chức và phân công cấp phó. Người đánh giá của mỗi công chức được xác định theo Điều 10 Nghị định 335/2025/NĐ-CP.
 - Danh mục sản phẩm theo năm với 5 nhóm độ phức tạp, khung điểm và một sản phẩm chuẩn. Hệ số quy đổi bằng điểm của sản phẩm chia điểm của sản phẩm chuẩn, làm tròn một chữ số thập phân. Danh mục đã phê duyệt thì không sửa được.
 - Bộ cấu hình mặc định theo Nghị định 335/2025/NĐ-CP. Mỗi lần đổi cấu hình tạo một phiên bản mới.
@@ -22,3 +25,7 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 - Tổng hợp và khóa kết quả của kỳ: kết quả được lưu lại, kỳ đã chốt không thêm, sửa hay xóa được dữ liệu, kể cả khi sửa thẳng trong cơ sở dữ liệu. Điểm quý, 6 tháng và năm là trung bình các kỳ đã chốt.
 - Đề xuất xếp loại năm theo Điều 11 và Điều 20: trung bình các kỳ đã chốt, không xếp loại khi công tác dưới 06 tháng trừ nghỉ ốm và thai sản, không hoàn thành khi có căn cứ ở khoản 4 Điều 20, trần 20% hoặc 25% số người xuất sắc, người đứng đầu không cao hơn mức của tổ chức.
 - Quyết định xếp loại năm ghi số và ngày ký của quyết định công nhận, giữ mọi phiên bản. Kiến nghị có hạn giải quyết 07 ngày làm việc.
+- Lệnh `npm run sample-data` tạo dữ liệu mẫu của một sở giả định có 30 công chức và tài khoản Keycloak có role và thuộc tính `unit` cho từng người. Các tháng được chia theo ngày chạy lệnh: tháng trước chờ tổng hợp và khóa kết quả, các tháng trước nữa đã khóa, tháng này đang làm. Lệnh dừng khi ứng dụng đã có dữ liệu.
+
+[Chưa phát hành]: https://github.com/tynnpdhsp/SaigonOS-KPI/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v0.1.0
