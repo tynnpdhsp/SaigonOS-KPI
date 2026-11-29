@@ -252,7 +252,7 @@ test("a closed month cannot be changed through the api", async () => {
 test("only personnel staff close a month", async () => {
   const reply = await api(person("staffA"), "POST", "rpc/close_period", { period: periods.get(11) });
   assert.equal(reply.status, 403, reply.body);
-  assert.match(reply.body, /Chỉ tổ chức cán bộ/);
+  assert.equal((reply.json() as { code: string }).code, "SGN03");
 });
 
 test("scores of a closed month are kept and shown to their owner", async () => {

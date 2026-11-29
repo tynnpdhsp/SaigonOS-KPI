@@ -21,5 +21,25 @@
       "description": "Xem kết quả của cả cơ quan, quyết định xếp loại năm và giải quyết kiến nghị"
     }
   ],
-  "database": "database"
+  "database": "database",
+  "access": [
+    {
+      "roles": ["kpi.cong-chuc", "kpi.truong-phong", "kpi.to-chuc-can-bo", "kpi.lanh-dao"]
+    },
+    {
+      "methods": ["POST"],
+      "paths": ["/rpc/close_period"],
+      "roles": ["kpi.to-chuc-can-bo"]
+    },
+    {
+      "methods": ["POST"],
+      "paths": ["/annual_ratings"],
+      "roles": ["kpi.lanh-dao"]
+    },
+    {
+      "methods": ["POST", "PATCH", "PUT", "DELETE"],
+      "paths": ["/absences", "/rating_conditions", "/org_ratings"],
+      "roles": ["kpi.to-chuc-can-bo"]
+    }
+  ]
 }
