@@ -297,7 +297,7 @@ SET search_path = ''
 AS $$
 BEGIN
     IF kpi.period_status(period) = 'open' THEN
-        RETURN QUERY SELECT score.* FROM kpi.compute_scores(period) AS score WHERE kpi.can_view(score.official_id);
+        RETURN QUERY SELECT score.* FROM kpi.compute_scores(period) AS score WHERE score.official_id = ANY ((SELECT kpi.visible_officials())::integer[]);
     ELSE
         RETURN QUERY
         SELECT period_results.official_id, period_results.unit_id, period_results.role, period_results.absent,
@@ -305,7 +305,7 @@ BEGIN
             period_results.a, period_results.b, period_results.c, period_results.d, period_results.dd, period_results.e,
             period_results.result_rate, period_results.result_points, period_results.general_points, period_results.total
         FROM kpi.period_results
-        WHERE period_results.period_id = period_scores.period AND kpi.can_view(period_results.official_id);
+        WHERE period_results.period_id = period_scores.period AND period_results.official_id = ANY ((SELECT kpi.visible_officials())::integer[]);
     END IF;
 END
 $$;
@@ -321,12 +321,12 @@ AS $$
     WHERE periods.year = average_results.year
         AND periods.number BETWEEN first_number AND last_number
         AND period_results.total IS NOT NULL
-        AND kpi.can_view(period_results.official_id)
+        AND period_results.official_id = ANY ((SELECT kpi.visible_officials())::integer[])
     GROUP BY period_results.official_id
 $$;
 
 ALTER TABLE period_results ENABLE ROW LEVEL SECURITY;
-CREATE POLICY viewer_reads ON period_results FOR SELECT USING (kpi.can_view(official_id));
+CREATE POLICY viewer_reads ON period_results FOR SELECT USING (official_id = ANY ((SELECT kpi.visible_officials())::integer[]));
 CREATE TRIGGER audit AFTER INSERT ON period_results FOR EACH ROW EXECUTE FUNCTION core.audit();
 
 GRANT SELECT ON assignment_scores, period_results TO kpi_user;

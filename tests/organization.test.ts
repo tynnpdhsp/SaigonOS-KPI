@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { TestDatabase } from "./support/database.ts";
-import { organization, type Organization } from "./support/fixtures.ts";
+import { organization, type Organization, type Person } from "./support/fixtures.ts";
 
 let db: TestDatabase;
 let org: Organization;
@@ -30,28 +30,33 @@ test("evaluators follow Article 10 of Decree 335", async () => {
   assert.equal(await evaluatorOf(org.director.id), null);
 });
 
+async function visible(person: Person): Promise<number[]> {
+  const [row] = await db.as(person.caller, "SELECT visible_officials() AS ids");
+  return (row!.ids as number[]).map(Number);
+}
+
 test("a civil servant sees only their own records", async () => {
-  const [row] = await db.as(org.staffA1.caller, "SELECT can_view($1) AS own, can_view($2) AS other", [
-    org.staffA1.id,
-    org.staffA2.id,
-  ]);
-  assert.deepEqual(row, { own: true, other: false });
+  assert.deepEqual(await visible(org.staffA1), [org.staffA1.id]);
 });
 
 test("a department head sees their department and nothing else", async () => {
-  const [row] = await db.as(org.headA.caller, "SELECT can_view($1) AS deputy, can_view($2) AS staff, can_view($3) AS other", [
-    org.deputyA.id,
-    org.staffA2.id,
-    org.staffB1.id,
-  ]);
-  assert.deepEqual(row, { deputy: true, staff: true, other: false });
+  const department = [org.headA, org.deputyA, org.staffA1, org.staffA2].map((person) => person.id).sort((a, b) => a - b);
+  assert.deepEqual(await visible(org.headA), department);
+});
+
+test("a deputy of a department sees only their own records", async () => {
+  assert.deepEqual(await visible(org.deputyA), [org.deputyA.id]);
 });
 
 test("personnel staff and leaders see the whole agency", async () => {
+  const [row] = await db.owner("SELECT array_agg(id ORDER BY id) AS ids FROM officials");
   for (const person of [org.hr, org.director]) {
-    const [row] = await db.as(person.caller, "SELECT can_view($1) AS a, can_view($2) AS b", [org.staffA1.id, org.staffB1.id]);
-    assert.deepEqual(row, { a: true, b: true });
+    assert.deepEqual(await visible(person), (row!.ids as number[]).map(Number));
   }
+});
+
+test("calls without a known official see nobody", async () => {
+  assert.deepEqual(await visible({ id: 0, caller: { sub: "u-unknown", roles: ["kpi.cong-chuc"] } }), []);
 });
 
 test("only the evaluator may evaluate", async () => {

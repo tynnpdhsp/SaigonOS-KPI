@@ -73,21 +73,27 @@ RETURN (
     WHERE target.id = evaluator_of.official AND head.id <> target.id
 );
 
-CREATE FUNCTION can_view(official integer) RETURNS boolean
+CREATE FUNCTION visible_officials() RETURNS integer[]
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = ''
-RETURN official = kpi.me()
-    OR core.has_role('kpi.to-chuc-can-bo')
-    OR core.has_role('kpi.lanh-dao')
-    OR (
-        core.has_role('kpi.truong-phong')
-        AND EXISTS (
-            SELECT FROM kpi.officials AS head, kpi.officials AS target
-            WHERE head.id = kpi.me() AND head.role = 'head'
-                AND target.id = can_view.official
-                AND kpi.in_subtree(target.unit_id, head.unit_id)
+RETURN (
+    WITH caller AS MATERIALIZED (
+        SELECT kpi.me() AS id,
+            core.has_role('kpi.to-chuc-can-bo') OR core.has_role('kpi.lanh-dao') AS everyone,
+            core.has_role('kpi.truong-phong') AS heads
+    )
+    SELECT coalesce(array_agg(target.id ORDER BY target.id), '{}')
+    FROM kpi.officials AS target, caller
+    WHERE target.id = caller.id
+        OR caller.everyone
+        OR (
+            caller.heads
+            AND EXISTS (
+                SELECT FROM kpi.officials AS head
+                WHERE head.id = caller.id AND head.role = 'head' AND kpi.in_subtree(target.unit_id, head.unit_id)
+            )
         )
-    );
+);
 
 CREATE FUNCTION can_evaluate(official integer) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER
@@ -147,4 +153,4 @@ CREATE TRIGGER audit AFTER INSERT OR UPDATE OR DELETE ON officials FOR EACH ROW 
 CREATE TRIGGER audit AFTER INSERT OR UPDATE OR DELETE ON supervision FOR EACH ROW EXECUTE FUNCTION core.audit();
 
 GRANT SELECT ON units, job_positions, officials, supervision TO kpi_user;
-GRANT EXECUTE ON FUNCTION me(), can_view(integer), can_evaluate(integer), acts_as_evaluator(integer) TO kpi_user;
+GRANT EXECUTE ON FUNCTION me(), visible_officials(), can_evaluate(integer), acts_as_evaluator(integer) TO kpi_user;

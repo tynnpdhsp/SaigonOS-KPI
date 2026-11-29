@@ -59,15 +59,46 @@ test("the api role can call only the functions that the api, the views and the p
       "annual_proposals",
       "average_results",
       "can_evaluate",
-      "can_view",
       "close_period",
       "coefficient",
       "current_config",
       "me",
       "period_config",
       "period_scores",
+      "visible_officials",
     ],
   );
+});
+
+test("policies that read by official work out the visible officials once per query", async () => {
+  const rows = await db.superuser(
+    `SELECT tablename AS name, qual FROM pg_policies
+     WHERE schemaname = 'kpi' AND cmd = 'SELECT' AND qual LIKE '%official_id%'
+     ORDER BY tablename`,
+  );
+  assert.ok(rows.length >= 9, `chỉ có ${rows.length} policy`);
+  for (const row of rows) {
+    assert.match(String(row.qual), /^\(official_id = ANY \(\( SELECT (kpi\.)?visible_officials\(\) AS visible_officials\)::integer\[\]\)\)$/, String(row.name));
+  }
+  const plan = await db.as(
+    { sub: "u-nobody", roles: ["kpi.cong-chuc"] },
+    "EXPLAIN (COSTS OFF) SELECT official_id FROM assignments",
+  );
+  const text = plan.map((line) => String(line["QUERY PLAN"])).join("\n");
+  assert.match(text, /InitPlan/);
+  assert.doesNotMatch(text, /Filter: .*visible_officials\(\)/);
+});
+
+test("functions that read results also work out the visible officials once", async () => {
+  const rows = await db.superuser(
+    `SELECT p.proname AS name, pg_get_functiondef(p.oid) AS body
+     FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace
+     WHERE n.nspname = 'kpi' AND p.proname IN ('period_scores', 'average_results', 'annual_proposals')`,
+  );
+  assert.equal(rows.length, 3);
+  for (const row of rows) {
+    assert.match(String(row.body), /= ANY \(\(SELECT kpi\.visible_officials\(\)\)::integer\[\]\)/, String(row.name));
+  }
 });
 
 test("no function of the app calls set_config, which the core keeps for itself", async () => {

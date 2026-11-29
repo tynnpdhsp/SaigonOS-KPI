@@ -120,7 +120,7 @@ BEGIN
     FROM limited
     JOIN pools ON pools.agency_id = limited.agency_id AND pools.peer_group = limited.peer_group
     LEFT JOIN candidates ON candidates.id = limited.id
-    WHERE kpi.can_view(limited.id)
+    WHERE limited.id = ANY ((SELECT kpi.visible_officials())::integer[])
     ORDER BY limited.agency_id, limited.peer_group, limited.average DESC NULLS LAST, limited.id;
 END
 $$;
@@ -212,9 +212,9 @@ CREATE TRIGGER prepare_appeal BEFORE INSERT OR UPDATE ON appeals
 
 ALTER TABLE annual_ratings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE appeals ENABLE ROW LEVEL SECURITY;
-CREATE POLICY viewer_reads ON annual_ratings FOR SELECT USING (kpi.can_view(official_id));
+CREATE POLICY viewer_reads ON annual_ratings FOR SELECT USING (official_id = ANY ((SELECT kpi.visible_officials())::integer[]));
 CREATE POLICY leader_decides ON annual_ratings FOR INSERT WITH CHECK (core.has_role('kpi.lanh-dao'));
-CREATE POLICY viewer_reads ON appeals FOR SELECT USING (kpi.can_view(official_id));
+CREATE POLICY viewer_reads ON appeals FOR SELECT USING (official_id = ANY ((SELECT kpi.visible_officials())::integer[]));
 CREATE POLICY self_appeals ON appeals FOR INSERT WITH CHECK (official_id = kpi.me());
 CREATE POLICY rater_answers ON appeals FOR UPDATE
     USING (kpi.acts_as_evaluator(official_id) OR core.has_role('kpi.lanh-dao'))

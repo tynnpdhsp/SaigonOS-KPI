@@ -206,7 +206,7 @@ CREATE TRIGGER b_prepare_assignment BEFORE INSERT OR UPDATE ON assignments
 ALTER TABLE periods ENABLE ROW LEVEL SECURITY;
 ALTER TABLE assignments ENABLE ROW LEVEL SECURITY;
 CREATE POLICY everyone_reads ON periods FOR SELECT USING (true);
-CREATE POLICY viewer_reads ON assignments FOR SELECT USING (kpi.can_view(official_id));
+CREATE POLICY viewer_reads ON assignments FOR SELECT USING (official_id = ANY ((SELECT kpi.visible_officials())::integer[]));
 CREATE POLICY evaluator_assigns ON assignments FOR INSERT WITH CHECK (kpi.acts_as_evaluator(official_id));
 CREATE POLICY evaluator_updates ON assignments FOR UPDATE
     USING (kpi.acts_as_evaluator(official_id)) WITH CHECK (kpi.acts_as_evaluator(official_id));

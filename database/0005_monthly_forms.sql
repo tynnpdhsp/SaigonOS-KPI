@@ -207,28 +207,28 @@ ALTER TABLE absences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE rating_conditions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE org_ratings ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY viewer_reads ON monthly_forms FOR SELECT USING (kpi.can_view(official_id));
+CREATE POLICY viewer_reads ON monthly_forms FOR SELECT USING (official_id = ANY ((SELECT kpi.visible_officials())::integer[]));
 CREATE POLICY self_creates ON monthly_forms FOR INSERT WITH CHECK (official_id = kpi.me());
 CREATE POLICY self_or_evaluator_updates ON monthly_forms FOR UPDATE
     USING (official_id = kpi.me() OR kpi.acts_as_evaluator(official_id))
     WITH CHECK (official_id = kpi.me() OR kpi.acts_as_evaluator(official_id));
 
-CREATE POLICY viewer_reads ON general_scores FOR SELECT USING (kpi.can_view(official_id));
+CREATE POLICY viewer_reads ON general_scores FOR SELECT USING (official_id = ANY ((SELECT kpi.visible_officials())::integer[]));
 CREATE POLICY self_creates ON general_scores FOR INSERT WITH CHECK (official_id = kpi.me());
 CREATE POLICY self_or_evaluator_updates ON general_scores FOR UPDATE
     USING (official_id = kpi.me() OR kpi.acts_as_evaluator(official_id))
     WITH CHECK (official_id = kpi.me() OR kpi.acts_as_evaluator(official_id));
 
-CREATE POLICY viewer_reads ON leader_assessments FOR SELECT USING (kpi.can_view(official_id));
+CREATE POLICY viewer_reads ON leader_assessments FOR SELECT USING (official_id = ANY ((SELECT kpi.visible_officials())::integer[]));
 CREATE POLICY evaluator_writes ON leader_assessments FOR INSERT WITH CHECK (kpi.acts_as_evaluator(official_id));
 CREATE POLICY evaluator_updates ON leader_assessments FOR UPDATE
     USING (kpi.acts_as_evaluator(official_id)) WITH CHECK (kpi.acts_as_evaluator(official_id));
 
-CREATE POLICY viewer_reads ON absences FOR SELECT USING (kpi.can_view(official_id));
+CREATE POLICY viewer_reads ON absences FOR SELECT USING (official_id = ANY ((SELECT kpi.visible_officials())::integer[]));
 CREATE POLICY personnel_writes ON absences FOR ALL
     USING (core.has_role('kpi.to-chuc-can-bo')) WITH CHECK (core.has_role('kpi.to-chuc-can-bo'));
 
-CREATE POLICY viewer_reads ON rating_conditions FOR SELECT USING (kpi.can_view(official_id));
+CREATE POLICY viewer_reads ON rating_conditions FOR SELECT USING (official_id = ANY ((SELECT kpi.visible_officials())::integer[]));
 CREATE POLICY personnel_writes ON rating_conditions FOR ALL
     USING (core.has_role('kpi.to-chuc-can-bo')) WITH CHECK (core.has_role('kpi.to-chuc-can-bo'));
 
