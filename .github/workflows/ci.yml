@@ -93,8 +93,6 @@ jobs:
   integration:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    env:
-      SAIGONOS_HOME: ${{ runner.temp }}/saigonos
     steps:
       - uses: actions/checkout@v7
         with:
@@ -117,10 +115,12 @@ jobs:
         run: npm ci
       - name: Khởi động SaigonOS và cài đặt ứng dụng
         run: |
-          saigonos init --home "$SAIGONOS_HOME" --no-monitoring
-          saigonos up --home "$SAIGONOS_HOME"
-          saigonos apply --home "$SAIGONOS_HOME" .
+          saigonos init --home "$RUNNER_TEMP/saigonos" --no-monitoring
+          saigonos up --home "$RUNNER_TEMP/saigonos"
+          saigonos apply --home "$RUNNER_TEMP/saigonos" .
       - name: Chạy integration test trên SaigonOS thật
+        env:
+          SAIGONOS_HOME: ${{ runner.temp }}/saigonos
         run: npm run test:integration
       - name: In log của các service khi có lỗi
         if: failure()
