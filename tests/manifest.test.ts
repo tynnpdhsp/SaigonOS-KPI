@@ -12,6 +12,7 @@ interface Rule {
 interface Manifest {
   name: string;
   version: string;
+  ui?: string;
   roles: { name: string; description: string }[];
   access: Rule[];
 }
@@ -27,6 +28,14 @@ const ROLES = ["kpi.cong-chuc", "kpi.truong-phong", "kpi.to-chuc-can-bo", "kpi.l
 test("manifest names the app kpi with the package version", () => {
   assert.equal(manifest.name, "kpi");
   assert.equal(manifest.version, pkg.version);
+});
+
+test("manifest serves the ui folder that vite builds for the app address", () => {
+  const config = readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8");
+  assert.equal(manifest.ui, "ui");
+  assert.match(config, /base: "\/apps\/kpi\/"/);
+  assert.match(config, /outDir: "\.\.\/ui"/);
+  assert.match(config, /license: \{ fileName: "licenses\.md" \}/);
 });
 
 test("manifest declares the four roles of the app", () => {

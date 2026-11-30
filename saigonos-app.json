@@ -22,6 +22,7 @@
     }
   ],
   "database": "database",
+  "ui": "ui",
   "access": [
     {
       "roles": ["kpi.cong-chuc", "kpi.truong-phong", "kpi.to-chuc-can-bo", "kpi.lanh-dao"]

@@ -8,9 +8,10 @@
     "node": ">=24"
   },
   "scripts": {
+    "build": "vite build",
     "deps": "node scripts/dependencies.ts",
     "sample-data": "node scripts/sample-data.ts",
-    "typecheck": "tsc",
+    "typecheck": "tsc && tsc -p web",
     "test": "node --test tests/*.test.ts",
     "test:integration": "node --test --test-concurrency=1 tests/integration/*.test.ts"
   },
