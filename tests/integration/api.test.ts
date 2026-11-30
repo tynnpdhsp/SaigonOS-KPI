@@ -1,25 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { createHash, randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { before, test } from "node:test";
 import { PEOPLE } from "../../scripts/sample/data.ts";
+import { APP, BASE, HOME, login, pairs, psql, read, type Reply, send } from "./support/stack.ts";
 
-const HOME = process.env.SAIGONOS_HOME ?? join(homedir(), "saigonos");
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const ENV = Object.fromEntries(
-  readFileSync(join(HOME, ".env"), "utf8")
-    .split("\n")
-    .filter((line) => line.includes("=") && !line.startsWith("#"))
-    .map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]),
-) as Record<string, string>;
-const BASE = ENV.SAIGONOS_URL!;
-const REALM = "saigonos";
-const APP = "kpi";
 const TODAY = "2026-12-10";
 const LOGINS = ["ltpthao", "cmtri", "dtttam", "lqthinh"];
 
@@ -29,88 +16,8 @@ interface User {
   claims: { unit?: string; realm_access: { roles: string[] } };
 }
 
-interface Reply {
-  status: number;
-  body: string;
-  json: () => unknown;
-}
-
 const users = new Map<string, User>();
 const months = new Map<number, number>();
-
-async function send(method: string, url: string, options: { token?: string; json?: unknown; form?: Record<string, string>; cookie?: string } = {}): Promise<Response> {
-  const headers: Record<string, string> = {};
-  let body: string | undefined;
-  if (options.token) {
-    headers.Authorization = `Bearer ${options.token}`;
-  }
-  if (options.cookie) {
-    headers.Cookie = options.cookie;
-  }
-  if (options.json !== undefined) {
-    headers["Content-Type"] = "application/json";
-    body = JSON.stringify(options.json);
-  }
-  if (options.form) {
-    headers["Content-Type"] = "application/x-www-form-urlencoded";
-    body = new URLSearchParams(options.form).toString();
-  }
-  return fetch(url, { method, headers, body, redirect: "manual" });
-}
-
-async function read(response: Response): Promise<Reply> {
-  const body = await response.text();
-  return { status: response.status, body, json: () => JSON.parse(body) };
-}
-
-function cookiesOf(response: Response): string {
-  return response.headers
-    .getSetCookie()
-    .map((cookie) => cookie.split(";", 1)[0])
-    .join("; ");
-}
-
-async function login(name: string, password: string): Promise<string> {
-  const redirect = `${BASE}/apps/${APP}/`;
-  const verifier = randomBytes(32).toString("base64url");
-  const query = new URLSearchParams({
-    client_id: APP,
-    redirect_uri: redirect,
-    response_type: "code",
-    scope: "openid",
-    code_challenge: createHash("sha256").update(verifier).digest("base64url"),
-    code_challenge_method: "S256",
-  });
-  const endpoint = `${BASE}/auth/realms/${REALM}/protocol/openid-connect`;
-  const page = await send("GET", `${endpoint}/auth?${query}`);
-  const html = await page.text();
-  assert.equal(page.status, 200, html.slice(0, 300));
-  const action = /action="([^"]+)"/.exec(html)![1]!.replaceAll("&amp;", "&");
-  const sent = await send("POST", action, { form: { username: name, password }, cookie: cookiesOf(page) });
-  assert.equal(sent.status, 302, (await sent.text()).slice(0, 300));
-  const code = new URL(sent.headers.get("Location")!).searchParams.get("code")!;
-  const exchanged = await read(
-    await send("POST", `${endpoint}/token`, {
-      form: { grant_type: "authorization_code", client_id: APP, redirect_uri: redirect, code, code_verifier: verifier },
-    }),
-  );
-  assert.equal(exchanged.status, 200, exchanged.body);
-  return (exchanged.json() as { access_token: string }).access_token;
-}
-
-function psql(sql: string): string {
-  const result = spawnSync(
-    "docker",
-    ["compose", "exec", "-T", "postgres", "psql", "-v", "ON_ERROR_STOP=1", "-At", "-U", "postgres", "-d", "saigonos"],
-    { cwd: HOME, input: sql, encoding: "utf8" },
-  );
-  assert.equal(result.status, 0, result.stderr);
-  return result.stdout.trim();
-}
-
-function pairs(sql: string): Map<string, string> {
-  return new Map(psql(sql).split("\n").map((line) => line.split("=") as [string, string]));
-}
 
 function sampleData(): { status: number | null; stdout: string; stderr: string } {
   return spawnSync(process.execPath, ["scripts/sample-data.ts", "--home", HOME, "--today", TODAY], { cwd: ROOT, encoding: "utf8" });
