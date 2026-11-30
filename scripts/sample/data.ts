@@ -640,6 +640,7 @@ export const TEXTS = {
     "Làm lại do cấp trên thay đổi yêu cầu sau khi đã duyệt đề cương",
     "Làm lại do có văn bản quy định mới ban hành trong thời gian thực hiện",
   ],
+  outsideReason: "Nhiệm vụ phát sinh theo chỉ đạo của lãnh đạo Sở, chưa có sản phẩm tương ứng trong danh mục",
   organizing: "Phòng còn nhiều sản phẩm chậm tiến độ, việc đôn đốc chưa kịp thời",
   unity: "Trong tháng còn để xảy ra ý kiến trái chiều kéo dài trong tập thể",
   discipline: "Khiển trách do vi phạm quy chế quản lý, sử dụng tài liệu của cơ quan",

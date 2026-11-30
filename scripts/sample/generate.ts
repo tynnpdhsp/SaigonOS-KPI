@@ -990,16 +990,18 @@ function assignments(tasks: Task[], user: (username?: string) => string | null):
       user(task.from),
     ]),
   );
-  return `INSERT INTO assignments (period_id, official_id, basis, product_id, title, output, coefficient, share, hours, kind, quantity,
-    due_on, assigned_by, assigned_at, transferred, transferred_from, completed_quantity, completed_on, approved_by, approved_at,
-    rework_count, delay_excuse, delay_excused_by, quality_excuse, quality_excused_by)
-SELECT periods.id, officials.id, v.basis, products.id, v.title, v.output, v.coefficient::numeric, v.share::numeric, v.hours::numeric,
+  return `INSERT INTO assignments (period_id, official_id, basis, product_id, title, output, outside_reason, coefficient, share, hours, kind,
+    quantity, due_on, assigned_by, assigned_at, transferred, transferred_from, completed_quantity, completed_on, approved_by, approved_at,
+    rework_count, delay_excuse, delay_excused_by, quality_excuse, quality_excused_by, stage)
+SELECT periods.id, officials.id, v.basis, products.id, v.title, v.output,
+    CASE WHEN v.basis = 'outside' THEN ${literal(TEXTS.outsideReason)} END, v.coefficient::numeric, v.share::numeric, v.hours::numeric,
     v.kind, v.quantity::numeric, v.due_on::date, assigner.id, v.assigned_at::timestamptz, v.transferred,
     (SELECT origin.id FROM assignments AS origin JOIN officials AS holder ON holder.id = origin.official_id
      WHERE origin.period_id = periods.id AND holder.user_id = v.origin AND origin.title = v.title AND origin.transferred),
     v.done::numeric, v.done_on::date, approver.id, v.approved_at::timestamptz, v.rework::smallint,
     v.delay_excuse, CASE WHEN v.delay_excuse IS NOT NULL THEN excuser.id END,
-    v.quality_excuse, CASE WHEN v.quality_excuse IS NOT NULL THEN excuser.id END
+    v.quality_excuse, CASE WHEN v.quality_excuse IS NOT NULL THEN excuser.id END,
+    CASE WHEN v.transferred THEN 'transferred' WHEN v.approved_at IS NOT NULL THEN 'approved' ELSE 'draft' END
 FROM (VALUES
 ${rows}
 ) AS v (year, number, official, basis, task, title, output, coefficient, share, hours, kind, quantity, due_on, assigner, assigned_at,
@@ -1030,6 +1032,7 @@ export function renderSql(sample: Sample, accounts: Map<string, string>): string
     "BEGIN;",
     "SET LOCAL ROLE kpi;",
     "SET LOCAL search_path = kpi;",
+    "SET LOCAL kpi.flow = 'on';",
     `DO $$
 BEGIN
     IF ${HAS_DATA} THEN
