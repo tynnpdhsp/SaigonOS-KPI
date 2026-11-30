@@ -49,6 +49,7 @@ Các con số dưới đây nằm trong bảng cấu hình của ứng dụng, k
 11. **Người vắng cả kỳ.** Điểm d xét mọi công chức thuộc phạm vi. Người có tháng vắng ghi nhận và không có điểm của kỳ thì không tính vào điểm d. Người không vắng mà chưa đủ dữ liệu thì d chưa tính được, và kỳ chưa chốt được.
 12. **Hệ số của sản phẩm "Phát hành văn bản".** Sổ tay ghi hai giá trị: 0,6 trong ví dụ dùng Excel ở Chương II và 0,8 trong bảng ví dụ ở Phụ lục IV. Danh mục đã phê duyệt của [dữ liệu mẫu](sample-data.md) dùng 0,8 theo Phụ lục IV. Danh mục nháp của năm sau dùng 0,6 theo ví dụ ở Chương II.
 13. **Trần số người xuất sắc.** Điểm a khoản 5 Điều 20 tính trần trên "tổng số công chức được xếp loại Hoàn thành tốt nhiệm vụ". Ứng dụng hiểu đúng chữ: người bị hạ từ xuất sắc vì vượt trần cũng được xếp loại tốt nên cũng được tính. Với N là số người đủ điều kiện xếp loại, đạt từ 70 điểm, trong cùng cơ quan và cùng nhóm vị trí việc làm có nhiệm vụ tương đồng, số người xuất sắc tối đa là phần nguyên của N chia 6 (trần 20%), hoặc của N chia 5 khi tổ chức có thành tích nổi trội (trần 25%). Người bằng điểm ở ranh giới trần cùng được đề xuất mức tốt và được đánh dấu để lãnh đạo quyết định.
+14. **Ngày hoàn thành của việc phải làm lại.** Bảng 2 và Bảng 3 của sổ tay ghi một ngày hoàn thành cho mỗi việc, kể cả việc phải làm lại hai lần. Văn bản không nói đó là ngày nộp lần đầu hay ngày nộp lần cuối. Ứng dụng lấy ngày công chức báo xong ở lần nộp được duyệt đạt, theo giờ máy chủ. Thời gian chờ người đánh giá duyệt không tính vào số ngày chậm.
 
 ## Phần chỉ mô phỏng
 
