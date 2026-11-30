@@ -265,12 +265,13 @@ body {
   font-size: 14px;
 }
 
-.stat-footer > span {
+.stat-note {
   flex: 1;
   min-width: 0;
 }
 
 .stat-go {
+  flex-shrink: 0;
   color: #94a3b8;
   font-size: 12px;
 }

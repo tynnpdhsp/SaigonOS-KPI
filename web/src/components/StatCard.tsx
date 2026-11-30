@@ -45,7 +45,7 @@ export function StatCard({ icon, tone, label, value, footer, loading, onOpen }: 
       </div>
       {(footer || open) && (
         <div className="stat-footer">
-          <span>{footer}</span>
+          <span className="stat-note">{footer}</span>
           {open && <RightOutlined className="stat-go" />}
         </div>
       )}
