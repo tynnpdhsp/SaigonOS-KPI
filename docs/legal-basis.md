@@ -32,7 +32,7 @@ Các con số dưới đây nằm trong bảng cấu hình của ứng dụng, k
 | Ngày 15/12 | Mốc chốt năm, việc có hạn sau ngày này tính vào năm sau | Khoản 2 Điều 19, mục 2 Chương VII của sổ tay |
 | 07 ngày làm việc | Hạn giải quyết kiến nghị | Điều 22 |
 | 100, 200, 300, 400, 500 điểm | Khung điểm của nhóm 1 đến nhóm 5 trong danh mục | Mục III Chương II của sổ tay |
-| 20 ký tự | Độ dài tối thiểu của lý do khi sửa điểm hay xác nhận lý do khách quan | Lựa chọn của ứng dụng, không có trong văn bản |
+| 50 ký tự | Độ dài tối thiểu của lý do khi báo không làm được, yêu cầu làm lại, xác nhận lý do khách quan, giao việc ngoài danh mục, giữ người làm, từ chối đề xuất hay sửa điểm | Lựa chọn của ứng dụng, không có trong văn bản |
 
 ## Cách hiểu ở những chỗ văn bản chưa rõ
 

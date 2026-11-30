@@ -165,7 +165,8 @@ test("closing a month freezes its results, even against direct changes in the da
   const [closed] = await db.as(org.hr.caller, "SELECT close_period($1) AS n", [june]);
   assert.equal(closed!.n, everyone.length);
   const [state] = await db.owner("SELECT status, closed_by, config_version_id FROM periods WHERE id = $1", [june]);
-  assert.deepEqual(state, { status: "closed", closed_by: org.hr.caller.sub, config_version_id: 1 });
+  const [current] = await db.owner("SELECT id FROM current_config()");
+  assert.deepEqual(state, { status: "closed", closed_by: org.hr.caller.sub, config_version_id: current!.id });
 
   await assert.rejects(
     db.as(org.headA.caller, "UPDATE assignments SET rework_count = 3 WHERE period_id = $1 AND official_id = $2", [june, org.staffA1.id]),

@@ -70,8 +70,8 @@ export async function general(db: TestDatabase, periodId: number, official: numb
 export async function leader(db: TestDatabase, periodId: number, official: number, organizing = "full", unity = "full"): Promise<void> {
   await db.owner(
     `INSERT INTO leader_assessments (period_id, official_id, organizing, organizing_reason, unity, unity_reason)
-     VALUES ($1, $2, $3, CASE WHEN $3 = 'reduced' THEN 'Còn chậm trễ kéo dài trong kế hoạch công tác' END,
-        $4, CASE WHEN $4 = 'reduced' THEN 'Có phản ánh về mất đoàn kết kéo dài trong kỳ' END)`,
+     VALUES ($1, $2, $3, CASE WHEN $3 = 'reduced' THEN 'Còn chậm trễ kéo dài trong thực hiện kế hoạch công tác của tháng' END,
+        $4, CASE WHEN $4 = 'reduced' THEN 'Có phản ánh về mất đoàn kết kéo dài trong tập thể đơn vị trong kỳ' END)`,
     [periodId, official, organizing, unity],
   );
 }

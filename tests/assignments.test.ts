@@ -100,7 +100,7 @@ test("the terms of a task cannot change after it is assigned", async () => {
   );
   await assert.rejects(
     db.as(org.headA.caller, "UPDATE assignments SET delay_excuse = 'Mất điện' WHERE id = $1", [row!.id]),
-    /ít nhất 20 ký tự/,
+    /ít nhất 50 ký tự/,
   );
 });
 

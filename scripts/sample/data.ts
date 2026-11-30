@@ -623,7 +623,7 @@ export const TEXTS = {
     weak: ["Kết quả tháng chưa đạt yêu cầu. Đề nghị có kế hoạch khắc phục trong tháng sau."],
   },
   adjustments: [
-    { criterion: "II.4", amount: 0.5, reason: "Còn để người dân phản ánh chậm trả lời văn bản" },
+    { criterion: "II.4", amount: 0.5, reason: "Còn để người dân phản ánh chậm trả lời văn bản trong tháng" },
     { criterion: "II.3", amount: 0.5, reason: "Có sản phẩm sai sót phải sửa lại nhiều lần trong tháng" },
     { criterion: "II.4", amount: 0.5, reason: "Chưa chủ động phối hợp với phòng bạn khi triển khai nhiệm vụ" },
   ],
