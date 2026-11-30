@@ -7,7 +7,7 @@ Phiên bản 0.1.0 gồm cơ sở dữ liệu, cách tính điểm tháng, đề
 
 ## Yêu cầu
 
-- SaigonOS 1.2.0 trở lên đang chạy, cài đặt theo trang [Cài đặt](https://github.com/tynnpdhsp/SaigonOS/blob/main/docs/install.md) của SaigonOS.
+- SaigonOS 1.4.0 trở lên đang chạy, cài đặt theo trang [Cài đặt](https://github.com/tynnpdhsp/SaigonOS/blob/main/docs/install.md) của SaigonOS.
 - Node.js 24 trở lên để chạy lệnh tạo dữ liệu mẫu và khi phát triển ứng dụng.
 
 ## Cài đặt
