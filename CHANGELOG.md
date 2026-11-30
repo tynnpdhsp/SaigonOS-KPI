@@ -7,6 +7,12 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 
 ## [Chưa phát hành]
 
+### Thêm
+
+- Giao diện tại địa chỉ `/apps/kpi/`, đăng nhập bằng Keycloak. Trang Tổng quan có số việc trong tháng, các việc cần chú ý và điểm tạm tính. Trang Việc của tôi, Điểm của tôi và, với trưởng phòng, Việc của phòng lọc được theo kỳ, trạng thái và người, có phân trang và sắp xếp. Bộ lọc nằm trên địa chỉ trang.
+- Giao diện làm mới token 30 giây một lần. Khi phiên đăng nhập hết hạn hoặc tài khoản bị khóa, giao diện báo rõ rồi đưa người dùng về trang đăng nhập.
+- File release chứa thư mục `ui` đã build. Khi cài từ mã nguồn, chạy `npm ci` và `npm run build` trước lệnh `saigonos apply`.
+
 ## [0.1.0] - 2026-11-29
 
 ### Thêm

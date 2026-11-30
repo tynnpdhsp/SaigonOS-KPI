@@ -23,13 +23,17 @@ cd saigonos-kpi-0.1.0
 saigonos apply .
 ```
 
-Cũng có thể lấy mã nguồn bằng Git:
+Cũng có thể lấy mã nguồn bằng Git. Khi đó, giao diện phải được build bằng Node.js trước khi cài đặt:
 
 ```bash
 git clone https://github.com/tynnpdhsp/SaigonOS-KPI.git
 cd SaigonOS-KPI
+npm ci
+npm run build
 saigonos apply .
 ```
+
+Giao diện nằm ở địa chỉ `/apps/kpi/`. Để địa chỉ gốc của hệ thống mở thẳng ứng dụng, chạy `saigonos init --default-app kpi` rồi `saigonos up`.
 
 ## Dữ liệu mẫu
 
