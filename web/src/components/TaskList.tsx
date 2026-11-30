@@ -5,7 +5,7 @@ import type { Assignment } from "../model/types";
 import { date, dueNote, number, today } from "../utils/format";
 
 const ACTIVE = new Set<Status>(["open", "rework", "overdue"]);
-const URGENCY: Status[] = ["overdue", "rework", "open", "waiting", "approved", "transferred"];
+const URGENCY: Status[] = ["overdue", "rework", "open", "draft", "waiting", "unable", "approved", "transferred"];
 
 export function byUrgency(tasks: Assignment[], day = today()): Assignment[] {
   return [...tasks].sort(
@@ -20,7 +20,7 @@ export function TaskList({ tasks, loading }: { tasks: Assignment[]; loading?: bo
     return <Skeleton active paragraph={{ rows: 6 }} />;
   }
   if (!tasks.length) {
-    return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có việc nào trong kỳ" />;
+    return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có công việc nào trong kỳ" />;
   }
   return (
     <div className="task-list">

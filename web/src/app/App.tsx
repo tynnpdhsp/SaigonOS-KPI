@@ -4,14 +4,14 @@ import { AppLayout } from "../layout/AppLayout";
 import { SessionExpired } from "../layout/SessionExpired";
 import { onExpired } from "../services/auth";
 import { useDirectory } from "./directory";
-import { BASE, currentPath, routesFor } from "./routes";
+import { BASE, currentPath, findRoute, routesFor } from "./routes";
 
 const APP_TITLE = "Đánh giá KPI";
 
 export function App() {
   const { heads } = useDirectory();
   const routes = routesFor(heads);
-  const known = (path: string) => routes.some((item) => item.path === path);
+  const known = (path: string) => findRoute(routes, path) !== undefined;
   const [path, setPath] = useState(() => {
     const start = currentPath();
     if (!known(start)) {
@@ -33,13 +33,13 @@ export function App() {
     return () => window.removeEventListener("popstate", back);
   }, []);
 
-  const route = routes.find((item) => item.path === path) ?? routes[0]!;
+  const route = findRoute(routes, path) ?? routes[0]!;
   const Page = route.page;
 
   useEffect(() => {
     document.title = route.path ? `${route.label} | ${APP_TITLE}` : APP_TITLE;
     window.scrollTo(0, 0);
-  }, [route.path, visit]);
+  }, [route.path, route.label, visit]);
 
   function go(next: string) {
     const [target = "", query] = next.split("?");
@@ -54,8 +54,8 @@ export function App() {
 
   return (
     <>
-      <AppLayout routes={routes} active={route.path} go={go}>
-        <Page key={visit} go={go} />
+      <AppLayout routes={routes.filter((item) => !item.pattern)} active={route.pattern ? "detail" : route.path} go={go}>
+        <Page key={`${path}:${visit}`} go={go} path={path} />
       </AppLayout>
       {expired && <SessionExpired />}
     </>

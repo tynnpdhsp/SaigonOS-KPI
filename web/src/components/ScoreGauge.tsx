@@ -40,7 +40,7 @@ export function ScoreGauge({ score, config, loading }: Props) {
       </div>
       {result === null && (
         <p className="gauge-note">
-          Chưa tính được điểm kết quả, vì kỳ này chưa có việc được giao hoặc còn người trong phạm vi phụ trách chưa có
+          Chưa tính được điểm kết quả, vì kỳ này chưa có công việc được giao hoặc còn người trong phạm vi phụ trách chưa có
           điểm.
         </p>
       )}

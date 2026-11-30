@@ -15,7 +15,7 @@ interface Props {
 }
 
 function menuItems(routes: Route[]): MenuProps["items"] {
-  const groups = [...new Set(routes.map((route) => route.group))];
+  const groups = [...new Set(routes.flatMap((route) => (route.group ? [route.group] : [])))];
   return groups.map((group) => ({
     type: "group" as const,
     label: group,

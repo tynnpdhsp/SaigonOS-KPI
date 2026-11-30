@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
-import { App as AntApp, Button, ConfigProvider, Result } from "antd";
+import { App as AntApp, ConfigProvider } from "antd";
 import viVN from "antd/locale/vi_VN";
 import dayjs from "dayjs";
 import "dayjs/locale/vi";
 import { type ReactNode, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
-import { DirectoryContext, loadDirectory } from "./app/directory";
-import { logout, start } from "./services/auth";
+import { DirectoryContext, loadDirectory, UnlinkedError } from "./app/directory";
+import { StartProblem } from "./layout/StartProblem";
+import { hasAppRole, start } from "./services/auth";
 import { connect } from "./services/realtime";
 import "./styles/global.css";
 import { theme } from "./styles/theme";
@@ -27,6 +28,10 @@ function render(content: ReactNode) {
 
 async function boot() {
   await start();
+  if (!hasAppRole()) {
+    render(<StartProblem kind="role" />);
+    return;
+  }
   const directory = await loadDirectory();
   connect();
   render(
@@ -37,12 +42,5 @@ async function boot() {
 }
 
 boot().catch((error: Error) => {
-  render(
-    <Result
-      status="warning"
-      title="Không mở được ứng dụng"
-      subTitle={error.message}
-      extra={<Button onClick={logout}>Đăng xuất</Button>}
-    />,
-  );
+  render(error instanceof UnlinkedError ? <StartProblem kind="unlinked" /> : <StartProblem kind="error" message={error.message} />);
 });

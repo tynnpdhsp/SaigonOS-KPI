@@ -5,6 +5,8 @@ import { get } from "../services/api";
 import { roles } from "../services/auth";
 import { today } from "../utils/format";
 
+export class UnlinkedError extends Error {}
+
 export async function loadDirectory(): Promise<Directory> {
   const [id, officials, units, periods, config] = await Promise.all([
     get<number | null>("rpc/me"),
@@ -16,7 +18,7 @@ export async function loadDirectory(): Promise<Directory> {
   const byId = new Map(officials.map((official) => [official.id, official]));
   const me = id === null ? undefined : byId.get(id);
   if (!me) {
-    throw new Error("Tài khoản này chưa được gắn với công chức nào trong ứng dụng.");
+    throw new UnlinkedError("Tài khoản chưa được gắn với hồ sơ công chức");
   }
   const day = today();
   const unitMap = new Map(units.map((unit) => [unit.id, unit]));

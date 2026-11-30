@@ -87,10 +87,10 @@ export function Overview({ go }: PageProps) {
           <StatCard
             tone="blue"
             icon={<FileTextOutlined />}
-            label="Việc trong tháng"
+            label="Công việc trong tháng"
             value={mine.length}
             loading={loading}
-            footer={`${mine.filter((task) => task.kind === "planned").length} việc được giao, ${mine.filter((task) => task.kind !== "planned").length} việc thêm`}
+            footer={`${mine.filter((task) => task.kind === "planned").length} công việc được giao, ${mine.filter((task) => task.kind !== "planned").length} công việc thêm`}
             onOpen={() => go("my-tasks")}
           />
         </Col>
@@ -112,7 +112,7 @@ export function Overview({ go }: PageProps) {
             label="Chờ duyệt"
             value={own.waiting}
             loading={loading}
-            footer={`${own.rework} việc phải làm lại`}
+            footer={`${own.rework} công việc phải làm lại`}
             onOpen={() => go("my-tasks?status=waiting")}
           />
         </Col>
@@ -129,10 +129,10 @@ export function Overview({ go }: PageProps) {
         </Col>
         <Col xs={24} xl={16}>
           <Panel
-            title={`Việc cần chú ý, ${periodName(current).toLowerCase()}`}
+            title={`Công việc cần chú ý, ${periodName(current).toLowerCase()}`}
             extra={
               <Button type="link" onClick={() => go("my-tasks")}>
-                Xem tất cả {mine.length} việc
+                Xem tất cả {mine.length} công việc
               </Button>
             }
           >
@@ -156,7 +156,7 @@ export function Overview({ go }: PageProps) {
                 label="Công chức của phòng"
                 value={team.length}
                 loading={loading}
-                footer={`${teamTasks.length} việc trong tháng`}
+                footer={`${teamTasks.length} công việc trong tháng`}
                 onOpen={() => go("team-tasks")}
               />
             </Col>
@@ -167,7 +167,7 @@ export function Overview({ go }: PageProps) {
                 label="Chờ trưởng phòng duyệt"
                 value={teamCount.waiting}
                 loading={loading}
-                footer={`${teamCount.rework} việc đang làm lại`}
+                footer={`${teamCount.rework} công việc đang làm lại`}
                 onOpen={() => go("team-tasks?status=waiting")}
               />
             </Col>
@@ -175,7 +175,7 @@ export function Overview({ go }: PageProps) {
               <StatCard
                 tone="red"
                 icon={<ExclamationCircleOutlined />}
-                label="Việc quá hạn"
+                label="Công việc quá hạn"
                 value={teamCount.overdue}
                 loading={loading}
                 footer="đã qua hạn, chưa báo xong"

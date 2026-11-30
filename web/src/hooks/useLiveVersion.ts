@@ -7,7 +7,7 @@ export function useLiveVersion(): number {
   useEffect(
     () =>
       onMessage((message) => {
-        if ("assignment" in message) {
+        if ("assignment" in message || "request" in message) {
           setVersion((value) => value + 1);
         }
       }),

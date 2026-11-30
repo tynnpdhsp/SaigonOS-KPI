@@ -29,7 +29,7 @@ export function taskColumns({ day, officials }: TaskOptions): ColumnsType<Assign
   return [
     ...person,
     {
-      title: "Việc và sản phẩm",
+      title: "Công việc và sản phẩm",
       key: "title",
       render: (_, task) => (
         <div className="cell-task">
