@@ -7,13 +7,13 @@
                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                   xmlns:operaton="http://operaton.org/schema/1.0/bpmn"
                   id="assignment_definitions" targetNamespace="https://saigonos.example/kpi">
-  <bpmn:process id="kpi.assignment" name="Giao việc, nộp và duyệt sản phẩm" isExecutable="true"
+  <bpmn:process id="kpi.assignment" name="Giao công việc, nộp và duyệt sản phẩm" isExecutable="true"
                 operaton:historyTimeToLive="P400D"
                 operaton:candidateStarterGroups="kpi.cong-chuc,kpi.truong-phong,kpi.to-chuc-can-bo,kpi.lanh-dao">
-    <bpmn:startEvent id="start" name="Giao việc hoặc đề xuất">
+    <bpmn:startEvent id="start" name="Giao công việc hoặc đề xuất">
       <bpmn:extensionElements>
         <operaton:formData>
-          <operaton:formField id="assignment_id" label="Mã việc" type="long">
+          <operaton:formField id="assignment_id" label="Mã công việc" type="long">
             <operaton:validation>
               <operaton:constraint name="min" config="1" />
             </operaton:validation>
@@ -27,7 +27,7 @@
       </bpmn:extensionElements>
     </bpmn:startEvent>
     <bpmn:sequenceFlow id="to_begin" sourceRef="start" targetRef="begin" />
-    <bpmn:serviceTask id="begin" name="Kiểm tra và mở việc" operaton:type="external"
+    <bpmn:serviceTask id="begin" name="Kiểm tra và mở công việc" operaton:type="external"
                       operaton:topic="saigonos-function">
       <bpmn:extensionElements>
         <operaton:properties>
@@ -44,10 +44,10 @@
     <bpmn:sequenceFlow id="request_flow" name="Đề xuất" sourceRef="begin_check" targetRef="decide">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${valid &amp;&amp; is_request}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="assigned_flow" name="Việc được giao" sourceRef="begin_check" targetRef="to_work">
+    <bpmn:sequenceFlow id="assigned_flow" name="Công việc được giao" sourceRef="begin_check" targetRef="to_work">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${valid &amp;&amp; !is_request}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:userTask id="decide" name="Duyệt việc phát sinh" operaton:assignee="${reviewer}">
+    <bpmn:userTask id="decide" name="Duyệt công việc phát sinh" operaton:assignee="${reviewer}">
       <bpmn:documentation>Đề xuất số ${request_id}</bpmn:documentation>
       <bpmn:extensionElements>
         <operaton:formData>
@@ -185,7 +185,7 @@
     <bpmn:sequenceFlow id="rework_flow" name="Làm lại" sourceRef="review_check" targetRef="work">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${has_draft &amp;&amp; !approved}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:userTask id="handle" name="Xử lý việc không làm được" operaton:assignee="${reviewer}">
+    <bpmn:userTask id="handle" name="Xử lý công việc không làm được" operaton:assignee="${reviewer}">
       <bpmn:documentation>Công việc số ${assignment_id}</bpmn:documentation>
       <bpmn:extensionElements>
         <operaton:formData>
@@ -209,7 +209,7 @@
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:sequenceFlow id="to_handling_check" sourceRef="record_handling" targetRef="handling_check" />
-    <bpmn:exclusiveGateway id="handling_check" name="Chuyển việc?" />
+    <bpmn:exclusiveGateway id="handling_check" name="Chuyển công việc?" />
     <bpmn:sequenceFlow id="handling_again" name="Chưa có bản nháp" sourceRef="handling_check" targetRef="handle">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!has_draft}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
@@ -226,7 +226,7 @@
       </bpmn:extensionElements>
     </bpmn:callActivity>
     <bpmn:sequenceFlow id="to_transferred" sourceRef="transfer" targetRef="transferred" />
-    <bpmn:endEvent id="transferred" name="Đã chuyển việc" />
+    <bpmn:endEvent id="transferred" name="Đã chuyển công việc" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="assignment_diagram">
     <bpmndi:BPMNPlane id="assignment_plane" bpmnElement="kpi.assignment">
@@ -341,7 +341,7 @@
       <bpmndi:BPMNShape id="handling_check_shape" bpmnElement="handling_check" isMarkerVisible="true">
         <dc:Bounds x="1610" y="455" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1666" y="510" width="72" height="14" />
+          <dc:Bounds x="1666" y="510" width="110" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="transfer_shape" bpmnElement="transfer">
@@ -350,7 +350,7 @@
       <bpmndi:BPMNShape id="transferred_shape" bpmnElement="transferred">
         <dc:Bounds x="1882" y="462" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1856" y="505" width="88" height="14" />
+          <dc:Bounds x="1846" y="505" width="108" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="to_begin_edge" bpmnElement="to_begin">
