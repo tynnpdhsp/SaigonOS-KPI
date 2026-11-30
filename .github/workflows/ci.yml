@@ -35,6 +35,8 @@ jobs:
         run: pipx run --spec reuse==6.3.0 reuse lint
       - name: Kiểm tra kiểu của mã TypeScript
         run: npm run typecheck
+      - name: Build giao diện
+        run: npm run build
       - name: Kiểm tra DEPENDENCIES.md khớp với lock file
         run: npm run deps -- --check
 
@@ -78,6 +80,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
       - name: Cài đặt SaigonOS từ file release
         working-directory: ${{ runner.temp }}
         run: |
@@ -85,6 +91,10 @@ jobs:
           echo "${SAIGONOS_SHA256}  saigonos-${SAIGONOS_VERSION}.tar.gz" | sha256sum --check
           tar -xzf "saigonos-${SAIGONOS_VERSION}.tar.gz"
           pip install "./saigonos-${SAIGONOS_VERSION}"
+      - name: Build giao diện
+        run: |
+          npm ci
+          npm run build
       - name: Kiểm tra bản khai báo và các thư mục của ứng dụng
         run: |
           saigonos init --home "$RUNNER_TEMP/saigonos"
@@ -111,8 +121,10 @@ jobs:
           echo "${SAIGONOS_SHA256}  saigonos-${SAIGONOS_VERSION}.tar.gz" | sha256sum --check
           tar -xzf "saigonos-${SAIGONOS_VERSION}.tar.gz"
           pip install "./saigonos-${SAIGONOS_VERSION}"
-      - name: Cài đặt công cụ từ lock file
-        run: npm ci
+      - name: Cài đặt công cụ từ lock file và build giao diện
+        run: |
+          npm ci
+          npm run build
       - name: Khởi động SaigonOS và cài đặt ứng dụng
         run: |
           saigonos init --home "$RUNNER_TEMP/saigonos" --no-monitoring
