@@ -12,7 +12,7 @@ let products: number[];
 let november: number;
 
 const LONG = "Đơn vị phối hợp gửi số liệu chậm ba ngày so với kế hoạch đã thống nhất trong tháng";
-const NOT_FOUND = (error: { code?: string }) => error.code === "P0002";
+const NOT_FOUND = (error: { code?: string }) => error.code === "PT404";
 
 before(async () => {
   db = await TestDatabase.create();
