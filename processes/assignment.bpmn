@@ -85,7 +85,7 @@
     <bpmn:exclusiveGateway id="to_work" />
     <bpmn:sequenceFlow id="to_work_flow" sourceRef="to_work" targetRef="work" />
     <bpmn:userTask id="work" name="Thực hiện" operaton:assignee="${assignee}" operaton:dueDate="${due}">
-      <bpmn:documentation>Việc số ${assignment_id}</bpmn:documentation>
+      <bpmn:documentation>Công việc số ${assignment_id}</bpmn:documentation>
       <bpmn:extensionElements>
         <operaton:formData>
           <operaton:formField id="outcome" label="Kết quả" type="enum">
@@ -151,7 +151,7 @@
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${has_draft &amp;&amp; unable}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:userTask id="review" name="Duyệt sản phẩm" operaton:assignee="${reviewer}">
-      <bpmn:documentation>Việc số ${assignment_id}</bpmn:documentation>
+      <bpmn:documentation>Công việc số ${assignment_id}</bpmn:documentation>
       <bpmn:extensionElements>
         <operaton:formData>
           <operaton:formField id="outcome" label="Kết quả" type="enum">
@@ -186,7 +186,7 @@
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${has_draft &amp;&amp; !approved}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:userTask id="handle" name="Xử lý việc không làm được" operaton:assignee="${reviewer}">
-      <bpmn:documentation>Việc số ${assignment_id}</bpmn:documentation>
+      <bpmn:documentation>Công việc số ${assignment_id}</bpmn:documentation>
       <bpmn:extensionElements>
         <operaton:formData>
           <operaton:formField id="outcome" label="Cách xử lý" type="enum">

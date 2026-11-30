@@ -152,7 +152,7 @@ test("each human task belongs to one person, names its task or request and asks 
   );
   for (const node of tasks) {
     const documentation = node.children.find((child) => child.tag === "documentation")!.text;
-    assert.match(documentation, node.attributes.id === "decide" ? /^Đề xuất số \$\{request_id\}$/ : /^Việc số \$\{assignment_id\}$/);
+    assert.match(documentation, node.attributes.id === "decide" ? /^Đề xuất số \$\{request_id\}$/ : /^Công việc số \$\{assignment_id\}$/);
     const fields = [...walk(node)].filter((child) => child.tag === "formField").map((child) => child.attributes.id);
     assert.deepEqual(fields, ["outcome"]);
   }

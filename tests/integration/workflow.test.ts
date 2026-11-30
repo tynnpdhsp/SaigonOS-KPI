@@ -128,14 +128,14 @@ async function share(owner: Session, file: string, reviewer: Session): Promise<v
 }
 
 async function submit(staff: Session, id: number, file: string): Promise<void> {
-  const work = await task(staff, `Việc số ${id}`, "work");
+  const work = await task(staff, `Công việc số ${id}`, "work");
   await rpc(staff, "report_assignment", { task: id, done: 2, file_ids: [file] });
   await complete(staff, work, "done");
   await reaches(id, "submitted");
 }
 
 async function review(head: Session, id: number, outcome: string, extra: Record<string, unknown> = {}): Promise<void> {
-  const step = await task(head, `Việc số ${id}`, "review");
+  const step = await task(head, `Công việc số ${id}`, "review");
   await rpc(head, "review_assignment", { task: id, outcome, ...extra });
   await complete(head, step, outcome);
   await reaches(id, outcome === "approve" ? "approved" : "open");
@@ -194,7 +194,7 @@ test("a new task reaches the civil servant within two seconds of being assigned"
     const arrived = await eventually(async () => arrivals.get(id), "tin việc mới trên kênh của công chức", 10);
     assert.ok(arrived - started < 2000, `việc hiện sau ${arrived - started} ms`);
     assert.equal(stage(id), "open");
-    await task(staff, `Việc số ${id}`, "work");
+    await task(staff, `Công việc số ${id}`, "work");
   } finally {
     client.disconnect();
   }
@@ -205,7 +205,7 @@ test("a report needs a clean file of the assignee, and the head of another depar
   const staff = who("ltpthao");
   const other = who("nhphuc");
   const id = await assign(head, staff, "Báo cáo kết quả kiểm tra công nghệ quý IV");
-  await task(staff, `Việc số ${id}`, "work");
+  await task(staff, `Công việc số ${id}`, "work");
   await rpc(staff, "report_assignment", { task: id, done: 2, file_ids: [] }, 400);
   const infected = await upload(staff, "eicar.txt", "text/plain", EICAR, "infected");
   const blocked = await rpc(staff, "report_assignment", { task: id, done: 2, file_ids: [infected] }, 400);
@@ -286,10 +286,10 @@ test("completing a step in Operaton without a draft sends it back, and result co
   const head = who("cmtri");
   const staff = who("tbnam");
   const id = await assign(head, staff, "Rà soát hồ sơ chuyển giao công nghệ");
-  const first = await task(staff, `Việc số ${id}`, "work");
+  const first = await task(staff, `Công việc số ${id}`, "work");
   const before = psql(`SELECT row_to_json(a)::text FROM kpi.assignments AS a WHERE id = ${id}`);
   await complete(staff, first, "done");
-  await task(staff, `Việc số ${id}`, "work", first);
+  await task(staff, `Công việc số ${id}`, "work", first);
   assert.equal(psql(`SELECT row_to_json(a)::text FROM kpi.assignments AS a WHERE id = ${id}`), before);
   const patched = await api(head, "PATCH", `assignments?id=eq.${id}`, {
     completed_quantity: 2,
@@ -310,16 +310,16 @@ test("a task that cannot be done goes to another person and still counts for the
   const staff = who("ltpthao");
   const next = who("tbnam");
   const id = await assign(head, staff, "Thẩm định hồ sơ đề nghị hỗ trợ đổi mới công nghệ");
-  const work = await task(staff, `Việc số ${id}`, "work");
+  const work = await task(staff, `Công việc số ${id}`, "work");
   await rpc(staff, "report_unable", { task: id, reason: LONG });
   await complete(staff, work, "unable");
   await reaches(id, "unable");
-  const handle = await task(head, `Việc số ${id}`, "handle");
+  const handle = await task(head, `Công việc số ${id}`, "handle");
   await rpc(head, "handle_unable", { task: id, outcome: "transfer", new_official: next.official });
   await complete(head, handle, "transfer");
   await reaches(id, "transferred");
   const fresh = await eventually(async () => psql(`SELECT id FROM kpi.assignments WHERE transferred_from = ${id}`) || undefined, "việc mới sau khi chuyển");
-  await task(next, `Việc số ${fresh}`, "work");
+  await task(next, `Công việc số ${fresh}`, "work");
   assert.equal(stage(Number(fresh)), "open");
   assert.equal(psql(`SELECT kind || '|' || assigned_by FROM kpi.assignments WHERE id = ${fresh}`), `extra|${head.official}`);
   assert.deepEqual(
@@ -355,7 +355,7 @@ test("a self-registered task enters the score sheet only after the head accepts 
     async () => psql(`SELECT assignment_id FROM kpi.work_requests WHERE id = ${request} AND status = 'accepted'`) || undefined,
     "đề xuất được chấp nhận",
   );
-  await task(staff, `Việc số ${assignment}`, "work");
+  await task(staff, `Công việc số ${assignment}`, "work");
   assert.equal(adhoc(), counted + 1);
 });
 
@@ -369,7 +369,7 @@ test("telegram messages in the queue carry no name, task title, score or comment
     EXCUSE,
   ];
   for (const message of messages) {
-    assert.match(message, /^(Việc|Đề xuất việc phát sinh) số \d+ [^|]*\|$/);
+    assert.match(message, /^(Công việc|Đề xuất công việc phát sinh) số \d+ [^|]*\|$/);
     for (const word of words) {
       assert.ok(!message.includes(word), `${message} chứa ${word}`);
     }

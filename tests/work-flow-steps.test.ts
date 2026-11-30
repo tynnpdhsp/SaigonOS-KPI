@@ -87,10 +87,10 @@ test("the first step opens a task once, for the person who wrote it, and tells t
   const opened = await task(id);
   assert.deepEqual([opened.stage, opened.reviewer_id, opened.opened_at !== null], ["open", org.headA.id, true]);
   const notes = await db.superuser("SELECT recipient, title, body, link FROM core.notifications WHERE dedup_key = $1", [`assignment:${id}:open`]);
-  assert.deepEqual(notes, [{ recipient: org.staffA1.caller.sub, title: `Việc số ${id} mới được giao, hạn 20/11/2026`, body: null, link: `/apps/kpi/tasks/${id}` }]);
+  assert.deepEqual(notes, [{ recipient: org.staffA1.caller.sub, title: `Công việc số ${id} mới được giao, hạn 20/11/2026`, body: null, link: `/apps/kpi/tasks/${id}` }]);
   const [mail] = await db.superuser("SELECT address, body FROM core.deliveries WHERE channel = 'email' AND dedup_key = $1", [`assignment:${id}:open`]);
   assert.equal(mail!.address, "chuyen.vien.a1@example.com");
-  assert.match(String(mail!.body), /Trưởng phòng A giao việc "Soạn công văn trả lời Sở Tài chính": 2 Văn bản, hạn 20\/11\/2026/);
+  assert.match(String(mail!.body), /Trưởng phòng A giao công việc "Soạn công văn trả lời Sở Tài chính": 2 Văn bản, hạn 20\/11\/2026/);
   const channels = await db.superuser("SELECT channel, data FROM core.outbox WHERE data ->> 'assignment' = $1 ORDER BY channel", [String(id)]);
   assert.deepEqual(
     channels.map((row) => row.channel),
@@ -266,7 +266,7 @@ test("telegram messages never carry a name, a task title, a score or a comment",
   const words = [...people, ...titles, ...reasons].map((row) => String(Object.values(row)[0]));
   for (const message of messages) {
     assert.equal(message.body, null);
-    assert.match(String(message.title), /^(Việc|Đề xuất việc phát sinh) số \d+ /);
+    assert.match(String(message.title), /^(Công việc|Đề xuất công việc phát sinh) số \d+ /);
     for (const word of words) {
       assert.ok(!String(message.title).includes(word), `${message.title} chứa ${word}`);
     }
