@@ -1,0 +1,543 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xmlns:operaton="http://operaton.org/schema/1.0/bpmn"
+                  id="assignment_definitions" targetNamespace="https://saigonos.example/kpi">
+  <bpmn:process id="kpi.assignment" name="Giao việc, nộp và duyệt sản phẩm" isExecutable="true"
+                operaton:historyTimeToLive="P400D"
+                operaton:candidateStarterGroups="kpi.cong-chuc,kpi.truong-phong,kpi.to-chuc-can-bo,kpi.lanh-dao">
+    <bpmn:startEvent id="start" name="Giao việc hoặc đề xuất">
+      <bpmn:extensionElements>
+        <operaton:formData>
+          <operaton:formField id="assignment_id" label="Mã việc" type="long">
+            <operaton:validation>
+              <operaton:constraint name="min" config="1" />
+            </operaton:validation>
+          </operaton:formField>
+          <operaton:formField id="request_id" label="Mã đề xuất" type="long">
+            <operaton:validation>
+              <operaton:constraint name="min" config="1" />
+            </operaton:validation>
+          </operaton:formField>
+        </operaton:formData>
+      </bpmn:extensionElements>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="to_begin" sourceRef="start" targetRef="begin" />
+    <bpmn:serviceTask id="begin" name="Kiểm tra và mở việc" operaton:type="external"
+                      operaton:topic="saigonos-function">
+      <bpmn:extensionElements>
+        <operaton:properties>
+          <operaton:property name="function" value="kpi.begin_flow" />
+        </operaton:properties>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="to_begin_check" sourceRef="begin" targetRef="begin_check" />
+    <bpmn:exclusiveGateway id="begin_check" name="Hợp lệ?" />
+    <bpmn:sequenceFlow id="invalid_flow" name="Không" sourceRef="begin_check" targetRef="invalid">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!valid}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:endEvent id="invalid" name="Không hợp lệ" />
+    <bpmn:sequenceFlow id="request_flow" name="Đề xuất" sourceRef="begin_check" targetRef="decide">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${valid &amp;&amp; is_request}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="assigned_flow" name="Việc được giao" sourceRef="begin_check" targetRef="to_work">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${valid &amp;&amp; !is_request}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:userTask id="decide" name="Duyệt việc phát sinh" operaton:assignee="${reviewer}">
+      <bpmn:documentation>Đề xuất số ${request_id}</bpmn:documentation>
+      <bpmn:extensionElements>
+        <operaton:formData>
+          <operaton:formField id="outcome" label="Kết quả" type="enum">
+            <operaton:validation>
+              <operaton:constraint name="required" />
+            </operaton:validation>
+            <operaton:value id="accept" name="Chấp nhận" />
+            <operaton:value id="reject" name="Từ chối" />
+          </operaton:formField>
+        </operaton:formData>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="to_record_decision" sourceRef="decide" targetRef="record_decision" />
+    <bpmn:serviceTask id="record_decision" name="Ghi kết quả duyệt đề xuất" operaton:type="external"
+                      operaton:topic="saigonos-function">
+      <bpmn:extensionElements>
+        <operaton:properties>
+          <operaton:property name="function" value="kpi.commit_request" />
+        </operaton:properties>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="to_decision_check" sourceRef="record_decision" targetRef="decision_check" />
+    <bpmn:exclusiveGateway id="decision_check" name="Chấp nhận?" />
+    <bpmn:sequenceFlow id="decision_again" name="Chưa có bản nháp" sourceRef="decision_check" targetRef="decide">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!has_draft}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="rejected_flow" name="Không" sourceRef="decision_check" targetRef="rejected">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${has_draft &amp;&amp; !accepted}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:endEvent id="rejected" name="Không chấp nhận" />
+    <bpmn:sequenceFlow id="accepted_flow" name="Có" sourceRef="decision_check" targetRef="to_work">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${has_draft &amp;&amp; accepted}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:exclusiveGateway id="to_work" />
+    <bpmn:sequenceFlow id="to_work_flow" sourceRef="to_work" targetRef="work" />
+    <bpmn:userTask id="work" name="Thực hiện" operaton:assignee="${assignee}" operaton:dueDate="${due}">
+      <bpmn:documentation>Việc số ${assignment_id}</bpmn:documentation>
+      <bpmn:extensionElements>
+        <operaton:formData>
+          <operaton:formField id="outcome" label="Kết quả" type="enum">
+            <operaton:validation>
+              <operaton:constraint name="required" />
+            </operaton:validation>
+            <operaton:value id="done" name="Đã xong" />
+            <operaton:value id="unable" name="Không làm được" />
+          </operaton:formField>
+        </operaton:formData>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="remind" name="Trước hạn 1 ngày" attachedToRef="work" cancelActivity="false">
+      <bpmn:timerEventDefinition id="remind_timer">
+        <bpmn:timeDate>${remind_at}</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="to_send_reminder" sourceRef="remind" targetRef="send_reminder" />
+    <bpmn:serviceTask id="send_reminder" name="Nhắc trước hạn" operaton:type="external"
+                      operaton:topic="saigonos-function">
+      <bpmn:extensionElements>
+        <operaton:properties>
+          <operaton:property name="function" value="kpi.remind_assignment" />
+        </operaton:properties>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="to_reminded" sourceRef="send_reminder" targetRef="reminded" />
+    <bpmn:endEvent id="reminded" name="Đã nhắc" />
+    <bpmn:boundaryEvent id="overdue" name="Quá hạn" attachedToRef="work" cancelActivity="false">
+      <bpmn:timerEventDefinition id="overdue_timer">
+        <bpmn:timeDate>${overdue_at}</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="to_send_overdue" sourceRef="overdue" targetRef="send_overdue" />
+    <bpmn:serviceTask id="send_overdue" name="Báo quá hạn" operaton:type="external"
+                      operaton:topic="saigonos-function">
+      <bpmn:extensionElements>
+        <operaton:properties>
+          <operaton:property name="function" value="kpi.report_overdue" />
+        </operaton:properties>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="to_overdue_told" sourceRef="send_overdue" targetRef="overdue_told" />
+    <bpmn:endEvent id="overdue_told" name="Đã báo" />
+    <bpmn:sequenceFlow id="to_record_report" sourceRef="work" targetRef="record_report" />
+    <bpmn:serviceTask id="record_report" name="Ghi báo cáo" operaton:type="external"
+                      operaton:topic="saigonos-function">
+      <bpmn:extensionElements>
+        <operaton:properties>
+          <operaton:property name="function" value="kpi.commit_report" />
+        </operaton:properties>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="to_report_check" sourceRef="record_report" targetRef="report_check" />
+    <bpmn:exclusiveGateway id="report_check" name="Báo cáo?" />
+    <bpmn:sequenceFlow id="report_again" name="Chưa có bản nháp" sourceRef="report_check" targetRef="work">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!has_draft}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="done_flow" name="Đã xong" sourceRef="report_check" targetRef="review">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${has_draft &amp;&amp; !unable}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="unable_flow" name="Không làm được" sourceRef="report_check" targetRef="handle">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${has_draft &amp;&amp; unable}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:userTask id="review" name="Duyệt sản phẩm" operaton:assignee="${reviewer}">
+      <bpmn:documentation>Việc số ${assignment_id}</bpmn:documentation>
+      <bpmn:extensionElements>
+        <operaton:formData>
+          <operaton:formField id="outcome" label="Kết quả" type="enum">
+            <operaton:validation>
+              <operaton:constraint name="required" />
+            </operaton:validation>
+            <operaton:value id="approve" name="Đạt" />
+            <operaton:value id="rework" name="Làm lại" />
+          </operaton:formField>
+        </operaton:formData>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="to_record_review" sourceRef="review" targetRef="record_review" />
+    <bpmn:serviceTask id="record_review" name="Ghi kết quả duyệt" operaton:type="external"
+                      operaton:topic="saigonos-function">
+      <bpmn:extensionElements>
+        <operaton:properties>
+          <operaton:property name="function" value="kpi.commit_review" />
+        </operaton:properties>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="to_review_check" sourceRef="record_review" targetRef="review_check" />
+    <bpmn:exclusiveGateway id="review_check" name="Đạt?" />
+    <bpmn:sequenceFlow id="review_again" name="Chưa có bản nháp" sourceRef="review_check" targetRef="review">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!has_draft}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="approved_flow" name="Đạt" sourceRef="review_check" targetRef="approved">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${has_draft &amp;&amp; approved}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:endEvent id="approved" name="Đã duyệt" />
+    <bpmn:sequenceFlow id="rework_flow" name="Làm lại" sourceRef="review_check" targetRef="work">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${has_draft &amp;&amp; !approved}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:userTask id="handle" name="Xử lý việc không làm được" operaton:assignee="${reviewer}">
+      <bpmn:documentation>Việc số ${assignment_id}</bpmn:documentation>
+      <bpmn:extensionElements>
+        <operaton:formData>
+          <operaton:formField id="outcome" label="Cách xử lý" type="enum">
+            <operaton:validation>
+              <operaton:constraint name="required" />
+            </operaton:validation>
+            <operaton:value id="transfer" name="Chuyển cho người khác" />
+            <operaton:value id="keep" name="Giữ người làm" />
+          </operaton:formField>
+        </operaton:formData>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="to_record_handling" sourceRef="handle" targetRef="record_handling" />
+    <bpmn:serviceTask id="record_handling" name="Ghi cách xử lý" operaton:type="external"
+                      operaton:topic="saigonos-function">
+      <bpmn:extensionElements>
+        <operaton:properties>
+          <operaton:property name="function" value="kpi.commit_handling" />
+        </operaton:properties>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="to_handling_check" sourceRef="record_handling" targetRef="handling_check" />
+    <bpmn:exclusiveGateway id="handling_check" name="Chuyển việc?" />
+    <bpmn:sequenceFlow id="handling_again" name="Chưa có bản nháp" sourceRef="handling_check" targetRef="handle">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!has_draft}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="keep_flow" name="Giữ người làm" sourceRef="handling_check" targetRef="to_work">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${has_draft &amp;&amp; !transferred}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="transfer_flow" name="Chuyển" sourceRef="handling_check" targetRef="transfer">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${has_draft &amp;&amp; transferred}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:callActivity id="transfer" name="Giao cho người khác" calledElement="kpi.assignment">
+      <bpmn:extensionElements>
+        <operaton:in source="new_assignment_id" target="assignment_id" />
+        <operaton:in source="reviewer" target="initiator" />
+      </bpmn:extensionElements>
+    </bpmn:callActivity>
+    <bpmn:sequenceFlow id="to_transferred" sourceRef="transfer" targetRef="transferred" />
+    <bpmn:endEvent id="transferred" name="Đã chuyển việc" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="assignment_diagram">
+    <bpmndi:BPMNPlane id="assignment_plane" bpmnElement="kpi.assignment">
+      <bpmndi:BPMNShape id="start_shape" bpmnElement="start">
+        <dc:Bounds x="152" y="282" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="124" y="325" width="92" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="begin_shape" bpmnElement="begin">
+        <dc:Bounds x="230" y="260" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="begin_check_shape" bpmnElement="begin_check" isMarkerVisible="true">
+        <dc:Bounds x="380" y="275" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="336" y="242" width="44" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="invalid_shape" bpmnElement="invalid">
+        <dc:Bounds x="387" y="402" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="370" y="445" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="decide_shape" bpmnElement="decide">
+        <dc:Bounds x="480" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="record_decision_shape" bpmnElement="record_decision">
+        <dc:Bounds x="630" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="decision_check_shape" bpmnElement="decision_check" isMarkerVisible="true">
+        <dc:Bounds x="780" y="95" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="732" y="150" width="62" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rejected_shape" bpmnElement="rejected">
+        <dc:Bounds x="890" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="864" y="145" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="to_work_shape" bpmnElement="to_work" isMarkerVisible="true">
+        <dc:Bounds x="780" y="275" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="work_shape" bpmnElement="work">
+        <dc:Bounds x="880" y="260" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="remind_shape" bpmnElement="remind">
+        <dc:Bounds x="887" y="322" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="810" y="362" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="overdue_shape" bpmnElement="overdue">
+        <dc:Bounds x="937" y="322" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="978" y="364" width="44" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="send_reminder_shape" bpmnElement="send_reminder">
+        <dc:Bounds x="855" y="420" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="reminded_shape" bpmnElement="reminded">
+        <dc:Bounds x="887" y="552" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="930" y="563" width="44" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="send_overdue_shape" bpmnElement="send_overdue">
+        <dc:Bounds x="1015" y="420" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="overdue_told_shape" bpmnElement="overdue_told">
+        <dc:Bounds x="1047" y="552" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1090" y="563" width="38" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="record_report_shape" bpmnElement="record_report">
+        <dc:Bounds x="1040" y="260" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="report_check_shape" bpmnElement="report_check" isMarkerVisible="true">
+        <dc:Bounds x="1190" y="275" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1146" y="330" width="50" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="review_shape" bpmnElement="review">
+        <dc:Bounds x="1300" y="260" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="record_review_shape" bpmnElement="record_review">
+        <dc:Bounds x="1460" y="260" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="review_check_shape" bpmnElement="review_check" isMarkerVisible="true">
+        <dc:Bounds x="1610" y="275" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1576" y="250" width="26" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="approved_shape" bpmnElement="approved">
+        <dc:Bounds x="1722" y="282" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1714" y="325" width="52" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="handle_shape" bpmnElement="handle">
+        <dc:Bounds x="1300" y="440" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="record_handling_shape" bpmnElement="record_handling">
+        <dc:Bounds x="1460" y="440" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="handling_check_shape" bpmnElement="handling_check" isMarkerVisible="true">
+        <dc:Bounds x="1610" y="455" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1666" y="510" width="72" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="transfer_shape" bpmnElement="transfer">
+        <dc:Bounds x="1720" y="440" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="transferred_shape" bpmnElement="transferred">
+        <dc:Bounds x="1882" y="462" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1856" y="505" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="to_begin_edge" bpmnElement="to_begin">
+        <di:waypoint x="188" y="300" />
+        <di:waypoint x="230" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_begin_check_edge" bpmnElement="to_begin_check">
+        <di:waypoint x="330" y="300" />
+        <di:waypoint x="380" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="invalid_flow_edge" bpmnElement="invalid_flow">
+        <di:waypoint x="405" y="325" />
+        <di:waypoint x="405" y="402" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="412" y="356" width="34" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="request_flow_edge" bpmnElement="request_flow">
+        <di:waypoint x="405" y="275" />
+        <di:waypoint x="405" y="120" />
+        <di:waypoint x="480" y="120" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="412" y="190" width="46" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="assigned_flow_edge" bpmnElement="assigned_flow">
+        <di:waypoint x="430" y="300" />
+        <di:waypoint x="780" y="300" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="560" y="282" width="86" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_record_decision_edge" bpmnElement="to_record_decision">
+        <di:waypoint x="580" y="120" />
+        <di:waypoint x="630" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_decision_check_edge" bpmnElement="to_decision_check">
+        <di:waypoint x="730" y="120" />
+        <di:waypoint x="780" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="decision_again_edge" bpmnElement="decision_again">
+        <di:waypoint x="805" y="95" />
+        <di:waypoint x="805" y="50" />
+        <di:waypoint x="530" y="50" />
+        <di:waypoint x="530" y="80" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="616" y="32" width="104" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="rejected_flow_edge" bpmnElement="rejected_flow">
+        <di:waypoint x="830" y="120" />
+        <di:waypoint x="890" y="120" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="842" y="102" width="34" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="accepted_flow_edge" bpmnElement="accepted_flow">
+        <di:waypoint x="805" y="145" />
+        <di:waypoint x="805" y="275" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="812" y="200" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_work_flow_edge" bpmnElement="to_work_flow">
+        <di:waypoint x="830" y="300" />
+        <di:waypoint x="880" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_send_reminder_edge" bpmnElement="to_send_reminder">
+        <di:waypoint x="905" y="358" />
+        <di:waypoint x="905" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_reminded_edge" bpmnElement="to_reminded">
+        <di:waypoint x="905" y="500" />
+        <di:waypoint x="905" y="552" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_send_overdue_edge" bpmnElement="to_send_overdue">
+        <di:waypoint x="955" y="358" />
+        <di:waypoint x="955" y="390" />
+        <di:waypoint x="1065" y="390" />
+        <di:waypoint x="1065" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_overdue_told_edge" bpmnElement="to_overdue_told">
+        <di:waypoint x="1065" y="500" />
+        <di:waypoint x="1065" y="552" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_record_report_edge" bpmnElement="to_record_report">
+        <di:waypoint x="980" y="300" />
+        <di:waypoint x="1040" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_report_check_edge" bpmnElement="to_report_check">
+        <di:waypoint x="1140" y="300" />
+        <di:waypoint x="1190" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="report_again_edge" bpmnElement="report_again">
+        <di:waypoint x="1215" y="275" />
+        <di:waypoint x="1215" y="230" />
+        <di:waypoint x="955" y="230" />
+        <di:waypoint x="955" y="260" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1040" y="236" width="104" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="done_flow_edge" bpmnElement="done_flow">
+        <di:waypoint x="1240" y="300" />
+        <di:waypoint x="1300" y="300" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1246" y="282" width="46" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="unable_flow_edge" bpmnElement="unable_flow">
+        <di:waypoint x="1215" y="325" />
+        <di:waypoint x="1215" y="480" />
+        <di:waypoint x="1300" y="480" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1222" y="398" width="92" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_record_review_edge" bpmnElement="to_record_review">
+        <di:waypoint x="1400" y="300" />
+        <di:waypoint x="1460" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_review_check_edge" bpmnElement="to_review_check">
+        <di:waypoint x="1560" y="300" />
+        <di:waypoint x="1610" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="review_again_edge" bpmnElement="review_again">
+        <di:waypoint x="1635" y="325" />
+        <di:waypoint x="1635" y="380" />
+        <di:waypoint x="1350" y="380" />
+        <di:waypoint x="1350" y="340" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1440" y="362" width="104" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="approved_flow_edge" bpmnElement="approved_flow">
+        <di:waypoint x="1660" y="300" />
+        <di:waypoint x="1722" y="300" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1678" y="282" width="22" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="rework_flow_edge" bpmnElement="rework_flow">
+        <di:waypoint x="1635" y="275" />
+        <di:waypoint x="1635" y="210" />
+        <di:waypoint x="930" y="210" />
+        <di:waypoint x="930" y="260" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1260" y="192" width="40" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_record_handling_edge" bpmnElement="to_record_handling">
+        <di:waypoint x="1400" y="480" />
+        <di:waypoint x="1460" y="480" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_handling_check_edge" bpmnElement="to_handling_check">
+        <di:waypoint x="1560" y="480" />
+        <di:waypoint x="1610" y="480" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="handling_again_edge" bpmnElement="handling_again">
+        <di:waypoint x="1635" y="455" />
+        <di:waypoint x="1635" y="420" />
+        <di:waypoint x="1350" y="420" />
+        <di:waypoint x="1350" y="440" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1440" y="402" width="104" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="keep_flow_edge" bpmnElement="keep_flow">
+        <di:waypoint x="1635" y="505" />
+        <di:waypoint x="1635" y="620" />
+        <di:waypoint x="805" y="620" />
+        <di:waypoint x="805" y="325" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1180" y="602" width="84" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="transfer_flow_edge" bpmnElement="transfer_flow">
+        <di:waypoint x="1660" y="480" />
+        <di:waypoint x="1720" y="480" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1668" y="462" width="40" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_transferred_edge" bpmnElement="to_transferred">
+        <di:waypoint x="1820" y="480" />
+        <di:waypoint x="1882" y="480" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

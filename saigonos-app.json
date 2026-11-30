@@ -22,6 +22,7 @@
     }
   ],
   "database": "database",
+  "processes": "processes",
   "ui": "ui",
   "access": [
     {
@@ -41,6 +42,16 @@
       "methods": ["POST", "PATCH", "PUT", "DELETE"],
       "paths": ["/absences", "/rating_conditions", "/org_ratings"],
       "roles": ["kpi.to-chuc-can-bo"]
+    },
+    {
+      "methods": ["POST", "PATCH", "PUT", "DELETE"],
+      "paths": ["/assignments"],
+      "roles": ["kpi.truong-phong", "kpi.lanh-dao", "kpi.to-chuc-can-bo"]
+    },
+    {
+      "methods": ["POST"],
+      "paths": ["/rpc/review_assignment", "/rpc/handle_unable", "/rpc/decide_request"],
+      "roles": ["kpi.truong-phong", "kpi.lanh-dao", "kpi.to-chuc-can-bo"]
     }
   ]
 }
