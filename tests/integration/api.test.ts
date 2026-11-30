@@ -232,5 +232,9 @@ test("the sample data command stops when the app already has data", () => {
 
 test("saigonos doctor has a line for the app", () => {
   const result = spawnSync("saigonos", ["doctor", "--home", HOME], { encoding: "utf8" });
-  assert.match(result.stdout, /^BÌNH THƯỜNG\s+Ứng dụng kpi\s+ứng dụng trả lời tại \/apps\/kpi\/api\//m, result.stdout);
+  assert.match(
+    result.stdout,
+    /^BÌNH THƯỜNG\s+Ứng dụng kpi\s+ứng dụng trả lời tại \/apps\/kpi\/, API đòi đăng nhập theo luật truy cập$/m,
+    result.stdout,
+  );
 });
