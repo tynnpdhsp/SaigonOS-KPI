@@ -19,6 +19,17 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 - Giao diện làm mới token 30 giây một lần. Khi phiên đăng nhập hết hạn hoặc tài khoản bị khóa, giao diện báo rõ rồi đưa người dùng về trang đăng nhập.
 - Lệnh `npm run sample-data` tạo thêm lịch sử xử lý của mọi công việc, đề xuất công việc phát sinh, công việc báo không làm được và nhật ký công việc. Mỗi lần nộp của tháng trước và tháng đang làm kèm một file PDF mẫu trình bày theo mẫu của Nghị định 30/2020/NĐ-CP, đã quét mã độc và đã chia sẻ cho người duyệt. Công việc chưa xong và đề xuất chờ duyệt của tháng đang làm có quy trình đang chờ ở đúng bước. Hẹn giờ đã qua lúc chạy lệnh chỉ tạo thông báo trong ứng dụng, không gửi tin Telegram.
 - File release chứa thư mục `ui` đã build. Khi cài từ mã nguồn, chạy `npm ci` và `npm run build` trước lệnh `saigonos apply`.
+- Phiếu theo dõi, đánh giá hằng tháng theo Mẫu số 01 ở trang Phiếu của tôi. Công chức tự chấm 10 mục tiêu chí chung, ghi ưu điểm, hạn chế, khuyết điểm, lưu bản nháp và gửi phiếu từ ngày cuối của kỳ. Ở trang Phiếu cần xác nhận, người đánh giá ghi ý kiến nhận xét, sửa điểm kèm lý do, chấm điểm đ, e của người đứng đầu và cấp phó, trả lại phiếu hoặc xác nhận sau khi kỳ kết thúc. Phiếu đã xác nhận thì công việc, đề xuất và điểm đ, e của người đó trong kỳ không đổi nữa.
+- Trang Tổng hợp và khóa kỳ cho tổ chức cán bộ. Trang liệt kê từng việc còn thiếu trước khi khóa. Khi khóa, ứng dụng lưu điểm và mức tương ứng với điểm của từng công chức rồi báo tổng điểm cho từng người. Kỳ đã khóa không mở lại được. View `period_snapshot` chỉ đưa tháng đã khóa vào hồ dữ liệu của SaigonOS.
+- Điểm quý, 6 tháng đầu năm, 6 tháng cuối năm và cả năm từ các tháng đã khóa, ở trang Tổng hợp kết quả và trang Điểm của tôi.
+- Trang Bảng điều khiển cho tổ chức cán bộ và lãnh đạo: số công chức, điểm trung bình, tỷ lệ công việc trễ hạn, số người dưới 50 điểm, số người ở từng mức và điểm trung bình của từng phòng theo tháng, lọc theo kỳ, đơn vị và vị trí việc làm. Bảng tự cập nhật khi có điểm mới.
+- Trang Theo dõi tiến độ có số công việc đang làm, sắp tới hạn, trễ hạn, chờ duyệt và điểm dự báo của từng người. Người có điểm dự báo dưới 50 và người đánh giá của họ nhận thông báo trong ứng dụng.
+- Giám đốc và chuyên viên tổ chức cán bộ giao, duyệt công việc ở trang Công việc đã giao.
+- Lệnh `npm run sample-data` tạo thêm phiếu của tháng đang làm ở trạng thái chưa lập, đang soạn và đã ghi đủ. Tháng trước còn công việc và phiếu tháng của Giám đốc chờ xử lý để thử việc chặn rồi khóa kết quả. Một công chức có nguy cơ dưới 50 điểm. Dòng tóm tắt của lệnh ghi các việc còn phải xong trước khi tổng hợp và khóa kết quả tháng trước.
+
+### Thay đổi
+
+- Dữ liệu mẫu có khoảng một phần năm số công việc trễ hạn mỗi tháng, thay cho khoảng ba phần tư. Phần còn lại của mức trừ điểm đến từ làm lại và hoàn thành một phần.
 
 ## [0.1.0] - 2026-11-29
 
