@@ -131,6 +131,8 @@ Mỗi lần báo xong ở tháng trước và tháng đang làm kèm một file 
 
 File PDF mẫu nằm trong thư mục `scripts/sample/files` và có ba loại: báo cáo, công văn và biên bản. Loại file được chọn theo sản phẩm đầu ra của công việc. Mỗi file PDF được in từ file HTML cùng tên bằng chức năng in ra PDF của trình duyệt.
 
+Ba file được trình bày theo Phụ lục III Nghị định 30/2020/NĐ-CP về công tác văn thư: báo cáo theo Mẫu 1.4 (văn bản có tên loại), công văn theo Mẫu 1.5 và biên bản theo Mẫu 1.9. Phông chữ, cỡ chữ, lề trang và vị trí các thành phần theo Phụ lục I của Nghị định này. Số văn bản và ngày ban hành để trống như bản dự thảo, vì mỗi file được dùng cho nhiều lần nộp.
+
 ## Quy trình
 
 Công việc chưa xong và đề xuất chờ duyệt của tháng đang làm có quy trình `kpi.assignment` đang chờ ở đúng bước:
