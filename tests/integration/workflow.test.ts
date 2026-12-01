@@ -223,6 +223,29 @@ test("a report needs a clean file of the assignee, and the head of another depar
   close(result.quality, result.completed);
 });
 
+test("a daily work log takes the date of the server and only the people above the civil servant see it", async () => {
+  const head = who("cmtri");
+  const staff = who("ltpthao");
+  const other = who("nhphuc");
+  const id = await assign(head, staff, "Tổng hợp số liệu doanh nghiệp khoa học và công nghệ");
+  await reaches(id, "open");
+  const written = await api(staff, "POST", "work_logs", {
+    assignment_id: id,
+    hours: 3.5,
+    content: "Gọi điện xác minh số liệu của năm doanh nghiệp",
+    logged_on: "2026-01-02",
+  });
+  assert.equal(written.status, 201, written.body);
+  const [entry] = written.json() as { logged_on: string; official_id: number }[];
+  assert.equal(entry!.logged_on, psql("SELECT current_date::text"));
+  assert.equal(entry!.official_id, staff.official);
+  const logs = async (user: Session) => (await api(user, "GET", `work_logs?assignment_id=eq.${id}`)).json() as unknown[];
+  assert.equal((await logs(head)).length, 1);
+  assert.deepEqual(await logs(other), []);
+  const refused = await api(head, "POST", "work_logs", { assignment_id: id, hours: 1, content: "Ghi hộ người được giao" });
+  assert.equal(refused.status, 404, refused.body);
+});
+
 test("a rework costs a quarter of the quality part unless the reviewer confirms an objective reason", async () => {
   const head = who("cmtri");
   const staff = who("tbnam");
