@@ -3,6 +3,7 @@ import { createContext, useContext } from "react";
 import type { Config, Directory, Official, Period, Unit } from "../model/types";
 import { get } from "../services/api";
 import { roles } from "../services/auth";
+import { evaluableBy } from "./people";
 import { today } from "../utils/format";
 
 export class UnlinkedError extends Error {}
@@ -22,6 +23,7 @@ export async function loadDirectory(): Promise<Directory> {
   }
   const day = today();
   const unitMap = new Map(units.map((unit) => [unit.id, unit]));
+  const granted = roles();
   return {
     me,
     unit: unitMap.get(me.unit_id),
@@ -30,7 +32,10 @@ export async function loadDirectory(): Promise<Directory> {
     periods,
     current: periods.find((period) => period.due_from <= day && day <= period.due_to),
     config,
-    heads: me.role === "head" && roles().includes("kpi.truong-phong"),
+    heads: me.role === "head" && granted.includes("kpi.truong-phong"),
+    evaluates: evaluableBy(me, byId, unitMap, granted),
+    personnel: granted.includes("kpi.to-chuc-can-bo"),
+    leader: granted.includes("kpi.lanh-dao"),
   };
 }
 

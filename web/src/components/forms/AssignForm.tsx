@@ -3,7 +3,6 @@ import { App, Checkbox, DatePicker, Form, Input, InputNumber, Modal, Segmented, 
 import dayjs, { type Dayjs } from "dayjs";
 import { useState } from "react";
 import { useDirectory } from "../../app/directory";
-import { evaluableBy } from "../../app/people";
 import { useLoad } from "../../hooks/useLoad";
 import { BASIS, periodName } from "../../model/status";
 import type { Assignment, Period } from "../../model/types";
@@ -35,13 +34,13 @@ interface Props {
 }
 
 export function AssignForm({ open, period, onClose, onDone }: Props) {
-  const { me, officials, units, config } = useDirectory();
+  const { evaluates, config } = useDirectory();
   const { message } = App.useApp();
   const [form] = Form.useForm<Values>();
   const basis = Form.useWatch("basis", form) ?? "catalog";
   const [busy, setBusy] = useState(false);
   const products = useLoad(() => approvedProducts(period.year), [period.year]);
-  const people = evaluableBy(me, officials, units);
+  const people = evaluates;
   const full = { width: "100%" };
 
   function choose(id: number) {

@@ -2,7 +2,6 @@
 import { App, Button, Form, Input, Radio, Select } from "antd";
 import { useState } from "react";
 import { useDirectory } from "../../app/directory";
-import { evaluableBy } from "../../app/people";
 import type { Assignment, WorkAction } from "../../model/types";
 import { rpc } from "../../services/api";
 import { finishStep } from "../../services/workflow";
@@ -24,12 +23,12 @@ export function HandlePanel({
   unable: WorkAction | undefined;
   onDone: () => void;
 }) {
-  const { config, me, officials, units } = useDirectory();
+  const { config, evaluates } = useDirectory();
   const { message } = App.useApp();
   const [form] = Form.useForm<Values>();
   const outcome = Form.useWatch("outcome", form);
   const [busy, setBusy] = useState(false);
-  const people = evaluableBy(me, officials, units).filter((person) => person.id !== task.official_id);
+  const people = evaluates.filter((person) => person.id !== task.official_id);
 
   async function handle(values: Values) {
     setBusy(true);

@@ -8,7 +8,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
 import { DirectoryContext, loadDirectory, UnlinkedError } from "./app/directory";
 import { StartProblem } from "./layout/StartProblem";
-import { hasAppRole, start } from "./services/auth";
+import { hasAppRole, roles, start } from "./services/auth";
 import { connect } from "./services/realtime";
 import "./styles/global.css";
 import { theme } from "./styles/theme";
@@ -33,7 +33,7 @@ async function boot() {
     return;
   }
   const directory = await loadDirectory();
-  connect();
+  connect(roles().filter((role) => role === "kpi.to-chuc-can-bo" || role === "kpi.lanh-dao"));
   render(
     <DirectoryContext.Provider value={directory}>
       <App />

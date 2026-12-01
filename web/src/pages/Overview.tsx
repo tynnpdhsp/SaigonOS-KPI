@@ -22,8 +22,9 @@ import { emptyText } from "../components/tablePresets";
 import { byUrgency, TaskList } from "../components/TaskList";
 import { useLiveVersion } from "../hooks/useLiveVersion";
 import { useLoad } from "../hooks/useLoad";
-import { countByStatus, periodName } from "../model/status";
-import { ASSIGNMENT_FIELDS, type Assignment, type Score } from "../model/types";
+import { Strip } from "../components/Strip";
+import { countByStatus, ended, formStateOf, pendingPeriod, periodName } from "../model/status";
+import { ASSIGNMENT_FIELDS, type Assignment, type MonthlyForm, type Score } from "../model/types";
 import { get } from "../services/api";
 import { COLORS } from "../styles/theme";
 import { daysBetween, number, today } from "../utils/format";
@@ -31,9 +32,24 @@ import { daysBetween, number, today } from "../utils/format";
 const LIST_SIZE = 6;
 
 export function Overview({ go }: PageProps) {
-  const { me, current, heads, officials, config, unit } = useDirectory();
+  const { me, current, heads, officials, config, unit, periods, evaluates } = useDirectory();
   const version = useLiveVersion();
   const day = today();
+  const pending = pendingPeriod(periods, current);
+  const due = pending && pending.status === "open" && ended(pending, day) ? pending : undefined;
+  const ids = evaluates.map((person) => person.id).join(",");
+  const forms = useLoad(async () => {
+    if (!due) {
+      return undefined;
+    }
+    const [own, waiting] = await Promise.all([
+      get<MonthlyForm[]>(`monthly_forms?period_id=eq.${due.id}&official_id=eq.${me.id}`),
+      ids
+        ? get<MonthlyForm[]>(`monthly_forms?period_id=eq.${due.id}&official_id=in.(${ids})&submitted_at=not.is.null&confirmed_at=is.null`)
+        : Promise.resolve([]),
+    ]);
+    return { own: own[0], waiting: waiting.length };
+  }, [due?.id, ids, version]);
   const month = useLoad(async () => {
     if (!current) {
       return { tasks: [], scores: [] };
@@ -70,6 +86,7 @@ export function Overview({ go }: PageProps) {
       title: "Công chức",
       key: "name",
       width: 260,
+      fixed: "left",
       render: (_, row) => <PersonCell official={officials.get(row.official_id)} />,
       sorter: (a, b) =>
         (officials.get(a.official_id)?.full_name ?? "").localeCompare(officials.get(b.official_id)?.full_name ?? "", "vi"),
@@ -80,17 +97,28 @@ export function Overview({ go }: PageProps) {
     <>
       <PageHead
         title={`Xin chào, ${me.full_name}`}
-        text={`${periodName(current)} đang làm, ${left > 0 ? `còn ${left} ngày là hết kỳ` : "hôm nay là ngày cuối của kỳ"}. Điểm trên trang là điểm tạm tính.`}
+        text={left > 0 ? `${periodName(current)} còn ${left} ngày nữa là hết kỳ.` : `Hôm nay là ngày cuối của ${periodName(current).toLowerCase()}.`}
       />
+      {due && forms.data && (formStateOf(forms.data.own) === "none" || formStateOf(forms.data.own) === "draft") && (
+        <Strip tone="warn">
+          {periodName(due)} đã kết thúc, bạn chưa gửi phiếu theo dõi, đánh giá. <a onClick={() => go(`my-forms?period=${due.id}`)}>Mở phiếu</a>
+        </Strip>
+      )}
+      {due && (forms.data?.waiting ?? 0) > 0 && (
+        <Strip>
+          Có {forms.data!.waiting} phiếu {periodName(due).toLowerCase()} chờ bạn xác nhận.{" "}
+          <a onClick={() => go(`team-forms?period=${due.id}`)}>Xem phiếu</a>
+        </Strip>
+      )}
       <Row gutter={[16, 16]}>
         <Col xs={12} xl={6}>
           <StatCard
             tone="blue"
             icon={<FileTextOutlined />}
-            label="Công việc trong tháng"
+            label={`Công việc trong ${current.kind === "month" ? "tháng" : "quý"}`}
             value={mine.length}
             loading={loading}
-            footer={`${mine.filter((task) => task.kind === "planned").length} công việc được giao, ${mine.filter((task) => task.kind !== "planned").length} công việc thêm`}
+            footer={`${mine.filter((task) => task.kind === "planned").length} được giao, ${mine.filter((task) => task.kind !== "planned").length} thêm`}
             onOpen={() => go("my-tasks")}
           />
         </Col>
@@ -156,7 +184,7 @@ export function Overview({ go }: PageProps) {
                 label="Công chức của phòng"
                 value={team.length}
                 loading={loading}
-                footer={`${teamTasks.length} công việc trong tháng`}
+                footer={`${teamTasks.length} công việc trong ${current.kind === "month" ? "tháng" : "quý"}`}
                 onOpen={() => go("team-tasks")}
               />
             </Col>
@@ -201,7 +229,7 @@ export function Overview({ go }: PageProps) {
                   columns={[...people, ...resultColumns<Score>(config)]}
                   pagination={false}
                   locale={emptyText("Phòng chưa có công chức nào có điểm trong kỳ này")}
-                  scroll={{ x: 1150 }}
+                  scroll={{ x: 1410 }}
                 />
               </Panel>
             </Col>

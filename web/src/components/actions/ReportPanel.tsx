@@ -116,7 +116,12 @@ export function ReportPanel({ task, reviewer, onDone }: Props) {
       >
         <Form.Item
           name="done"
-          label={`Số lượng hoàn thành (giao ${number(task.quantity, 2)} ${task.output})`}
+          label="Số lượng hoàn thành"
+          extra={
+            <span className="clip" title={`Giao ${number(task.quantity, 2)} ${task.output}`}>
+              Giao {number(task.quantity, 2)} {task.output}
+            </span>
+          }
           rules={[{ required: true, message: "Hãy nhập số lượng hoàn thành" }]}
         >
           <InputNumber min={0.01} max={task.quantity} step={1} decimalSeparator="," style={{ width: "100%" }} />
@@ -128,9 +133,7 @@ export function ReportPanel({ task, reviewer, onDone }: Props) {
           <Upload multiple accept={ACCEPTED} beforeUpload={pick} showUploadList={false}>
             <Button icon={<UploadOutlined />}>Chọn file</Button>
           </Upload>
-          <div className="muted form-hint">
-            PDF, ảnh, Word, Excel, CSV hoặc văn bản, tối đa 10 MB mỗi file. File được quét mã độc trước khi nộp.
-          </div>
+          <div className="muted form-hint">PDF, ảnh, Word, Excel, CSV, tối đa 10 MB mỗi file.</div>
           {files.length > 0 && (
             <ul className="picked">
               {files.map((item) => (

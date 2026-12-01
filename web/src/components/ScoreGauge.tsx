@@ -39,10 +39,7 @@ export function ScoreGauge({ score, config, loading }: Props) {
         />
       </div>
       {result === null && (
-        <p className="gauge-note">
-          Chưa tính được điểm kết quả, vì kỳ này chưa có công việc được giao hoặc còn người trong phạm vi phụ trách chưa có
-          điểm.
-        </p>
+        <p className="gauge-note">Chưa đủ dữ liệu để tính điểm kết quả.</p>
       )}
       <div className="gauge-parts">
         {PARTS.map((part) => {

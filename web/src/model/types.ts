@@ -140,6 +140,8 @@ export interface TaskScore {
   quality: number;
 }
 
+export type LevelCode = "excellent" | "good" | "pass" | "fail";
+
 export interface Score {
   period_id?: number;
   official_id: number;
@@ -151,18 +153,132 @@ export interface Score {
   a: number | null;
   b: number | null;
   c: number | null;
+  d?: number | null;
+  dd?: number | null;
+  e?: number | null;
   result_points: number | null;
   general_points: number | null;
   total: number | null;
+  score_level?: LevelCode | null;
 }
 
 export interface Config {
+  id: number;
+  note: string;
   min_reason_length: number;
   result_max: number;
   general_max: number;
   excellent_from: number;
   good_from: number;
   pass_from: number;
+  leader_reduced: number;
+  min_months: number;
+}
+
+export interface JobPosition {
+  id: number;
+  code: string;
+  name: string;
+}
+
+export interface Section {
+  code: string;
+  title: string;
+}
+
+export interface Criterion {
+  code: string;
+  section: string;
+  title: string;
+  max_points: number;
+}
+
+export interface MonthlyForm {
+  period_id: number;
+  official_id: number;
+  strengths: string | null;
+  weaknesses: string | null;
+  submitted_at: string | null;
+  reviewer_comment: string | null;
+  confirmed_by: number | null;
+  confirmed_at: string | null;
+}
+
+export interface GeneralScore {
+  period_id: number;
+  official_id: number;
+  criterion: string;
+  self_score: number;
+  confirmed_score: number | null;
+  adjust_reason: string | null;
+}
+
+export interface LeaderAssessment {
+  period_id: number;
+  official_id: number;
+  organizing: "full" | "reduced";
+  organizing_reason: string | null;
+  unity: "full" | "reduced";
+  unity_reason: string | null;
+  assessed_by: number | null;
+  assessed_at: string;
+}
+
+export interface Blocker {
+  kind: "running" | "task" | "request" | "no_tasks" | "form";
+  official_id: number | null;
+  item: number | null;
+  message: string;
+}
+
+export interface DashboardPerson extends Score {
+  job_position_id: number;
+  tasks: number;
+  late_tasks: number;
+}
+
+export interface DashboardSummary {
+  closed: boolean;
+  officials: number;
+  scored: number;
+  average: number | null;
+  tasks: number;
+  late_tasks: number;
+  late_rate: number | null;
+  below_pass: number;
+  excellent: number;
+  good: number;
+  pass: number;
+  fail: number;
+}
+
+export interface TrendRow {
+  period_id: number;
+  number: number;
+  closed: boolean;
+  department_id: number;
+  average: number | null;
+  scored: number;
+}
+
+export interface Indicator {
+  official_id: number;
+  unit_id: number;
+  open_tasks: number;
+  due_soon: number;
+  overdue: number;
+  waiting: number;
+  projected: number | null;
+  at_risk: boolean;
+}
+
+export interface SummaryRow {
+  official_id: number;
+  part: "month" | "quarter" | "half" | "year";
+  number: number;
+  average: number;
+  months: number;
+  expected: number;
 }
 
 export interface Directory {
@@ -174,4 +290,7 @@ export interface Directory {
   current: Period | undefined;
   config: Config;
   heads: boolean;
+  evaluates: Official[];
+  personnel: boolean;
+  leader: boolean;
 }

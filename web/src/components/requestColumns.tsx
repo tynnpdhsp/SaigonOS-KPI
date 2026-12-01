@@ -24,8 +24,12 @@ export function requestColumns(officials?: Map<number, Official>): ColumnsType<W
       key: "title",
       render: (_, request) => (
         <div className="cell-task">
-          <div className="task-title">{request.title}</div>
-          <div className="task-output">
+          <div className="task-title">
+            <span className="clip" title={request.title}>
+              {request.title}
+            </span>
+          </div>
+          <div className="task-output clip">
             {number(request.quantity, 2)} {request.output}
           </div>
         </div>

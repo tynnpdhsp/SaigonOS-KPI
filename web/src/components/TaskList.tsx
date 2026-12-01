@@ -32,7 +32,9 @@ export function TaskList({ tasks, loading }: { tasks: Assignment[]; loading?: bo
             <span className="task-dot" style={{ background: STATUS[status].dot }} />
             <div className="task-main">
               <div className="task-title">
-                {task.title}
+                <span className="clip" title={task.title}>
+                  {task.title}
+                </span>
                 {task.kind !== "planned" && <Tag className="task-kind">{KIND[task.kind]}</Tag>}
               </div>
               <div className="task-meta">

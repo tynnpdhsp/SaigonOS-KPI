@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { COLORS } from "../styles/theme";
 import { today } from "../utils/format";
-import type { Assignment, Config, Period, WorkRequest } from "./types";
+import type { Assignment, Config, LevelCode, MonthlyForm, Period, WorkRequest } from "./types";
 
 export type Status = "draft" | "open" | "rework" | "overdue" | "waiting" | "unable" | "approved" | "transferred";
 
@@ -62,25 +62,84 @@ export function periodName(period: Period): string {
   return period.kind === "month" ? `Tháng ${period.number}/${period.year}` : `Quý ${period.number}/${period.year}`;
 }
 
+export function periodLong(period: Period): string {
+  return `${period.kind === "month" ? "Tháng" : "Quý"} ${period.number} năm ${period.year}`;
+}
+
 export interface Level {
   label: string;
   color: string;
 }
 
-export function levelOf(total: number | null, config: Config): Level | undefined {
+export const LEVEL_ORDER: LevelCode[] = ["excellent", "good", "pass", "fail"];
+
+export const LEVELS: Record<LevelCode, Level> = {
+  excellent: { label: "Hoàn thành xuất sắc", color: "green" },
+  good: { label: "Hoàn thành tốt", color: "cyan" },
+  pass: { label: "Hoàn thành", color: "gold" },
+  fail: { label: "Không hoàn thành", color: "red" },
+};
+
+export function levelCodeOf(total: number | null, config: Config): LevelCode | undefined {
   if (total === null) {
     return undefined;
   }
   if (total >= config.excellent_from) {
-    return { label: "Hoàn thành xuất sắc", color: "green" };
+    return "excellent";
   }
   if (total >= config.good_from) {
-    return { label: "Hoàn thành tốt", color: "cyan" };
+    return "good";
   }
-  if (total >= config.pass_from) {
-    return { label: "Hoàn thành", color: "gold" };
+  return total >= config.pass_from ? "pass" : "fail";
+}
+
+export function levelOf(total: number | null, config: Config): Level | undefined {
+  const code = levelCodeOf(total, config);
+  return code && LEVELS[code];
+}
+
+export function yearLevel(row: SummaryRowLike | undefined, kind: Period["kind"], config: Config): Level | undefined {
+  if (!row) {
+    return undefined;
   }
-  return { label: "Không hoàn thành", color: "red" };
+  const enough = kind === "month" ? row.months >= config.min_months : row.months * 3 >= config.min_months;
+  return enough ? levelOf(row.average, config) : undefined;
+}
+
+interface SummaryRowLike {
+  average: number;
+  months: number;
+}
+
+export function shownLevel(row: { total: number | null; score_level?: LevelCode | null }, config: Config): Level | undefined {
+  return row.score_level ? LEVELS[row.score_level] : levelOf(row.total, config);
+}
+
+export type FormState = "none" | "draft" | "sent" | "confirmed";
+
+export const FORM_STATE: Record<FormState, { label: string; color: string }> = {
+  none: { label: "Chưa lập", color: "default" },
+  draft: { label: "Chưa gửi", color: "default" },
+  sent: { label: "Chờ xác nhận", color: "gold" },
+  confirmed: { label: "Đã xác nhận", color: "green" },
+};
+
+export function formStateOf(form: MonthlyForm | undefined): FormState {
+  if (!form) {
+    return "none";
+  }
+  if (form.confirmed_at) {
+    return "confirmed";
+  }
+  return form.submitted_at ? "sent" : "draft";
+}
+
+export function ended(period: Period, day = today()): boolean {
+  return period.due_to < day;
+}
+
+export function pendingPeriod(periods: Period[], current: Period | undefined, day = today()): Period | undefined {
+  return periods.find((period) => period.status === "open" && ended(period, day)) ?? current;
 }
 
 export type RequestStatus = "unsent" | "pending" | "accepted" | "rejected";

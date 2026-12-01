@@ -50,6 +50,11 @@ export async function post<T>(path: string, body: unknown): Promise<T> {
   return (await reply.json()) as T;
 }
 
+export async function patch<T>(path: string, body: unknown): Promise<T> {
+  const reply = await send(API + path, { method: "PATCH", body: JSON.stringify(body), headers: { Prefer: "return=representation" } });
+  return (await reply.json()) as T;
+}
+
 export async function rpc<T>(name: string, body: Record<string, unknown>): Promise<T> {
   return (await (await send(`${API}rpc/${name}`, { method: "POST", body: JSON.stringify(body) })).json()) as T;
 }
