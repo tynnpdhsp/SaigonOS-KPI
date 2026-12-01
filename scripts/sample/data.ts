@@ -655,4 +655,63 @@ export const TEXTS = {
     weak: "Đề nghị xem xét lại kết quả của tháng vì hai sản phẩm phải làm lại do yêu cầu thay đổi sau khi giao việc.",
     overdue: "Đề nghị xem xét lại điểm chất lượng của báo cáo chuyên đề vì phần chỉnh sửa do phòng bạn bổ sung yêu cầu.",
   },
+  reworks: [
+    "Số liệu ở phần tổng hợp chưa khớp với báo cáo của các đơn vị, đề nghị rà soát lại và ghi rõ nguồn số liệu",
+    "Thể thức văn bản chưa đúng quy định về công tác văn thư, đề nghị chỉnh sửa trước khi trình lãnh đạo Sở ký",
+    "Phần đề xuất còn chung chung, cần nêu rõ giải pháp, thời hạn và đơn vị chịu trách nhiệm thực hiện",
+  ],
+  approvals: ["Sản phẩm đạt yêu cầu.", "Đạt yêu cầu, chuyển văn thư lưu hồ sơ.", "Nội dung đầy đủ, trình bày rõ ràng."],
+  unable: "Báo cáo cần số liệu của ba doanh nghiệp đang tạm dừng hoạt động, không thể thu thập trong thời hạn được giao",
+  transferUnable: "Được cử đi bồi dưỡng tập trung hai tuần nên không bảo đảm được thời hạn của công việc này",
+  transferNote: "Chuyển cho đồng chí cùng phòng đã làm công việc tương tự ở các tháng trước.",
+  logs: {
+    start: [
+      "Nghiên cứu yêu cầu và các văn bản liên quan",
+      "Thu thập thông tin, số liệu từ các đơn vị",
+      "Trao đổi với lãnh đạo phòng về yêu cầu của sản phẩm",
+    ],
+    middle: ["Soạn dự thảo sản phẩm", "Tổng hợp, đối chiếu số liệu đã thu thập", "Phối hợp với phòng bạn để thống nhất nội dung"],
+    end: ["Hoàn thiện sản phẩm và nộp lên hệ thống", "Chỉnh sửa theo góp ý của lãnh đạo phòng", "Rà soát lần cuối trước khi trình ký"],
+  },
 };
+
+export interface SampleRequest {
+  official: string;
+  status: "pending" | "accepted" | "rejected";
+  product?: string;
+  coefficient?: number;
+  output?: string;
+  title?: string;
+  quantity?: number;
+  reason: string;
+  decision?: string;
+}
+
+export const REQUESTS: SampleRequest[] = [
+  {
+    official: "tbnam", status: "pending", product: "bao-cao-so-lieu", quantity: 1,
+    title: "Cung cấp số liệu doanh nghiệp khoa học và công nghệ cho Sở Kế hoạch và Đầu tư",
+    reason: "Sở Kế hoạch và Đầu tư đề nghị cung cấp số liệu gấp để tổng hợp báo cáo kinh tế - xã hội cuối năm của tỉnh",
+  },
+  {
+    official: "katuan", status: "pending", coefficient: 4, output: "Báo cáo", quantity: 1,
+    title: "Tổng hợp kết quả đánh giá đề tài cấp cơ sở trong năm",
+    reason: "Hội đồng khoa học của Sở yêu cầu tổng hợp kết quả đánh giá trước phiên họp cuối năm, việc này chưa có trong kế hoạch tháng",
+  },
+  {
+    official: "hdkhoa", status: "rejected", coefficient: 3, output: "Báo cáo khảo sát", quantity: 1,
+    title: "Khảo sát mức độ sử dụng chữ ký số của công chức trong Sở",
+    reason: "Còn nhiều văn bản ký tay, cần khảo sát để đề xuất giải pháp tăng tỷ lệ ký số của công chức trong Sở",
+    decision: "Nội dung này đã có trong kế hoạch chuyển đổi số của quý sau, chưa cần thực hiện riêng trong tháng này",
+  },
+  {
+    official: "cnhan", status: "accepted",
+    reason: "Ủy ban nhân dân tỉnh yêu cầu báo cáo nhanh số liệu giải ngân vốn sự nghiệp khoa học trong ba ngày làm việc",
+  },
+];
+
+export const TEMPLATES: [RegExp, string][] = [
+  [/^(Văn bản|Công văn|Thông báo|Dự thảo văn bản)/, "cong-van"],
+  [/^(Biên bản|Cuộc họp|Buổi tiếp|Lượt)/, "bien-ban"],
+  [/./, "bao-cao"],
+];

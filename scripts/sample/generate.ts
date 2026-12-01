@@ -9,8 +9,10 @@ import {
   PEOPLE,
   POSITIONS,
   PRODUCTS,
+  REQUESTS,
   STANDARD_HOURS,
   SUPERVISION,
+  TEMPLATES,
   TEXTS,
   UNITS,
   type Person,
@@ -35,6 +37,7 @@ export interface Period {
 }
 
 export interface Task {
+  id: number;
   official: string;
   period: Period;
   basis: "catalog" | "outside" | "hours";
@@ -59,6 +62,69 @@ export interface Task {
   delayExcuse?: string;
   qualityExcuse?: string;
   excuser?: string;
+  origin?: Task;
+  unable?: string;
+  unableAt?: string;
+}
+
+export type Stage = "open" | "submitted" | "unable" | "approved" | "transferred";
+
+export interface Upload {
+  key: string;
+  owner: string;
+  reviewer: string;
+  name: string;
+  template: string;
+}
+
+export interface Action {
+  task?: Task;
+  proposal?: Proposal;
+  kind: "report" | "unable" | "review" | "handle" | "decide";
+  actor: string;
+  at: string;
+  done?: number;
+  outcome?: string;
+  reason?: string;
+  delayExcuse?: string;
+  qualityExcuse?: string;
+  receiver?: string;
+  upload?: Upload;
+}
+
+export interface Proposal {
+  id: number;
+  official: string;
+  period: Period;
+  task?: string;
+  coefficient?: number;
+  title: string;
+  output: string;
+  quantity: number;
+  due: string;
+  reason: string;
+  status: "pending" | "accepted" | "rejected";
+  reviewer: string;
+  createdAt: string;
+  decidedAt?: string;
+  decision?: string;
+  accepted?: Task;
+}
+
+export interface Log {
+  task: Task;
+  day: string;
+  hours: number;
+  content: string;
+  at: string;
+}
+
+export interface Start {
+  activity: "work" | "review" | "handle" | "decide";
+  task?: Task;
+  proposal?: Proposal;
+  official: string;
+  reviewer: string;
 }
 
 export interface Score {
@@ -113,6 +179,9 @@ export interface Sample {
   conditions: { official: string; year: number; decidedOn: string; note: string }[];
   ratings: { unit: string; year: number; level: string }[];
   appeals: Appeal[];
+  actions: Action[];
+  proposals: Proposal[];
+  logs: Log[];
   totals: Map<string, Map<string, number>>;
   cases: string[];
 }
@@ -298,6 +367,44 @@ function at(day: string, time: string): string {
   return `${day} ${time}:00+07`;
 }
 
+const ZONE = 7 * 3_600_000;
+
+function toMoment(text: string): number {
+  return Date.parse(`${text.replace(" ", "T")}:00`);
+}
+
+function fromMoment(time: number): string {
+  return `${new Date(time + ZONE).toISOString().slice(0, 19).replace("T", " ")}+07`;
+}
+
+export function slug(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+export function templateOf(output: string): string {
+  return TEMPLATES.find(([pattern]) => pattern.test(output))![1];
+}
+
+export function stageOf(task: Task): Stage {
+  if (task.transferred) {
+    return "transferred";
+  }
+  if (task.approvedAt) {
+    return "approved";
+  }
+  if (task.unable) {
+    return "unable";
+  }
+  return task.doneOn ? "submitted" : "open";
+}
+
 function round(value: number, digits: number): number {
   const factor = 10 ** digits;
   return Math.round(value * factor) / factor;
@@ -414,6 +521,9 @@ class Builder {
       conditions: [],
       ratings: [],
       appeals: [],
+      actions: [],
+      proposals: [],
+      logs: [],
       totals: new Map(),
       cases: [],
     };
@@ -444,6 +554,13 @@ class Builder {
       this.month(period);
     }
     this.progress(sample.current);
+    this.cannot(sample.current);
+    this.propose(sample.current);
+    sample.tasks.forEach((task, index) => {
+      task.id = index + 1;
+    });
+    this.history();
+    this.diary(sample.current);
     this.appeals();
     this.describe(year, sick, unpaid);
     return sample;
@@ -488,6 +605,7 @@ class Builder {
       const extra = EXTRA_WORK.find((item) => item.key === product);
       const assigned = latest(earliest(addDays(due, -random.int(5, 14)), addDays(limit, -1)), startedOn);
       const task: Task = {
+        id: 0,
         official: official.username,
         period,
         basis: catalog ? "catalog" : extra!.basis,
@@ -652,7 +770,15 @@ class Builder {
       return;
     }
     const task = planned.reduce((a, b) => (a.coefficient * a.share * a.quantity <= b.coefficient * b.share * b.quantity ? a : b));
-    const copy: Task = { ...task, official: to, kind: "extra", from, assigner: evaluatorOf(receiver.person) };
+    const copy: Task = {
+      ...task,
+      official: to,
+      kind: "extra",
+      from,
+      assigner: evaluatorOf(receiver.person),
+      assignedAt: at(task.assignedAt.slice(0, 10), "10:00"),
+      origin: task,
+    };
     Object.assign(task, { transferred: true, done: undefined, doneOn: undefined, approver: undefined, approvedAt: undefined });
     this.complete(copy, receiver.random, limit);
     receiver.tasks.push(copy);
@@ -823,11 +949,201 @@ class Builder {
     const receiver = plans.get("hdkhoa");
     const open = ahead.length > 0 ? giver?.tasks.filter((task) => task.kind === "planned").at(-1) : undefined;
     if (open && receiver) {
-      receiver.tasks.push({ ...open, official: "hdkhoa", kind: "extra", from: "pttxuan", assigner: evaluatorOf(receiver.person) });
+      receiver.tasks.push({
+        ...open,
+        official: "hdkhoa",
+        kind: "extra",
+        from: "pttxuan",
+        assigner: evaluatorOf(receiver.person),
+        assignedAt: at(open.assignedAt.slice(0, 10), "10:00"),
+        origin: open,
+      });
       open.transferred = true;
     }
     for (const plan of plans.values()) {
       sample.tasks.push(...plan.tasks);
+    }
+  }
+
+  private cannot(period: Period): void {
+    const sample = this.sample;
+    const mine = sample.tasks.filter((task) => task.period === period && task.official === "qtmduyen" && task.kind === "planned");
+    const task = mine.find((item) => stageOf(item) === "open" && item.rework === 0) ?? mine.at(-1);
+    if (!task) {
+      return;
+    }
+    Object.assign(task, { done: undefined, doneOn: undefined, approver: undefined, approvedAt: undefined, rework: 0 });
+    delete task.delayExcuse;
+    delete task.qualityExcuse;
+    delete task.excuser;
+    task.unable = TEXTS.unable;
+    task.unableAt = at(latest(previousWorkingDay(sample.today, this.calendar), task.assignedAt.slice(0, 10)), "10:00");
+  }
+
+  private propose(period: Period): void {
+    const sample = this.sample;
+    const last = previousWorkingDay(sample.today, this.calendar);
+    const ahead = workingDays(addDays(sample.today, 1), period.to, this.calendar);
+    for (const spec of REQUESTS) {
+      const official = person(spec.official);
+      if (!this.present(official, period)) {
+        continue;
+      }
+      const base = { id: sample.proposals.length + 1, official: spec.official, period, reason: spec.reason, reviewer: evaluatorOf(official) };
+      if (spec.status === "accepted") {
+        const task = sample.tasks.find((item) => item.period === period && item.official === spec.official && item.kind === "adhoc");
+        if (task) {
+          sample.proposals.push({
+            ...base,
+            task: task.task,
+            coefficient: task.task ? undefined : task.coefficient,
+            title: task.title,
+            output: task.output,
+            quantity: task.quantity,
+            due: task.due,
+            status: "accepted",
+            createdAt: at(previousWorkingDay(task.assignedAt.slice(0, 10), this.calendar), "15:00"),
+            decidedAt: task.assignedAt,
+            accepted: task,
+          });
+        }
+        continue;
+      }
+      const product = PRODUCTS.find((item) => item.key === spec.product);
+      const due = ahead[Math.min(spec.status === "pending" ? 3 : 2, ahead.length - 1)] ?? period.to;
+      sample.proposals.push({
+        ...base,
+        task: product?.task,
+        coefficient: product ? undefined : spec.coefficient,
+        title: spec.title!,
+        output: product?.output ?? spec.output!,
+        quantity: spec.quantity!,
+        due,
+        status: spec.status,
+        createdAt:
+          spec.status === "pending" ? at(last, base.id % 2 === 0 ? "16:30" : "16:00") : at(previousWorkingDay(last, this.calendar), "09:30"),
+        decidedAt: spec.status === "rejected" ? at(last, "10:00") : undefined,
+        decision: spec.decision,
+      });
+    }
+  }
+
+  private timeline(task: Task, finish: string): { reports: string[]; reviews: string[] } {
+    const cycles = task.rework;
+    const days: string[] = [];
+    let day = finish.slice(0, 10);
+    if (task.doneOn) {
+      day = previousWorkingDay(day, this.calendar);
+    } else if (!isWorkingDay(day, this.calendar)) {
+      day = previousWorkingDay(day, this.calendar);
+    }
+    for (let i = 0; i < cycles; i++) {
+      days.unshift(day);
+      day = previousWorkingDay(day, this.calendar);
+    }
+    const start = toMoment(task.assignedAt);
+    if (days.length === 0 || toMoment(at(days[0]!, "09:00")) > start) {
+      return { reports: days.map((item) => at(item, "09:00")), reviews: days.map((item) => at(item, "15:00")) };
+    }
+    const first = start + 30 * 60_000;
+    const step = (toMoment(finish) - first) / (2 * cycles + 1);
+    const moments = Array.from({ length: 2 * cycles }, (_, k) => fromMoment(Math.round((first + step * (k + 1)) / 1000) * 1000));
+    return { reports: moments.filter((_, k) => k % 2 === 0), reviews: moments.filter((_, k) => k % 2 === 1) };
+  }
+
+  private history(): void {
+    const sample = this.sample;
+    const withFiles = new Set([sample.pending, sample.current]);
+    const yesterday = addDays(sample.today, -1);
+    const copies = new Map(sample.tasks.filter((task) => task.origin).map((task) => [task.origin!, task]));
+    for (const task of sample.tasks) {
+      const reviewer = task.assigner;
+      const random = new Random(`${key(task.period)}:${task.id}:history`);
+      const report = (moment: string, round: number): void => {
+        const upload = withFiles.has(task.period)
+          ? {
+              key: `${task.id}-${round}`,
+              owner: task.official,
+              reviewer,
+              name: `${slug(task.output)}-cong-viec-${task.id}${round > 0 ? `-lan-${round + 1}` : ""}.pdf`,
+              template: templateOf(task.output),
+            }
+          : undefined;
+        sample.actions.push({ task, kind: "report", actor: task.official, at: moment, done: task.done ?? task.quantity, upload });
+      };
+      if (task.transferred) {
+        const day = task.assignedAt.slice(0, 10);
+        sample.actions.push(
+          { task, kind: "unable", actor: task.official, at: at(day, "09:00"), reason: TEXTS.transferUnable },
+          { task, kind: "handle", actor: reviewer, at: at(day, "10:00"), outcome: "transfer", receiver: copies.get(task)?.official, reason: TEXTS.transferNote },
+        );
+        continue;
+      }
+      if (task.unable) {
+        sample.actions.push({ task, kind: "unable", actor: task.official, at: task.unableAt!, reason: task.unable });
+        continue;
+      }
+      if (!task.doneOn && task.rework === 0) {
+        continue;
+      }
+      const finish = task.doneOn ? at(task.doneOn, "11:00") : at(earliest(task.due, yesterday), "16:00");
+      const { reports, reviews } = this.timeline(task, finish);
+      reports.forEach((moment, round) => {
+        report(moment, round);
+        sample.actions.push({ task, kind: "review", actor: reviewer, at: reviews[round]!, outcome: "rework", reason: random.pick(TEXTS.reworks) });
+      });
+      if (!task.doneOn) {
+        continue;
+      }
+      report(finish, task.rework);
+      if (task.approvedAt) {
+        sample.actions.push({
+          task,
+          kind: "review",
+          actor: reviewer,
+          at: task.approvedAt,
+          outcome: "approve",
+          reason: random.chance(0.3) ? random.pick(TEXTS.approvals) : undefined,
+          delayExcuse: task.delayExcuse,
+          qualityExcuse: task.qualityExcuse,
+        });
+      }
+    }
+    for (const proposal of sample.proposals.filter((item) => item.decidedAt)) {
+      sample.actions.push({
+        proposal,
+        kind: "decide",
+        actor: proposal.reviewer,
+        at: proposal.decidedAt!,
+        outcome: proposal.status === "accepted" ? "accept" : "reject",
+        reason: proposal.decision,
+      });
+    }
+  }
+
+  private diary(period: Period): void {
+    const sample = this.sample;
+    const yesterday = addDays(sample.today, -1);
+    const used = new Map<string, number>();
+    for (const task of sample.tasks.filter((item) => item.period === period && !item.transferred)) {
+      const last = earliest(task.doneOn ?? task.unableAt?.slice(0, 10) ?? yesterday, yesterday);
+      const days = workingDays(task.assignedAt.slice(0, 10), last, this.calendar);
+      if (days.length === 0) {
+        continue;
+      }
+      const random = new Random(`${task.id}:diary`);
+      const count = Math.min(days.length, random.int(1, 3));
+      const picked = [...new Set(count === 1 ? [days.at(-1)!] : [days[0]!, ...(count === 3 ? [days[Math.floor(days.length / 2)]!] : []), days.at(-1)!])];
+      picked.forEach((day, index) => {
+        const phase = index === picked.length - 1 && task.doneOn ? "end" : index === 0 && picked.length > 1 ? "start" : "middle";
+        const hours = random.int(2, 8) / 2;
+        const slot = `${task.official}:${day}`;
+        if ((used.get(slot) ?? 0) + hours > 8) {
+          return;
+        }
+        used.set(slot, (used.get(slot) ?? 0) + hours);
+        sample.logs.push({ task, day, hours, content: random.pick(TEXTS.logs[phase]), at: at(day, "17:00") });
+      });
     }
   }
 
@@ -886,6 +1202,16 @@ class Builder {
     for (const task of sample.tasks.filter((item) => item.from)) {
       cases.push(`Tháng ${label(task.period)}, ${name(task.from!)} chuyển việc "${task.title}" cho ${name(task.official)}.`);
     }
+    const unable = sample.tasks.find((item) => item.unable);
+    if (unable) {
+      cases.push(`${name(unable.official)} báo không làm được công việc số ${unable.id}, đang chờ ${name(unable.assigner)} xử lý.`);
+    }
+    const waiting = sample.proposals.filter((item) => item.status === "pending").map((item) => name(item.official));
+    if (sample.proposals.length > 0) {
+      cases.push(
+        `Đề xuất công việc phát sinh: ${waiting.join(" và ")} có đề xuất chờ duyệt, một đề xuất đã được chấp nhận và một đề xuất bị từ chối.`,
+      );
+    }
     if (sample.appeals.length > 0) {
       cases.push("Có ba kiến nghị: một đã được trả lời, một còn trong hạn giải quyết, một đã quá hạn.");
     }
@@ -896,13 +1222,34 @@ export function buildSample(options: Options): Sample {
   return new Builder(options).build();
 }
 
-export function currentStates(sample: Sample): Record<"approved" | "waiting" | "rework" | "overdue" | "open" | "transferred", number> {
-  const states = { approved: 0, waiting: 0, rework: 0, overdue: 0, open: 0, transferred: 0 };
+export function uploadsOf(sample: Sample): Upload[] {
+  return sample.actions.flatMap((action) => (action.upload ? [action.upload] : []));
+}
+
+export function startsOf(sample: Sample): Start[] {
+  const steps: Partial<Record<Stage, Start["activity"]>> = { open: "work", submitted: "review", unable: "handle" };
+  const starts: Start[] = [];
+  for (const task of sample.tasks.filter((item) => item.period === sample.current)) {
+    const activity = steps[stageOf(task)];
+    if (activity) {
+      starts.push({ activity, task, official: task.official, reviewer: task.assigner });
+    }
+  }
+  for (const proposal of sample.proposals.filter((item) => item.status === "pending")) {
+    starts.push({ activity: "decide", proposal, official: proposal.official, reviewer: proposal.reviewer });
+  }
+  return starts;
+}
+
+export function currentStates(sample: Sample): Record<"approved" | "waiting" | "rework" | "overdue" | "open" | "unable" | "transferred", number> {
+  const states = { approved: 0, waiting: 0, rework: 0, overdue: 0, open: 0, unable: 0, transferred: 0 };
   for (const task of sample.tasks.filter((item) => item.period === sample.current)) {
     if (task.transferred) {
       states.transferred += 1;
     } else if (task.approvedAt) {
       states.approved += 1;
+    } else if (task.unable) {
+      states.unable += 1;
     } else if (task.doneOn) {
       states.waiting += 1;
     } else if (task.rework > 0) {
@@ -963,6 +1310,7 @@ WHERE year = ${year} AND status = 'draft';`,
 function assignments(tasks: Task[], user: (username?: string) => string | null): string {
   const rows = values(
     tasks.map((task) => [
+      task.id,
       task.period.year,
       task.period.number,
       user(task.official),
@@ -979,6 +1327,7 @@ function assignments(tasks: Task[], user: (username?: string) => string | null):
       user(task.assigner),
       task.assignedAt,
       task.transferred,
+      task.origin?.id,
       task.done,
       task.doneOn,
       user(task.approver),
@@ -987,25 +1336,24 @@ function assignments(tasks: Task[], user: (username?: string) => string | null):
       task.delayExcuse,
       task.qualityExcuse,
       user(task.excuser),
-      user(task.from),
+      stageOf(task),
     ]),
   );
-  return `INSERT INTO assignments (period_id, official_id, basis, product_id, title, output, outside_reason, coefficient, share, hours, kind,
-    quantity, due_on, assigned_by, assigned_at, transferred, transferred_from, completed_quantity, completed_on, approved_by, approved_at,
-    rework_count, delay_excuse, delay_excused_by, quality_excuse, quality_excused_by, stage)
-SELECT periods.id, officials.id, v.basis, products.id, v.title, v.output,
+  return `INSERT INTO assignments (id, period_id, official_id, basis, product_id, title, output, outside_reason, coefficient, share, hours,
+    kind, quantity, due_on, assigned_by, assigned_at, transferred, transferred_from, completed_quantity, completed_on, approved_by,
+    approved_at, rework_count, delay_excuse, delay_excused_by, quality_excuse, quality_excused_by, stage, reviewer_id, opened_at)
+OVERRIDING SYSTEM VALUE
+SELECT v.id, periods.id, officials.id, v.basis, products.id, v.title, v.output,
     CASE WHEN v.basis = 'outside' THEN ${literal(TEXTS.outsideReason)} END, v.coefficient::numeric, v.share::numeric, v.hours::numeric,
-    v.kind, v.quantity::numeric, v.due_on::date, assigner.id, v.assigned_at::timestamptz, v.transferred,
-    (SELECT origin.id FROM assignments AS origin JOIN officials AS holder ON holder.id = origin.official_id
-     WHERE origin.period_id = periods.id AND holder.user_id = v.origin AND origin.title = v.title AND origin.transferred),
+    v.kind, v.quantity::numeric, v.due_on::date, assigner.id, v.assigned_at::timestamptz, v.transferred, v.origin::bigint,
     v.done::numeric, v.done_on::date, approver.id, v.approved_at::timestamptz, v.rework::smallint,
     v.delay_excuse, CASE WHEN v.delay_excuse IS NOT NULL THEN excuser.id END,
     v.quality_excuse, CASE WHEN v.quality_excuse IS NOT NULL THEN excuser.id END,
-    CASE WHEN v.transferred THEN 'transferred' WHEN v.approved_at IS NOT NULL THEN 'approved' ELSE 'draft' END
+    v.stage, assigner.id, v.assigned_at::timestamptz
 FROM (VALUES
 ${rows}
-) AS v (year, number, official, basis, task, title, output, coefficient, share, hours, kind, quantity, due_on, assigner, assigned_at,
-    transferred, done, done_on, approver, approved_at, rework, delay_excuse, quality_excuse, excuser, origin)
+) AS v (id, year, number, official, basis, task, title, output, coefficient, share, hours, kind, quantity, due_on, assigner, assigned_at,
+    transferred, origin, done, done_on, approver, approved_at, rework, delay_excuse, quality_excuse, excuser, stage)
 ${join("official")}
 JOIN officials AS assigner ON assigner.user_id = v.assigner
 LEFT JOIN catalogs ON catalogs.year = v.year AND catalogs.status = 'approved' AND v.task IS NOT NULL
@@ -1014,7 +1362,82 @@ LEFT JOIN officials AS approver ON approver.user_id = v.approver
 LEFT JOIN officials AS excuser ON excuser.user_id = v.excuser;`;
 }
 
-export function renderSql(sample: Sample, accounts: Map<string, string>): string {
+function proposals(sample: Sample, user: (username?: string) => string | null): string {
+  return `INSERT INTO work_requests (id, period_id, official_id, product_id, title, output, coefficient, quantity, due_on, reason, status,
+    reviewer_id, assignment_id, created_at, opened_at, decided_at)
+OVERRIDING SYSTEM VALUE
+SELECT v.id, periods.id, officials.id, products.id, v.title, v.output, v.coefficient::numeric, v.quantity::numeric, v.due_on::date, v.reason,
+    v.status, reviewer.id, v.assignment::bigint, v.created_at::timestamptz, v.created_at::timestamptz, v.decided_at::timestamptz
+FROM (VALUES
+${values(
+  sample.proposals.map((item) => [
+    item.id,
+    item.period.year,
+    item.period.number,
+    user(item.official),
+    item.task,
+    item.title,
+    item.output,
+    item.coefficient,
+    item.quantity,
+    item.due,
+    item.reason,
+    item.status,
+    user(item.reviewer),
+    item.accepted?.id,
+    item.createdAt,
+    item.decidedAt,
+  ]),
+)}
+) AS v (id, year, number, official, task, title, output, coefficient, quantity, due_on, reason, status, reviewer, assignment, created_at,
+    decided_at)
+${join("official")}
+JOIN officials AS reviewer ON reviewer.user_id = v.reviewer
+LEFT JOIN catalogs ON catalogs.year = v.year AND catalogs.status = 'approved' AND v.task IS NOT NULL
+LEFT JOIN products ON products.catalog_id = catalogs.id AND products.task = v.task;`;
+}
+
+function actions(sample: Sample, user: (username?: string) => string | null, files: Map<string, string>): string {
+  const ordered = [...sample.actions].sort((a, b) => toMoment(a.at) - toMoment(b.at));
+  return `INSERT INTO work_actions (assignment_id, request_id, official_id, kind, actor_id, completed_quantity, files, outcome, reason,
+    delay_excuse, quality_excuse, new_official_id, saved_at, committed_at)
+SELECT v.assignment::bigint, v.request::bigint, holder.id, v.kind, actor.id, v.done::numeric, v.files::uuid[], v.outcome, v.reason, v.delay_excuse,
+    v.quality_excuse, receiver.id, v.at::timestamptz, v.at::timestamptz
+FROM (VALUES
+${values(
+  ordered.map((action, index) => [
+    index,
+    action.task?.id,
+    action.proposal?.id,
+    user(action.task?.official ?? action.proposal?.official),
+    action.kind,
+    user(action.actor),
+    action.done,
+    `{${action.upload && files.has(action.upload.key) ? files.get(action.upload.key) : ""}}`,
+    action.outcome,
+    action.reason,
+    action.delayExcuse,
+    action.qualityExcuse,
+    user(action.receiver),
+    action.at,
+  ]),
+)}
+) AS v (n, assignment, request, official, kind, actor, done, files, outcome, reason, delay_excuse, quality_excuse, receiver, at)
+JOIN officials AS holder ON holder.user_id = v.official
+JOIN officials AS actor ON actor.user_id = v.actor
+LEFT JOIN officials AS receiver ON receiver.user_id = v.receiver
+ORDER BY v.n;`;
+}
+
+function diary(sample: Sample): string {
+  return `INSERT INTO work_logs (assignment_id, logged_on, hours, content, created_at)
+SELECT v.assignment::bigint, v.logged_on::date, v.hours::numeric, v.content, v.created_at::timestamptz
+FROM (VALUES
+${values(sample.logs.map((log) => [log.task.id, log.day, log.hours, log.content, log.at]))}
+) AS v (assignment, logged_on, hours, content, created_at);`;
+}
+
+export function renderSql(sample: Sample, accounts: Map<string, string>, files: Map<string, string> = new Map()): string {
   const user = (username?: string): string | null => {
     if (!username) {
       return null;
@@ -1092,6 +1515,19 @@ JOIN officials ON officials.user_id = v.official;`,
   const transfers = sample.tasks.filter((task) => task.from);
   if (transfers.length > 0) {
     statements.push(assignments(transfers, user));
+  }
+  statements.push("SELECT setval(pg_get_serial_sequence('kpi.assignments', 'id'), (SELECT max(id) FROM assignments));");
+  if (sample.proposals.length > 0) {
+    statements.push(
+      proposals(sample, user),
+      "SELECT setval(pg_get_serial_sequence('kpi.work_requests', 'id'), (SELECT max(id) FROM work_requests));",
+    );
+  }
+  if (sample.actions.length > 0) {
+    statements.push(actions(sample, user, files));
+  }
+  if (sample.logs.length > 0) {
+    statements.push(diary(sample));
   }
   statements.push(
     `INSERT INTO monthly_forms (period_id, official_id, strengths, weaknesses, submitted_at)
