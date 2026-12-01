@@ -11,6 +11,7 @@ let everyone: Person[];
 let march: number;
 let april: number;
 let future: number;
+let tasksOfApril: Map<number, number>;
 
 const REASON = "Đơn vị phối hợp gửi số liệu chậm ba ngày so với kế hoạch đã thống nhất trong tháng";
 const FILE = "00000000-0000-4000-8000-000000000001";
@@ -90,6 +91,7 @@ test("closing waits for the end of the period and lists what is left, person by 
 
 test("a complete month is closed once, keeps its levels and tells every official their total", async () => {
   const tasks = await fullMonth(april, "2026-04-20", { [org.staffB1.id]: { "I.1": 0 } });
+  tasksOfApril = tasks;
   await db.flow(
     `INSERT INTO work_actions (assignment_id, official_id, kind, actor_id, completed_quantity, files, saved_at, committed_at)
      VALUES ($1, $2, 'report', $2, 1, ARRAY[$3::uuid], '2026-04-20 09:00', '2026-04-20 09:00')`,
@@ -135,9 +137,9 @@ test("a complete month is closed once, keeps its levels and tells every official
   assert.equal(again!.n, everyone.length);
 });
 
-test("the lake gets a month only once the app has closed it, with the tasks and files behind each score", async () => {
+test("the lake gets a month only once the app has closed it, each score with the tasks and files behind it", async () => {
   await db.superuser("GRANT USAGE ON SCHEMA kpi TO lake");
-  await db.superuser("GRANT SELECT ON kpi.period_snapshot, kpi.task_snapshot TO lake");
+  await db.superuser("GRANT SELECT ON kpi.period_snapshot TO lake");
   const read = async (view: string, periodId: number) => {
     await db.client.query("BEGIN");
     try {
@@ -151,20 +153,21 @@ test("the lake gets a month only once the app has closed it, with the tasks and 
     }
   };
   const open = await read("period_snapshot", march);
-  assert.equal(open.length, 1);
-  assert.deepEqual([open[0]!.closed_at, open[0]!.official_id], [null, null]);
-  const openTasks = await read("task_snapshot", march);
-  assert.ok(openTasks.length > 0);
-  assert.ok(openTasks.every((row) => row.closed_at === null));
+  assert.equal(open.length, 1, "an open period gives one row without a closing time, so the lake keeps waiting");
+  assert.deepEqual([open[0]!.closed_at, open[0]!.official_id, open[0]!.tasks], [null, null, null]);
 
   const closed = await read("period_snapshot", april);
   assert.equal(closed.length, everyone.length);
   assert.ok(closed.every((row) => row.closed_at !== null && row.score_level === "excellent" && String(row.period_end) !== ""));
-  const closedTasks = await read("task_snapshot", april);
-  assert.equal(closedTasks.length, everyone.length);
-  const withFile = closedTasks.find((row) => row.official_id === org.staffA1.id)!;
-  assert.deepEqual(withFile.report_files, [FILE]);
-  assert.ok(closedTasks.filter((row) => row.official_id !== org.staffA1.id).every((row) => row.report_id === null));
+  type Line = { assignment_id: number; report_id: number | null; report_files: string[] | null };
+  const lines = (official: number) => closed.find((row) => row.official_id === official)!.tasks as Line[];
+  assert.deepEqual(
+    lines(org.staffA1.id).map((line) => [line.assignment_id, line.report_files]),
+    [[tasksOfApril.get(org.staffA1.id), [FILE]]],
+  );
+  assert.ok(everyone.filter((person) => person !== org.staffA1).every((person) => lines(person.id).every((line) => line.report_id === null)));
+  const [dropped] = await db.superuser("SELECT to_regclass('kpi.task_snapshot') AS view");
+  assert.equal(dropped!.view, null);
 
   await assert.rejects(db.as(org.hr.caller, "SELECT * FROM period_snapshot"), /permission denied/);
 });
