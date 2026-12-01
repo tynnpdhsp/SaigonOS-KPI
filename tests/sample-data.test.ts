@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { PEOPLE, PRODUCTS } from "../scripts/sample/data.ts";
-import { bounds, buildSample, type Calendar, HAS_DATA, periodOf, renderSql, type Sample, startsOf, uploadsOf } from "../scripts/sample/generate.ts";
+import { bounds, buildSample, type Calendar, closingLines, HAS_DATA, periodOf, renderSql, type Sample, startsOf, uploadsOf } from "../scripts/sample/generate.ts";
 import { TestDatabase } from "./support/database.ts";
 
 const ACCOUNTS = new Map(PEOPLE.map((person) => [person.username, `u-${person.username}`]));
@@ -386,6 +386,16 @@ describe("sample data run on 10/12/2026", () => {
     assert.equal(row!.has_data, true);
     await assert.rejects(db.client.query(sql), /đã có dữ liệu của ứng dụng kpi/);
     await db.client.query("ROLLBACK");
+  });
+
+  test("the summary line about last month repeats what the app lists before closing it", async () => {
+    assert.deepEqual(closingLines(sample.pending, await leftToClose(db, 2026, 11)), ["- Tháng 11/2026 đủ điều kiện để tổng hợp và khóa kết quả."]);
+    const many = Array.from({ length: 7 }, (_, index) => `Phiếu của người thứ ${index + 1} chưa được gửi`);
+    assert.deepEqual(closingLines(sample.pending, many), [
+      "- Tháng 11/2026 chưa tổng hợp và khóa được kết quả vì còn 7 việc chưa xong:",
+      ...many.slice(0, 5).map((message) => `  - ${message}.`),
+      "  - Và 2 việc khác.",
+    ]);
   });
 
   test("personnel staff can close last month and cannot close this month yet", async () => {

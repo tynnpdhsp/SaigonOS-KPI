@@ -380,6 +380,17 @@ export function label(period: Period): string {
   return `${period.number}/${period.year}`;
 }
 
+export function closingLines(period: Period, blockers: string[]): string[] {
+  if (blockers.length === 0) {
+    return [`- Tháng ${label(period)} đủ điều kiện để tổng hợp và khóa kết quả.`];
+  }
+  return [
+    `- Tháng ${label(period)} chưa tổng hợp và khóa được kết quả vì còn ${blockers.length} việc chưa xong:`,
+    ...blockers.slice(0, 5).map((message) => `  - ${message}.`),
+    ...(blockers.length > 5 ? [`  - Và ${blockers.length - 5} việc khác.`] : []),
+  ];
+}
+
 function key(period: Period): string {
   return `${period.year}-${pad(period.number)}`;
 }

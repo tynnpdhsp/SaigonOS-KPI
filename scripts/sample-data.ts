@@ -9,10 +9,12 @@ import { EMAIL_DOMAIN, PEOPLE, UNITS, type Person } from "./sample/data.ts";
 import {
   buildSample,
   type Calendar,
+  closingLines,
   currentStates,
   fullName,
   HAS_DATA,
   label,
+  type Period,
   renderSql,
   type Sample,
   type Start,
@@ -182,7 +184,12 @@ function flowStarts(starts: Start[], accounts: Map<string, string>, dates: Map<s
   });
 }
 
-function summary(sample: Sample, passwords: Map<string, string>, files: number, flows: number): string {
+function blockersOf(home: string, period: Period): string[] {
+  const id = `(SELECT id FROM kpi.periods WHERE kind = 'month' AND year = ${period.year} AND number = ${period.number})`;
+  return psql(home, `SELECT message FROM kpi.close_blockers(${id}) WHERE kind <> 'running';`).map(([message]) => message!);
+}
+
+function summary(sample: Sample, passwords: Map<string, string>, files: number, flows: number, blockers: string[]): string {
   const number = (value: number): string => value.toLocaleString("vi-VN");
   const agency = UNITS[0]!;
   const approved = sample.approvedYears.map((year) => `năm ${year}`).join(" và ");
@@ -195,7 +202,7 @@ function summary(sample: Sample, passwords: Map<string, string>, files: number, 
     closed.length > 0
       ? `- Tháng ${label(closed[0]!)} đến tháng ${label(closed.at(-1)!)} đã tổng hợp và khóa kết quả.`
       : "- Chưa có tháng nào đã tổng hợp và khóa kết quả.",
-    `- Tháng ${label(sample.pending)} đủ điều kiện để tổng hợp và khóa kết quả.`,
+    ...closingLines(sample.pending, blockers),
     `- Tháng ${label(sample.current)} đang làm có ${states.approved} công việc đã duyệt, ${states.waiting} chờ duyệt, ${states.rework} phải làm lại, ${states.overdue} quá hạn, ${states.open} chưa tới hạn và ${states.unable} báo không làm được.`,
     `- Tháng ${label(sample.pending)} và tháng ${label(sample.current)} có ${number(files)} lần nộp kèm file PDF mẫu. File đã được quét mã độc và chia sẻ cho người duyệt.`,
     `- ${number(flows)} công việc và đề xuất của tháng đang làm có quy trình đang chờ ở đúng bước. Tháng này có ${number(sample.logs.length)} dòng nhật ký công việc.`,
@@ -303,7 +310,7 @@ async function main(): Promise<void> {
   }
   const starts = startsOf(sample);
   const flows = startFlows(home, env.CORE_OPERATON_PASSWORD ?? "", flowStarts(starts, accounts, timers(home, starts)));
-  console.log(summary(sample, passwords, files.size, flows));
+  console.log(summary(sample, passwords, files.size, flows, blockersOf(home, sample.pending)));
 }
 
 main().catch((error: unknown) => {
