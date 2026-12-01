@@ -123,6 +123,26 @@ describe("sample data run on 10/12/2026", () => {
     ]);
   });
 
+  test("every form of a past month is sent and confirmed after the month, leaders after the people of their scope", async () => {
+    const [counts] = await db.owner(
+      `SELECT count(*)::int AS forms,
+          count(*) FILTER (WHERE submitted_at::date < periods.due_to)::int AS early_sent,
+          count(*) FILTER (WHERE confirmed_at IS NULL)::int AS unconfirmed,
+          count(*) FILTER (WHERE confirmed_at::date <= periods.due_to OR confirmed_at < submitted_at)::int AS early_confirmed
+       FROM monthly_forms JOIN periods ON periods.id = period_id`,
+    );
+    assert.deepEqual(counts, { forms: counts!.forms, early_sent: 0, unconfirmed: 0, early_confirmed: 0 });
+    assert.ok(Number(counts!.forms) > 300);
+    const [order] = await db.owner(
+      `SELECT count(*)::int AS wrong
+       FROM monthly_forms AS leader
+       CROSS JOIN LATERAL unnest(scope_members(leader.official_id, leader.period_id)) AS member
+       JOIN monthly_forms AS below ON below.period_id = leader.period_id AND below.official_id = member
+       WHERE below.confirmed_at > leader.confirmed_at`,
+    );
+    assert.equal(order!.wrong, 0);
+  });
+
   test("scores in the database match the scores the generator aimed for", async () => {
     const rows = await db.owner(
       `SELECT periods.number, officials.user_id, period_results.total::float AS total

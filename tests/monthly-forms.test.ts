@@ -26,7 +26,7 @@ const REASON = "Chưa chủ động phối hợp với phòng khác khi triển 
 
 test("a civil servant scores Form 01, then the evaluator confirms it", async () => {
   const staff = org.staffA1;
-  await db.as(staff.caller, "INSERT INTO monthly_forms (period_id, official_id, strengths) VALUES ($1, $2, 'Hoàn thành đúng hạn')", [
+  await db.as(staff.caller, "INSERT INTO monthly_forms (period_id, official_id, strengths, weaknesses) VALUES ($1, $2, 'Hoàn thành đúng hạn', 'Chưa chủ động báo cáo tiến độ')", [
     november,
     staff.id,
   ]);
@@ -46,12 +46,12 @@ test("a civil servant scores Form 01, then the evaluator confirms it", async () 
   );
   await assert.rejects(
     db.as(org.headA.caller, "UPDATE general_scores SET confirmed_score = self_score WHERE official_id = $1", [staff.id]),
-    /chưa nộp phiếu/,
+    /chưa gửi phiếu/,
   );
   await db.as(staff.caller, "UPDATE monthly_forms SET submitted_at = now() WHERE official_id = $1", [staff.id]);
   await assert.rejects(
     db.as(staff.caller, "UPDATE general_scores SET self_score = 4 WHERE official_id = $1 AND criterion = 'I.1'", [staff.id]),
-    /Phiếu đã nộp/,
+    /Phiếu đã gửi/,
   );
   await assert.rejects(
     db.as(org.headA.caller, "UPDATE general_scores SET confirmed_score = 2 WHERE official_id = $1 AND criterion = 'II.4'", [staff.id]),

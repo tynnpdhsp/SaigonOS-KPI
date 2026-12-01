@@ -142,7 +142,7 @@ export interface Form {
   submittedAt: string;
   comment: string;
   confirmer: string;
-  confirmedAt: string;
+  confirmedAt?: string;
   scores: Score[];
 }
 
@@ -854,14 +854,23 @@ class Builder {
       scores.set(official.username, own);
     }
     sample.totals.set(key(period), totals);
-    for (const plan of plans.values()) {
+    const confirmedOn = new Map<string, string | undefined>();
+    const forms = new Map<string, Form>();
+    for (const plan of [...plans.values()].sort((a, b) => depth(a.person) - depth(b.person))) {
       const official = plan.person;
       const random = new Random(`${key(period)}:${official.username}:form`);
       const texts = plan === struggling ? "weak" : official.profile;
       const submitted = earliest(this.workday(period.to, random.int(1, 3)), limit);
-      const confirmed = earliest(this.workday(submitted, random.int(1, 2)), limit);
-      sample.tasks.push(...plan.tasks);
-      sample.forms.push({
+      let confirmed: string | undefined = earliest(this.workday(submitted, random.int(1, 2)), limit);
+      for (const member of membersOf(official).filter((name) => plans.has(name))) {
+        const day = confirmedOn.get(member);
+        confirmed = day === undefined || confirmed === undefined ? undefined : latest(confirmed, day);
+      }
+      if (confirmed !== undefined && confirmed <= period.to) {
+        confirmed = undefined;
+      }
+      confirmedOn.set(official.username, confirmed);
+      forms.set(official.username, {
         official: official.username,
         period,
         strengths: random.pick(TEXTS.strengths[texts]),
@@ -869,9 +878,13 @@ class Builder {
         submittedAt: at(submitted, "09:00"),
         comment: random.pick(TEXTS.comments[texts]),
         confirmer: evaluatorOf(official),
-        confirmedAt: at(confirmed, "16:00"),
+        confirmedAt: confirmed === undefined ? undefined : at(confirmed, `16:${pad(depth(official) * 10)}`),
         scores: scores.get(official.username)!,
       });
+    }
+    for (const plan of plans.values()) {
+      sample.tasks.push(...plan.tasks);
+      sample.forms.push(forms.get(plan.person.username)!);
     }
   }
 
@@ -1530,11 +1543,11 @@ JOIN officials ON officials.user_id = v.official;`,
     statements.push(diary(sample));
   }
   statements.push(
-    `INSERT INTO monthly_forms (period_id, official_id, strengths, weaknesses, submitted_at)
-SELECT periods.id, officials.id, v.strengths, v.weaknesses, v.submitted_at::timestamptz
+    `INSERT INTO monthly_forms (period_id, official_id, strengths, weaknesses)
+SELECT periods.id, officials.id, v.strengths, v.weaknesses
 FROM (VALUES
-${values(forms.map((form) => [form.period.year, form.period.number, user(form.official), form.strengths, form.weaknesses, form.submittedAt]))}
-) AS v (year, number, official, strengths, weaknesses, submitted_at)
+${values(forms.map((form) => [form.period.year, form.period.number, user(form.official), form.strengths, form.weaknesses]))}
+) AS v (year, number, official, strengths, weaknesses)
 ${join("official")};`,
     `INSERT INTO general_scores (period_id, official_id, criterion, self_score, confirmed_score, adjust_reason)
 SELECT periods.id, officials.id, v.criterion, v.self_score, v.confirmed_score, v.adjust_reason
@@ -1542,13 +1555,6 @@ FROM (VALUES
 ${values(forms.flatMap((form) => form.scores.map((score) => [form.period.year, form.period.number, user(form.official), score.criterion, score.self, score.confirmed, score.reason])))}
 ) AS v (year, number, official, criterion, self_score, confirmed_score, adjust_reason)
 ${join("official")};`,
-    `UPDATE monthly_forms SET reviewer_comment = v.comment, confirmed_by = confirmer.id, confirmed_at = v.confirmed_at::timestamptz
-FROM (VALUES
-${values(forms.map((form) => [form.period.year, form.period.number, user(form.official), form.comment, user(form.confirmer), form.confirmedAt]))}
-) AS v (year, number, official, comment, confirmer, confirmed_at)
-${join("official")}
-JOIN officials AS confirmer ON confirmer.user_id = v.confirmer
-WHERE monthly_forms.period_id = periods.id AND monthly_forms.official_id = officials.id;`,
     `INSERT INTO leader_assessments (period_id, official_id, organizing, organizing_reason, unity, unity_reason, assessed_by)
 SELECT periods.id, officials.id, CASE WHEN v.organizing_reason IS NULL THEN 'full' ELSE 'reduced' END, v.organizing_reason,
     CASE WHEN v.unity_reason IS NULL THEN 'full' ELSE 'reduced' END, v.unity_reason, assessor.id
@@ -1557,7 +1563,34 @@ ${values(sample.assessments.map((item) => [item.period.year, item.period.number,
 ) AS v (year, number, official, organizing_reason, unity_reason, assessor)
 ${join("official")}
 JOIN officials AS assessor ON assessor.user_id = v.assessor;`,
+    `UPDATE monthly_forms SET submitted_at = v.submitted_at::timestamptz
+FROM (VALUES
+${values(forms.map((form) => [form.period.year, form.period.number, user(form.official), form.submittedAt]))}
+) AS v (year, number, official, submitted_at)
+${join("official")}
+WHERE monthly_forms.period_id = periods.id AND monthly_forms.official_id = officials.id;`,
   );
+  const confirmed = forms.filter((form) => form.confirmedAt !== undefined);
+  if (confirmed.length > 0) {
+    statements.push(`DO $$
+DECLARE
+    changed integer;
+BEGIN
+    LOOP
+        UPDATE monthly_forms SET reviewer_comment = v.comment, confirmed_by = confirmer.id, confirmed_at = v.confirmed_at::timestamptz
+        FROM (VALUES
+${values(confirmed.map((form) => [form.period.year, form.period.number, user(form.official), form.comment, user(form.confirmer), form.confirmedAt!]))}
+        ) AS v (year, number, official, comment, confirmer, confirmed_at)
+        ${join("official")}
+        JOIN officials AS confirmer ON confirmer.user_id = v.confirmer
+        WHERE monthly_forms.period_id = periods.id AND monthly_forms.official_id = officials.id
+            AND monthly_forms.confirmed_at IS NULL AND form_blocker(monthly_forms.period_id, monthly_forms.official_id) IS NULL;
+        GET DIAGNOSTICS changed = ROW_COUNT;
+        EXIT WHEN changed = 0;
+    END LOOP;
+END
+$$;`);
+  }
   if (sample.closed.length > 0) {
     statements.push(`DO $$
 DECLARE
