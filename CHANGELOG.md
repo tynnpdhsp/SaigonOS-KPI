@@ -30,6 +30,7 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 ### Thay đổi
 
 - Dữ liệu mẫu có khoảng một phần năm số công việc trễ hạn mỗi tháng, thay cho khoảng ba phần tư. Phần còn lại của mức trừ điểm đến từ làm lại và hoàn thành một phần.
+- `ROADMAP.md` thêm việc đánh giá viên chức và đơn vị sự nghiệp công lập theo Nghị định 233/2026/NĐ-CP trong cùng ứng dụng.
 
 ## [0.1.0] - 2026-11-29
 
