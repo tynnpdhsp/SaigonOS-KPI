@@ -70,6 +70,7 @@ test("the api role can call only the functions that the api, the views and the p
       "period_scores",
       "report_assignment",
       "report_unable",
+      "results_summary",
       "review_assignment",
       "visible_officials",
     ],
@@ -99,9 +100,9 @@ test("functions that read results also work out the visible officials once", asy
   const rows = await db.superuser(
     `SELECT p.proname AS name, pg_get_functiondef(p.oid) AS body
      FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace
-     WHERE n.nspname = 'kpi' AND p.proname IN ('period_scores', 'average_results', 'annual_proposals')`,
+     WHERE n.nspname = 'kpi' AND p.proname IN ('period_scores', 'average_results', 'annual_proposals', 'results_summary')`,
   );
-  assert.equal(rows.length, 3);
+  assert.equal(rows.length, 4);
   for (const row of rows) {
     assert.match(String(row.body), /= ANY \(\(SELECT kpi\.visible_officials\(\)\)::integer\[\]\)/, String(row.name));
   }
