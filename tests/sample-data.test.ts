@@ -161,6 +161,27 @@ describe("sample data run on 10/12/2026", () => {
     }
   });
 
+  test("about a fifth of the tasks of each closed month are late, rework and partial work stay below half", async () => {
+    const months = await db.as(
+      PERSONNEL,
+      `SELECT periods.number, summary.tasks, summary.late_tasks, summary.late_rate::float AS rate
+       FROM periods CROSS JOIN LATERAL dashboard_summary(periods.id) AS summary
+       WHERE periods.status = 'closed' ORDER BY periods.number`,
+    );
+    assert.equal(months.length, 10);
+    for (const month of months) {
+      assert.ok(Number(month.rate) >= 0.12 && Number(month.rate) <= 0.3, `tháng ${month.number} có ${month.late_tasks}/${month.tasks} công việc trễ hạn`);
+    }
+    const late = months.reduce((sum, month) => sum + Number(month.late_tasks), 0) / months.reduce((sum, month) => sum + Number(month.tasks), 0);
+    assert.ok(late >= 0.15 && late <= 0.25, `tỷ lệ trễ hạn chung là ${late}`);
+    const [shares] = await db.owner(
+      `SELECT avg((rework_count > 0)::int)::float AS rework, avg((completed_quantity < quantity)::int)::float AS partial
+       FROM assignments JOIN periods ON periods.id = period_id WHERE periods.status = 'closed' AND NOT transferred`,
+    );
+    assert.ok(Number(shares!.rework) < 0.5, `tỷ lệ làm lại là ${shares!.rework}`);
+    assert.ok(Number(shares!.partial) < 0.5, `tỷ lệ hoàn thành một phần là ${shares!.partial}`);
+  });
+
   test("the weak month of one official lowers d of the department head and the director", async () => {
     const rows = await db.owner(
       `SELECT officials.user_id, period_results.total::float AS total, period_results.d::float AS d

@@ -198,6 +198,27 @@ interface Adjustment {
   reason: string;
 }
 
+type Adjust = "late" | "rework" | "partial";
+
+const STEPS: [Adjust, number][][] = [
+  [
+    ["partial", Infinity],
+    ["rework", Infinity],
+    ["late", Infinity],
+  ],
+  [
+    ["partial", Infinity],
+    ["late", 1],
+    ["rework", Infinity],
+    ["late", Infinity],
+  ],
+];
+const FAIR_STEPS: [Adjust, number][] = [
+  ["partial", Infinity],
+  ["late", Infinity],
+  ["rework", Infinity],
+];
+
 const DAY = 86_400_000;
 const RATE = 0.25;
 const BANDS: Record<Profile, [number, number]> = { excellent: [93, 99], good: [76, 89.5], fair: [58, 68.5] };
@@ -681,38 +702,54 @@ class Builder {
     return true;
   }
 
-  private shape(plan: Plan, general: number, leader: [number, number, number] | undefined, limit: string): boolean {
+  private adjust(kind: Adjust, task: Task, limit: string): boolean {
+    if (kind === "late") {
+      return this.late(task, limit);
+    }
+    if (kind === "rework") {
+      if (task.rework >= 2) {
+        return false;
+      }
+      task.rework += 1;
+      return true;
+    }
+    const step = task.quantity >= 10 ? Math.round(task.quantity / 10) : 1;
+    if (task.quantity < 2 || task.done! - step < Math.ceil(task.quantity / 2)) {
+      return false;
+    }
+    task.done = task.done! - step;
+    return true;
+  }
+
+  private shape(plan: Plan, general: number, leader: [number, number, number] | undefined, limit: string, turn: number): boolean {
     const { person: official, random, tasks } = plan;
     const [low, high] = BANDS[official.profile];
-    const target = round(low + (high - low) * (0.3 + 0.7 * random.next()), 1);
+    const base = official.rank === "staff" ? 0.3 : 0.8;
+    const target = round(low + (high - low) * (base + (1 - base) * random.next()), 1);
+    const steps = official.profile === "fair" ? FAIR_STEPS : STEPS[turn % STEPS.length]!;
     let value = total(tasks, general, leader);
-    for (let pass = 0; pass < 3 && value > target; pass++) {
-      const choices = random.shuffle(
-        tasks.flatMap((task) => (task.approvedAt && !task.transferred ? (["late", "rework", "partial"] as const).map((kind) => [kind, task] as const) : [])),
-      );
-      for (const [kind, task] of choices) {
-        const saved = { done: task.done, doneOn: task.doneOn, approvedAt: task.approvedAt, rework: task.rework };
-        let changed = false;
-        if (kind === "late") {
-          changed = this.late(task, limit);
-        } else if (kind === "rework" && task.rework < 2) {
-          task.rework += 1;
-          changed = true;
-        } else if (kind === "partial" && task.quantity >= 2 && task.done === task.quantity) {
-          task.done = task.quantity >= 10 ? Math.round(task.quantity * 0.9) : task.quantity - 1;
-          changed = true;
-        }
-        if (!changed) {
-          continue;
-        }
-        const next = total(tasks, general, leader);
-        if (next < low) {
-          Object.assign(task, saved);
-          continue;
-        }
-        value = next;
-        if (value <= target) {
+    for (const [kind, most] of steps) {
+      let used = 0;
+      for (const task of random.shuffle(tasks.filter((item) => item.approvedAt && !item.transferred))) {
+        if (used >= most) {
           break;
+        }
+        let touched = false;
+        while (value > target) {
+          const saved = { done: task.done, doneOn: task.doneOn, approvedAt: task.approvedAt, rework: task.rework };
+          if (!this.adjust(kind, task, limit)) {
+            break;
+          }
+          const next = total(tasks, general, leader);
+          if (next < low) {
+            Object.assign(task, saved);
+            break;
+          }
+          value = next;
+          touched = true;
+        }
+        if (touched) {
+          used += 1;
         }
       }
     }
@@ -844,9 +881,10 @@ class Builder {
       }
       if (plan !== struggling) {
         const snapshot = tasks.map((task) => ({ ...task }));
-        if (!this.shape(plan, general, leader, limit)) {
+        const turn = PEOPLE.indexOf(official) + period.number;
+        if (!this.shape(plan, general, leader, limit, turn)) {
           plan.tasks = snapshot.filter((task) => task.kind === "planned" || task.from);
-          this.shape(plan, general, leader, limit);
+          this.shape(plan, general, leader, limit, turn);
         }
         this.excuse(plan, limit);
       }
