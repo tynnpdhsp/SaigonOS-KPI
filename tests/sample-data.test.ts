@@ -195,6 +195,30 @@ describe("sample data run on 10/12/2026", () => {
     assert.ok(Number(shares!.partial) < 0.5, `tỷ lệ hoàn thành một phần là ${shares!.partial}`);
   });
 
+  test("the dashboard of a closed month shows the same numbers as direct queries on the stored results and tasks", async () => {
+    const october = await periodId(db, 2026, 10);
+    const [summary] = await db.as(
+      PERSONNEL,
+      "SELECT officials, scored, average::float, tasks, late_tasks, below_pass, excellent, good, pass, fail FROM dashboard_summary($1)",
+      [october],
+    );
+    const [results] = await db.owner(
+      `SELECT count(*)::int AS officials, count(total)::int AS scored, avg(total)::float AS average,
+          count(*) FILTER (WHERE total < 50)::int AS below_pass,
+          count(*) FILTER (WHERE score_level = 'excellent')::int AS excellent, count(*) FILTER (WHERE score_level = 'good')::int AS good,
+          count(*) FILTER (WHERE score_level = 'pass')::int AS pass, count(*) FILTER (WHERE score_level = 'fail')::int AS fail
+       FROM period_results WHERE period_id = $1`,
+      [october],
+    );
+    const [work] = await db.owner(
+      `SELECT count(*)::int AS tasks, count(*) FILTER (WHERE completed_on > due_on)::int AS late_tasks
+       FROM assignments WHERE period_id = $1 AND stage NOT IN ('draft', 'transferred')`,
+      [october],
+    );
+    assert.deepEqual(summary, { ...results, ...work });
+    assert.ok(Number(results!.below_pass) > 0 && Number(results!.excellent) > 0);
+  });
+
   test("the weak month of one official lowers d of the department head and the director", async () => {
     const rows = await db.owner(
       `SELECT officials.user_id, period_results.total::float AS total, period_results.d::float AS d
