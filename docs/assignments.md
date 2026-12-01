@@ -11,7 +11,7 @@ Người đánh giá của mỗi công chức được xác định theo Điều
 - Giám đốc đánh giá trưởng phòng và phó giám đốc.
 - Giám đốc do cấp trên đánh giá, nên chuyên viên tổ chức cán bộ ghi thay trên ứng dụng.
 
-Người đánh giá giao công việc, duyệt sản phẩm và xử lý đề xuất của công chức mà mình đánh giá. Trên giao diện, trang Công việc của phòng dành cho người có role `kpi.truong-phong`.
+Người đánh giá giao công việc, duyệt sản phẩm và xử lý đề xuất của công chức mà mình đánh giá. Trên giao diện, trưởng phòng làm việc này ở trang Công việc của phòng. Giám đốc và chuyên viên tổ chức cán bộ, khi ghi thay cấp trên của Giám đốc, làm việc này ở trang Công việc đã giao.
 
 ## Công chức
 

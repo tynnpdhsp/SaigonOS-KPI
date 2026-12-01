@@ -27,7 +27,7 @@ export function ScoreChart({ bars, config }: { bars: ScoreBar[]; config: Config 
     { value: config.pass_from, label: `Hoàn thành ${config.pass_from}` },
   ];
   return (
-    <svg className="chart" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="Tổng điểm từng tháng, thang 100 điểm">
+    <svg className="chart" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="Tổng điểm từng kỳ, thang 100 điểm">
       {[0, 25, 50, 75, 100].map((value) => (
         <g key={value}>
           <line x1={LEFT} x2={LEFT + plot} y1={y(value)} y2={y(value)} stroke="#eef0f3" />
@@ -56,7 +56,10 @@ export function ScoreChart({ bars, config }: { bars: ScoreBar[]; config: Config 
                 width={width}
                 height={y(0) - y(total)}
                 rx={4}
-                fill={bar.final ? COLORS.primary : "#a7f3d0"}
+                fill={bar.final ? COLORS.primary : COLORS.primarySoft}
+                stroke={bar.final ? undefined : COLORS.primary}
+                strokeWidth={bar.final ? undefined : 2}
+                strokeDasharray={bar.final ? undefined : "6 4"}
               />
             )}
             <text x={x + width / 2} y={y(total) - 8} textAnchor="middle" fontSize="12" fontWeight="600" fill={COLORS.text}>

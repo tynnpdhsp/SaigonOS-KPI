@@ -2,7 +2,19 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { PEOPLE, PRODUCTS } from "../scripts/sample/data.ts";
-import { bounds, buildSample, type Calendar, HAS_DATA, periodOf, renderSql, type Sample, startsOf, uploadsOf } from "../scripts/sample/generate.ts";
+import {
+  bounds,
+  buildSample,
+  type Calendar,
+  closingLines,
+  currentForms,
+  HAS_DATA,
+  periodOf,
+  renderSql,
+  type Sample,
+  startsOf,
+  uploadsOf,
+} from "../scripts/sample/generate.ts";
 import { TestDatabase } from "./support/database.ts";
 
 const ACCOUNTS = new Map(PEOPLE.map((person) => [person.username, `u-${person.username}`]));
@@ -36,6 +48,11 @@ async function statuses(db: TestDatabase): Promise<string[]> {
 async function periodId(db: TestDatabase, year: number, number: number): Promise<number> {
   const [row] = await db.owner("SELECT id FROM periods WHERE kind = 'month' AND year = $1 AND number = $2", [year, number]);
   return Number(row!.id);
+}
+
+async function leftToClose(db: TestDatabase, year: number, number: number): Promise<string[]> {
+  const rows = await db.as(PERSONNEL, "SELECT message FROM close_blockers($1) WHERE kind <> 'running'", [await periodId(db, year, number)]);
+  return rows.map((row) => String(row.message));
 }
 
 test("period bounds of the generator match the database", async () => {
@@ -123,6 +140,32 @@ describe("sample data run on 10/12/2026", () => {
     ]);
   });
 
+  test("every form of a past month is sent and confirmed after the month except the form of the director last month", async () => {
+    const [counts] = await db.owner(
+      `SELECT count(*)::int AS forms,
+          count(*) FILTER (WHERE submitted_at IS NULL OR submitted_at::date < periods.due_to)::int AS early_sent,
+          count(*) FILTER (WHERE confirmed_at::date <= periods.due_to OR confirmed_at < submitted_at)::int AS early_confirmed,
+          string_agg(officials.user_id || ' ' || periods.number, ', ') FILTER (WHERE confirmed_at IS NULL) AS unconfirmed
+       FROM monthly_forms JOIN periods ON periods.id = period_id JOIN officials ON officials.id = official_id
+       WHERE periods.due_to < DATE '2026-12-10'`,
+    );
+    assert.deepEqual(counts, { forms: counts!.forms, early_sent: 0, early_confirmed: 0, unconfirmed: "u-lqthinh 11" });
+    const [waiting] = await db.owner(
+      `SELECT count(*)::int AS scored, count(confirmed_score)::int AS confirmed FROM general_scores
+       JOIN monthly_forms USING (period_id, official_id) WHERE monthly_forms.submitted_at IS NOT NULL AND monthly_forms.confirmed_at IS NULL`,
+    );
+    assert.deepEqual(waiting, { scored: 10, confirmed: 0 });
+    assert.ok(Number(counts!.forms) > 300);
+    const [order] = await db.owner(
+      `SELECT count(*)::int AS wrong
+       FROM monthly_forms AS leader
+       CROSS JOIN LATERAL unnest(scope_members(leader.official_id, leader.period_id)) AS member
+       JOIN monthly_forms AS below ON below.period_id = leader.period_id AND below.official_id = member
+       WHERE below.confirmed_at > leader.confirmed_at`,
+    );
+    assert.equal(order!.wrong, 0);
+  });
+
   test("scores in the database match the scores the generator aimed for", async () => {
     const rows = await db.owner(
       `SELECT periods.number, officials.user_id, period_results.total::float AS total
@@ -134,6 +177,51 @@ describe("sample data run on 10/12/2026", () => {
       const expected = sample.totals.get(`2026-${String(row.number).padStart(2, "0")}`)!.get(String(row.user_id).slice(2))!;
       assert.ok(Math.abs(Number(row.total) - expected) < 0.01, `${row.user_id} tháng ${row.number}: ${row.total} khác ${expected}`);
     }
+  });
+
+  test("about a fifth of the tasks of each closed month are late, rework and partial work stay below half", async () => {
+    const months = await db.as(
+      PERSONNEL,
+      `SELECT periods.number, summary.tasks, summary.late_tasks, summary.late_rate::float AS rate
+       FROM periods CROSS JOIN LATERAL dashboard_summary(periods.id) AS summary
+       WHERE periods.status = 'closed' ORDER BY periods.number`,
+    );
+    assert.equal(months.length, 10);
+    for (const month of months) {
+      assert.ok(Number(month.rate) >= 0.12 && Number(month.rate) <= 0.3, `tháng ${month.number} có ${month.late_tasks}/${month.tasks} công việc trễ hạn`);
+    }
+    const late = months.reduce((sum, month) => sum + Number(month.late_tasks), 0) / months.reduce((sum, month) => sum + Number(month.tasks), 0);
+    assert.ok(late >= 0.15 && late <= 0.25, `tỷ lệ trễ hạn chung là ${late}`);
+    const [shares] = await db.owner(
+      `SELECT avg((rework_count > 0)::int)::float AS rework, avg((completed_quantity < quantity)::int)::float AS partial
+       FROM assignments JOIN periods ON periods.id = period_id WHERE periods.status = 'closed' AND NOT transferred`,
+    );
+    assert.ok(Number(shares!.rework) < 0.5, `tỷ lệ làm lại là ${shares!.rework}`);
+    assert.ok(Number(shares!.partial) < 0.5, `tỷ lệ hoàn thành một phần là ${shares!.partial}`);
+  });
+
+  test("the dashboard of a closed month shows the same numbers as direct queries on the stored results and tasks", async () => {
+    const october = await periodId(db, 2026, 10);
+    const [summary] = await db.as(
+      PERSONNEL,
+      "SELECT officials, scored, average::float, tasks, late_tasks, below_pass, excellent, good, pass, fail FROM dashboard_summary($1)",
+      [october],
+    );
+    const [results] = await db.owner(
+      `SELECT count(*)::int AS officials, count(total)::int AS scored, avg(total)::float AS average,
+          count(*) FILTER (WHERE total < 50)::int AS below_pass,
+          count(*) FILTER (WHERE score_level = 'excellent')::int AS excellent, count(*) FILTER (WHERE score_level = 'good')::int AS good,
+          count(*) FILTER (WHERE score_level = 'pass')::int AS pass, count(*) FILTER (WHERE score_level = 'fail')::int AS fail
+       FROM period_results WHERE period_id = $1`,
+      [october],
+    );
+    const [work] = await db.owner(
+      `SELECT count(*)::int AS tasks, count(*) FILTER (WHERE completed_on > due_on)::int AS late_tasks
+       FROM assignments WHERE period_id = $1 AND stage NOT IN ('draft', 'transferred')`,
+      [october],
+    );
+    assert.deepEqual(summary, { ...results, ...work });
+    assert.ok(Number(results!.below_pass) > 0 && Number(results!.excellent) > 0);
   });
 
   test("the weak month of one official lowers d of the department head and the director", async () => {
@@ -214,8 +302,6 @@ describe("sample data run on 10/12/2026", () => {
     for (const [state, count] of Object.entries(states!)) {
       assert.ok(Number(count) > 0, `tháng này không có việc ở trạng thái ${state}`);
     }
-    const [forms] = await db.owner("SELECT count(*)::int AS forms FROM monthly_forms JOIN periods ON periods.id = period_id WHERE number = 12");
-    assert.equal(forms!.forms, 0);
     const [mix] = await db.owner(
       `SELECT count(*) FILTER (WHERE basis = 'hours')::int AS hours, count(*) FILTER (WHERE basis = 'outside')::int AS outside,
           count(*) FILTER (WHERE share < 1)::int AS shared, count(*) FILTER (WHERE delay_excuse IS NOT NULL)::int AS delay,
@@ -225,6 +311,32 @@ describe("sample data run on 10/12/2026", () => {
     for (const [kind, count] of Object.entries(mix!)) {
       assert.ok(Number(count) > 0, `không có việc loại ${kind}`);
     }
+  });
+
+  test("forms of this month are not made yet, half written or complete and wait for the last day of the month", async () => {
+    const rows = await db.owner(
+      `SELECT officials.user_id, monthly_forms.official_id IS NOT NULL AS made, monthly_forms.submitted_at IS NOT NULL AS sent,
+          monthly_forms.weaknesses IS NOT NULL AS weaknesses, count(general_scores.criterion)::int AS scored,
+          count(general_scores.confirmed_score)::int AS confirmed
+       FROM officials
+       JOIN periods ON periods.kind = 'month' AND periods.year = 2026 AND periods.number = 12
+       LEFT JOIN monthly_forms ON monthly_forms.period_id = periods.id AND monthly_forms.official_id = officials.id
+       LEFT JOIN general_scores ON general_scores.period_id = periods.id AND general_scores.official_id = officials.id
+       WHERE needs_form(officials.id, periods.id)
+       GROUP BY officials.user_id, monthly_forms.official_id, monthly_forms.submitted_at, monthly_forms.weaknesses`,
+    );
+    const state = (row: Record<string, unknown>): string => (!row.made ? "none" : row.weaknesses && row.scored === 10 ? "complete" : "partial");
+    const counts = { none: 0, partial: 0, complete: 0 } as Record<string, number>;
+    for (const row of rows) {
+      counts[state(row)]! += 1;
+      assert.deepEqual([row.sent, row.confirmed], [false, 0], String(row.user_id));
+    }
+    assert.equal(rows.length, PEOPLE.length);
+    for (const [name, count] of Object.entries(counts)) {
+      assert.ok(count >= 5, `chỉ có ${count} phiếu ở trạng thái ${name}`);
+    }
+    assert.equal(state(rows.find((row) => row.user_id === "u-ltpthao")!), "none");
+    assert.deepEqual(currentForms(sample), counts);
   });
 
   test("every task has a reviewer and a history that matches its stage and its result", async () => {
@@ -320,13 +432,19 @@ describe("sample data run on 10/12/2026", () => {
     assert.equal(row!.inside, true);
   });
 
-  test("unfinished work of this month starts at the step where it waits", async () => {
-    const steps = startsOf(sample).map((start) => start.activity);
+  test("unfinished work of last month and this month starts at the step where it waits", async () => {
+    const starts = startsOf(sample);
+    const steps = starts.map((start) => start.activity);
     const [counts] = await db.owner(
       `SELECT count(*) FILTER (WHERE stage = 'open')::int AS work, count(*) FILTER (WHERE stage = 'submitted')::int AS review,
           count(*) FILTER (WHERE stage = 'unable')::int AS handle,
           (SELECT count(*) FROM work_requests WHERE status = 'pending')::int AS decide
-       FROM assignments JOIN periods ON periods.id = period_id WHERE periods.number = 12`,
+       FROM assignments JOIN periods ON periods.id = period_id WHERE periods.status = 'open'`,
+    );
+    const last = starts.filter((start) => start.task?.period === sample.pending);
+    assert.deepEqual(
+      last.map((start) => [start.activity, start.task, start.official, start.reviewer]),
+      [["review", sample.held, "lqthinh", "dtttam"]],
     );
     for (const [activity, count] of Object.entries(counts!)) {
       assert.equal(steps.filter((step) => step === activity).length, count, activity);
@@ -342,11 +460,64 @@ describe("sample data run on 10/12/2026", () => {
     await db.client.query("ROLLBACK");
   });
 
-  test("personnel staff can close last month and cannot close this month yet", async () => {
-    const [closed] = await db.as(PERSONNEL, "SELECT close_period($1) AS count", [await periodId(db, 2026, 11)]);
-    assert.equal(closed!.count, 30);
-    await assert.rejects(db.as(PERSONNEL, "SELECT close_period($1)", [await periodId(db, 2026, 12)]), /chưa đủ dữ liệu/);
+  test("the summary line about last month repeats what the app lists before closing it", async () => {
+    assert.deepEqual(closingLines(sample.pending, await leftToClose(db, 2026, 11)), [
+      "- Tháng 11/2026 chưa tổng hợp và khóa được kết quả vì còn 2 việc chưa xong:",
+      `  - Công việc số ${sample.held!.id} của Lê Quang Thịnh đang chờ duyệt.`,
+      "  - Phiếu của Lê Quang Thịnh đang chờ tổ chức cán bộ xác nhận.",
+    ]);
+    const many = Array.from({ length: 7 }, (_, index) => `Phiếu của người thứ ${index + 1} chưa được gửi`);
+    assert.deepEqual(closingLines(sample.pending, many), [
+      "- Tháng 11/2026 chưa tổng hợp và khóa được kết quả vì còn 7 việc chưa xong:",
+      ...many.slice(0, 5).map((message) => `  - ${message}.`),
+      "  - Và 2 việc khác.",
+    ]);
   });
+
+  test("personnel staff close last month once the task and the form of the director are done, and cannot close this month yet", async () => {
+    const november = await periodId(db, 2026, 11);
+    await assert.rejects(
+      db.as(PERSONNEL, "SELECT close_period($1)", [november]),
+      /vì còn 2 việc chưa xong: Công việc số \d+ của Lê Quang Thịnh đang chờ duyệt; Phiếu của Lê Quang Thịnh đang chờ tổ chức cán bộ xác nhận$/,
+    );
+    await db.flow("UPDATE assignments SET stage = 'approved', approved_at = now(), approved_by = reviewer_id WHERE id = $1", [sample.held!.id]);
+    const confirmed = await db.as(
+      PERSONNEL,
+      "UPDATE monthly_forms SET reviewer_comment = 'Đồng ý với kết quả tự đánh giá.', confirmed_at = now() WHERE period_id = $1 AND confirmed_at IS NULL RETURNING official_id",
+      [november],
+    );
+    assert.equal(confirmed.length, 1);
+    const [closed] = await db.as(PERSONNEL, "SELECT close_period($1) AS count", [november]);
+    assert.equal(closed!.count, 30);
+    await assert.rejects(db.as(PERSONNEL, "SELECT close_period($1)", [await periodId(db, 2026, 12)]), /Chưa tổng hợp và khóa được kết quả tháng 12\/2026/);
+  });
+});
+
+test("on the run date one official is at risk of falling below 50 points and the warning reaches them and their head", async () => {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
+  const { db, sample } = await load(today);
+  try {
+    const current = await periodId(db, sample.current.year, sample.current.number);
+    const risky = await db.as(
+      PERSONNEL,
+      "SELECT officials.user_id FROM leading_indicators($1) AS lead JOIN officials ON officials.id = lead.official_id WHERE lead.at_risk",
+      [current],
+    );
+    const [warned] = await db.owner("SELECT warn_risks($1) AS count", [current]);
+    const notices = await db.superuser("SELECT recipient, link FROM core.notifications WHERE dedup_key LIKE 'risk:%' ORDER BY recipient");
+    if (!sample.risk) {
+      assert.deepEqual([risky, warned!.count, notices], [[], 0, []]);
+      return;
+    }
+    assert.deepEqual(risky, [{ user_id: "u-ovtai" }]);
+    assert.equal(warned!.count, 1);
+    assert.deepEqual(notices, [
+      { recipient: "u-cmtri", link: "/apps/kpi/progress" },
+      { recipient: "u-ovtai", link: "/apps/kpi/my-tasks" },
+    ]);
+  } finally {
+    await db.drop();
+  }
 });
 
 test("an empty app has no data for the check of the command", async () => {
@@ -359,12 +530,15 @@ test("an empty app has no data for the check of the command", async () => {
   }
 });
 
-test("sample data run in January spans two years and can close December", async () => {
-  const { db } = await load("2027-01-12");
+function directorLeft(sample: Sample): string[] {
+  return [`Công việc số ${sample.held!.id} của Lê Quang Thịnh đang chờ duyệt`, "Phiếu của Lê Quang Thịnh đang chờ tổ chức cán bộ xác nhận"];
+}
+
+test("sample data run in January spans two years and leaves only the task and the form of the director in December", async () => {
+  const { db, sample } = await load("2027-01-12");
   try {
     assert.deepEqual((await statuses(db)).slice(-3), ["2026/11 closed", "2026/12 open", "2027/1 open"]);
-    const [closed] = await db.as(PERSONNEL, "SELECT close_period($1) AS count", [await periodId(db, 2026, 12)]);
-    assert.equal(closed!.count, 30);
+    assert.deepEqual(await leftToClose(db, 2026, 12), directorLeft(sample));
   } finally {
     await db.drop();
   }
@@ -375,8 +549,7 @@ test("sample data run in February has no closed month and no appeal", async () =
   try {
     assert.deepEqual(await statuses(db), ["2027/1 open", "2027/2 open"]);
     assert.equal(sample.appeals.length, 0);
-    const [closed] = await db.as(PERSONNEL, "SELECT close_period($1) AS count", [await periodId(db, 2027, 1)]);
-    assert.equal(closed!.count, 30);
+    assert.deepEqual(await leftToClose(db, 2027, 1), directorLeft(sample));
   } finally {
     await db.drop();
   }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { KIND, levelOf, STATUS, STATUS_ORDER, statusOf } from "../model/status";
+import { KIND, shownLevel, STATUS, STATUS_ORDER, statusOf } from "../model/status";
 import type { Assignment, Config, Official, Score } from "../model/types";
 import { date, dueNote, number, percent, points } from "../utils/format";
 import { PersonCell } from "./PersonCell";
@@ -34,10 +34,14 @@ export function taskColumns({ day, officials }: TaskOptions): ColumnsType<Assign
       render: (_, task) => (
         <div className="cell-task">
           <div className="task-title">
-            {task.title}
+            <span className="clip" title={task.title}>
+              {task.title}
+            </span>
             {task.kind !== "planned" && <Tag className="task-kind">{KIND[task.kind]}</Tag>}
           </div>
-          <div className="task-output">{task.output}</div>
+          <div className="task-output clip" title={task.output}>
+            {task.output}
+          </div>
         </div>
       ),
     },
@@ -107,33 +111,14 @@ function byScore<T extends Score>(field: keyof Score) {
 
 export function resultColumns<T extends Score>(config: Config): ColumnsType<T> {
   return [
-    { title: "Số lượng (a)", dataIndex: "a", align: "center", width: 125, render: percent, sorter: byScore<T>("a") },
-    { title: "Chất lượng (b)", dataIndex: "b", align: "center", width: 135, render: percent, sorter: byScore<T>("b") },
-    { title: "Tiến độ (c)", dataIndex: "c", align: "center", width: 120, render: percent, sorter: byScore<T>("c") },
-    {
-      title: `Kết quả (${config.result_max})`,
-      dataIndex: "result_points",
-      align: "center",
-      width: 125,
-      render: points,
-      sorter: byScore<T>("result_points"),
-    },
-    {
-      title: `Tiêu chí chung (${config.general_max})`,
-      dataIndex: "general_points",
-      align: "center",
-      width: 160,
-      render: points,
-      sorter: byScore<T>("general_points"),
-    },
     {
       title: "Tổng (100)",
       key: "total",
       align: "center",
-      width: 220,
+      width: 270,
       sorter: byScore<T>("total"),
       render: (_, row) => {
-        const level = levelOf(row.total, config);
+        const level = shownLevel(row, config);
         return (
           <div className="cell-total">
             <strong>{points(row.total)}</strong>
@@ -141,6 +126,25 @@ export function resultColumns<T extends Score>(config: Config): ColumnsType<T> {
           </div>
         );
       },
+    },
+    { title: "Số lượng (a)", dataIndex: "a", align: "center", width: 165, render: percent, sorter: byScore<T>("a") },
+    { title: "Chất lượng (b)", dataIndex: "b", align: "center", width: 180, render: percent, sorter: byScore<T>("b") },
+    { title: "Tiến độ (c)", dataIndex: "c", align: "center", width: 155, render: percent, sorter: byScore<T>("c") },
+    {
+      title: `Kết quả (${config.result_max})`,
+      dataIndex: "result_points",
+      align: "center",
+      width: 165,
+      render: points,
+      sorter: byScore<T>("result_points"),
+    },
+    {
+      title: `Tiêu chí chung (${config.general_max})`,
+      dataIndex: "general_points",
+      align: "center",
+      width: 215,
+      render: points,
+      sorter: byScore<T>("general_points"),
     },
   ];
 }

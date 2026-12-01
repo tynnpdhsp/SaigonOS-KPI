@@ -4,6 +4,7 @@ import { App, Button, Select, Table } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useState } from "react";
 import { useDirectory } from "../app/directory";
+import { teamLabel } from "../app/people";
 import type { PageProps } from "../app/routes";
 import { AssignForm } from "../components/forms/AssignForm";
 import { LoadError } from "../components/LoadError";
@@ -24,7 +25,9 @@ import { startFlow } from "../services/workflow";
 import { today } from "../utils/format";
 
 export function UnitWork({ go }: PageProps) {
-  const { me, current, periods, officials, unit } = useDirectory();
+  const directory = useDirectory();
+  const { me, current, periods, officials, unit, evaluates } = directory;
+  const ids = evaluates.map((person) => person.id).join(",");
   const { message } = App.useApp();
   const version = useLiveVersion();
   const day = today();
@@ -41,10 +44,10 @@ export function UnitWork({ go }: PageProps) {
     () =>
       periodId
         ? get<Assignment[]>(
-            `assignments?select=${ASSIGNMENT_FIELDS}&period_id=eq.${periodId}&official_id=neq.${me.id}&order=official_id,due_on,id`,
+            `assignments?select=${ASSIGNMENT_FIELDS}&period_id=eq.${periodId}&official_id=in.(${ids})&order=official_id,due_on,id`,
           )
         : Promise.resolve([]),
-    [periodId, version],
+    [periodId, ids, version],
   );
   const requests = useLoad(
     () =>
@@ -113,8 +116,12 @@ export function UnitWork({ go }: PageProps) {
   return (
     <>
       <PageHead
-        title="Công việc của phòng"
-        text={`Công việc của công chức thuộc ${unit?.name ?? "phòng"}, theo từng kỳ đánh giá.`}
+        title={teamLabel(directory)}
+        text={
+          teamLabel(directory) === "Công việc của phòng"
+            ? `Công việc của công chức thuộc ${unit?.name ?? "phòng"}, theo từng kỳ đánh giá.`
+            : "Công việc của những người bạn đánh giá theo Điều 10 Nghị định 335/2025/NĐ-CP."
+        }
       >
         <Select
           allowClear

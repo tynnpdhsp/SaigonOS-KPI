@@ -154,7 +154,7 @@ export function TaskDetail({ go, path }: PageProps) {
         <Col xs={24} xl={15}>
           <div className="stack">
             <Panel title="Thông tin công việc">
-              <Descriptions column={{ xs: 1, md: 2 }} size="middle" className="task-facts">
+              <Descriptions column={{ xs: 1, sm: 1, md: 1, lg: 1, xl: 1, xxl: 2 }} size="middle" className="task-facts">
                 <Descriptions.Item label="Người thực hiện">{nameOf(officials, task.official_id)}</Descriptions.Item>
                 <Descriptions.Item label="Kỳ đánh giá">{period ? periodName(period) : "–"}</Descriptions.Item>
                 <Descriptions.Item label="Người giao">{nameOf(officials, task.assigned_by)}</Descriptions.Item>
@@ -187,17 +187,17 @@ export function TaskDetail({ go, path }: PageProps) {
                 </Descriptions.Item>
                 <Descriptions.Item label="Số lần làm lại">{task.rework_count}</Descriptions.Item>
                 {task.outside_reason && (
-                  <Descriptions.Item label="Lý do giao ngoài danh mục" span={2}>
+                  <Descriptions.Item label="Lý do giao ngoài danh mục" span="filled">
                     {task.outside_reason}
                   </Descriptions.Item>
                 )}
                 {task.delay_excuse && (
-                  <Descriptions.Item label="Chậm do nguyên nhân khách quan" span={2}>
+                  <Descriptions.Item label="Chậm do nguyên nhân khách quan" span="filled">
                     {task.delay_excuse}
                   </Descriptions.Item>
                 )}
                 {task.quality_excuse && (
-                  <Descriptions.Item label="Làm lại do nguyên nhân khách quan" span={2}>
+                  <Descriptions.Item label="Làm lại do nguyên nhân khách quan" span="filled">
                     {task.quality_excuse}
                   </Descriptions.Item>
                 )}

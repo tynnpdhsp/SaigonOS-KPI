@@ -76,9 +76,7 @@ export function WorkLogPanel({ task, logs, writable, onChange }: Props) {
               Ghi nhật ký
             </Button>
           </div>
-          <div className="muted form-hint">
-            Ngày ghi là ngày hôm nay theo giờ máy chủ. Nhật ký ghi nhầm xóa được tới hết ngày.
-          </div>
+          <div className="muted form-hint">Ghi cho ngày hôm nay, xóa được trong ngày.</div>
         </Form>
       )}
       {logs.length > 0 ? (

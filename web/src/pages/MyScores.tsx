@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-import { FallOutlined, LineChartOutlined, RiseOutlined, TrophyOutlined } from "@ant-design/icons";
+import { FallOutlined, LineChartOutlined, RiseOutlined } from "@ant-design/icons";
 import { Col, Row, Skeleton, Table, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useDirectory } from "../app/directory";
 import type { PageProps } from "../app/routes";
+import { FactStrip } from "../components/FactStrip";
 import { LoadError } from "../components/LoadError";
 import { PeriodSelect } from "../components/PeriodSelect";
 import { PageHead } from "../components/PageHead";
@@ -16,12 +17,27 @@ import { emptyText } from "../components/tablePresets";
 import { useLiveVersion } from "../hooks/useLiveVersion";
 import { useLoad } from "../hooks/useLoad";
 import { useQueryParam } from "../hooks/useQueryParam";
-import { levelOf, periodName } from "../model/status";
-import type { Period, Score, TaskScore } from "../model/types";
+import { periodName, yearLevel } from "../model/status";
+import type { Period, Score, SummaryRow, TaskScore } from "../model/types";
 import { get } from "../services/api";
 import { points } from "../utils/format";
 
 type Row = Score & { period: Period };
+
+const PARTS = [
+  { key: "q1", part: "quarter", number: 1, label: "Quý I" },
+  { key: "q2", part: "quarter", number: 2, label: "Quý II" },
+  { key: "q3", part: "quarter", number: 3, label: "Quý III" },
+  { key: "q4", part: "quarter", number: 4, label: "Quý IV" },
+  { key: "h1", part: "half", number: 1, label: "6 tháng đầu năm" },
+  { key: "h2", part: "half", number: 2, label: "6 tháng cuối năm" },
+  { key: "y", part: "year", number: 1, label: "Cả năm" },
+] as const;
+
+const SPAN: Record<Period["kind"], Record<(typeof PARTS)[number]["part"], number>> = {
+  month: { quarter: 3, half: 6, year: 12 },
+  quarter: { quarter: 1, half: 2, year: 4 },
+};
 
 export function MyScores({ go }: PageProps) {
   const { me, periods, current, config } = useDirectory();
@@ -60,6 +76,11 @@ export function MyScores({ go }: PageProps) {
     });
   }, [version]);
 
+  const summary = useLoad(
+    () => (year ? get<SummaryRow[]>(`rpc/results_summary?year=${year}`) : Promise.resolve([])),
+    [year, version],
+  );
+
   if (loaded.error) {
     return <LoadError message={loaded.error} onRetry={loaded.reload} />;
   }
@@ -70,9 +91,10 @@ export function MyScores({ go }: PageProps) {
   const average = final.length ? final.reduce((sum, row) => sum + (row.total ?? 0), 0) / final.length : null;
   const best = final.reduce<Row | undefined>((top, row) => (!top || (row.total ?? 0) > (top.total ?? 0) ? row : top), undefined);
   const worst = final.reduce<Row | undefined>((low, row) => (!low || (row.total ?? 0) < (low.total ?? 0) ? row : low), undefined);
-  const level = levelOf(average, config);
+  const kind = shown[0]?.kind ?? "month";
+  const level = average === null ? undefined : yearLevel({ average, months: final.length }, kind, config);
   const columns: ColumnsType<Row> = [
-    { title: "Kỳ", key: "period", width: 140, render: (_, row) => <strong>{periodName(row.period)}</strong> },
+    { title: "Kỳ", key: "period", width: 170, fixed: "left", render: (_, row) => <strong className="nowrap">{periodName(row.period)}</strong> },
     {
       title: "Trạng thái",
       key: "status",
@@ -87,20 +109,28 @@ export function MyScores({ go }: PageProps) {
     <>
       <PageHead title="Điểm của tôi" text={`Điểm từng kỳ của năm ${year ?? ""}. Kỳ đã chốt giữ nguyên điểm, kỳ chưa chốt là điểm tạm tính.`} />
       <Row gutter={[16, 16]}>
-        <Col xs={12} xl={6}>
-          <StatCard tone="primary" icon={<LineChartOutlined />} label="Trung bình các tháng đã chốt" value={points(average)} loading={loading} footer={`${final.length} tháng đã chốt`} />
+        <Col xs={24} xl={8}>
+          <StatCard
+            tone="primary"
+            icon={<LineChartOutlined />}
+            label="Trung bình các kỳ đã chốt"
+            value={points(average)}
+            loading={loading}
+            footer={
+              <span className="nowrap">
+                {final.length} kỳ đã chốt{level && <Tag color={level.color} className="inline-tag">{level.label}</Tag>}
+              </span>
+            }
+          />
         </Col>
-        <Col xs={12} xl={6}>
-          <StatCard tone="teal" icon={<TrophyOutlined />} label="Mức theo điểm trung bình" value={level?.label ?? "–"} loading={loading} footer="mức xếp loại năm do lãnh đạo quyết định" />
-        </Col>
-        <Col xs={12} xl={6}>
+        <Col xs={12} xl={8}>
           <StatCard tone="blue" icon={<RiseOutlined />} label="Tháng cao nhất" value={points(best?.total)} loading={loading} footer={best ? periodName(best.period) : "chưa có"} />
         </Col>
-        <Col xs={12} xl={6}>
+        <Col xs={12} xl={8}>
           <StatCard tone="amber" icon={<FallOutlined />} label="Tháng thấp nhất" value={points(worst?.total)} loading={loading} footer={worst ? periodName(worst.period) : "chưa có"} />
         </Col>
         <Col span={24}>
-          <Panel title="Tổng điểm từng tháng" extra={<span className="muted">Cột đậm là tháng đã chốt, cột nhạt là điểm tạm tính</span>}>
+          <Panel title="Tổng điểm từng kỳ" extra={<span className="muted">Cột viền đứt là điểm tạm tính</span>}>
             {loading ? (
               <Skeleton active paragraph={{ rows: 6 }} />
             ) : (
@@ -108,7 +138,7 @@ export function MyScores({ go }: PageProps) {
                 config={config}
                 bars={(rows ?? []).map((row) => ({
                   key: row.period.id,
-                  label: `T${row.period.number}`,
+                  label: `${row.period.kind === "month" ? "T" : "Q"}${row.period.number}`,
                   total: row.total,
                   final: row.period.status === "closed",
                 }))}
@@ -125,8 +155,39 @@ export function MyScores({ go }: PageProps) {
               columns={columns}
               pagination={false}
               locale={emptyText("Chưa có điểm của kỳ nào trong năm")}
-              scroll={{ x: 1100 }}
+              scroll={{ x: 1440 }}
             />
+          </Panel>
+        </Col>
+        <Col span={24}>
+          <Panel title="Tổng hợp quý, 6 tháng và cả năm" extra={<span className="muted">Trung bình các kỳ đã chốt, khoản 3 Điều 17</span>}>
+            {summary.loading && !summary.data ? (
+              <Skeleton active paragraph={{ rows: 2 }} />
+            ) : (
+              <FactStrip
+                columns={PARTS.length}
+                items={PARTS.map((part) => {
+                  const row = (summary.data ?? []).find(
+                    (item) => item.official_id === me.id && item.part === part.part && item.number === part.number,
+                  );
+                  const level = part.part === "year" ? yearLevel(row, kind, config) : undefined;
+                  return {
+                    label: part.label,
+                    value: (
+                      <>
+                        <span className="fact-line">
+                          <strong className="fact-number">{points(row?.average)}</strong>
+                          {level && <Tag color={level.color}>{level.label}</Tag>}
+                        </span>
+                        <span className="fact-sub">
+                          {row?.months ?? 0}/{row?.expected ?? SPAN[kind][part.part]} kỳ
+                        </span>
+                      </>
+                    ),
+                  };
+                })}
+              />
+            )}
           </Panel>
         </Col>
         <Col span={24}>

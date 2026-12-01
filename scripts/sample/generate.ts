@@ -130,7 +130,7 @@ export interface Start {
 export interface Score {
   criterion: string;
   self: number;
-  confirmed: number;
+  confirmed?: number;
   reason?: string;
 }
 
@@ -138,11 +138,11 @@ export interface Form {
   official: string;
   period: Period;
   strengths: string;
-  weaknesses: string;
-  submittedAt: string;
-  comment: string;
-  confirmer: string;
-  confirmedAt: string;
+  weaknesses?: string;
+  submittedAt?: string;
+  comment?: string;
+  confirmer?: string;
+  confirmedAt?: string;
   scores: Score[];
 }
 
@@ -182,6 +182,8 @@ export interface Sample {
   actions: Action[];
   proposals: Proposal[];
   logs: Log[];
+  held?: Task;
+  risk?: string;
   totals: Map<string, Map<string, number>>;
   cases: string[];
 }
@@ -197,6 +199,27 @@ interface Adjustment {
   amount: number;
   reason: string;
 }
+
+type Adjust = "late" | "rework" | "partial";
+
+const STEPS: [Adjust, number][][] = [
+  [
+    ["partial", Infinity],
+    ["rework", Infinity],
+    ["late", Infinity],
+  ],
+  [
+    ["partial", Infinity],
+    ["late", 1],
+    ["rework", Infinity],
+    ["late", Infinity],
+  ],
+];
+const FAIR_STEPS: [Adjust, number][] = [
+  ["partial", Infinity],
+  ["late", Infinity],
+  ["rework", Infinity],
+];
 
 const DAY = 86_400_000;
 const RATE = 0.25;
@@ -221,6 +244,9 @@ const EXTRA_TITLES: [string, string][] = [
 ];
 const ADHOC_TITLE = "Báo cáo nhanh theo yêu cầu đột xuất của Ủy ban nhân dân tỉnh";
 const JOINT = { people: ["dtlong", "tndlinh"], product: "hoi-thao", share: 0.5 };
+const DEMO_STAFF = "ltpthao";
+const RISKY = "ovtai";
+const PASS = 50;
 const NO_LIMIT = "9999-12-31";
 
 export const HAS_DATA = [
@@ -359,6 +385,17 @@ export function label(period: Period): string {
   return `${period.number}/${period.year}`;
 }
 
+export function closingLines(period: Period, blockers: string[]): string[] {
+  if (blockers.length === 0) {
+    return [`- Tháng ${label(period)} đủ điều kiện để tổng hợp và khóa kết quả.`];
+  }
+  return [
+    `- Tháng ${label(period)} chưa tổng hợp và khóa được kết quả vì còn ${blockers.length} việc chưa xong:`,
+    ...blockers.slice(0, 5).map((message) => `  - ${message}.`),
+    ...(blockers.length > 5 ? [`  - Và ${blockers.length - 5} việc khác.`] : []),
+  ];
+}
+
 function key(period: Period): string {
   return `${period.year}-${pad(period.number)}`;
 }
@@ -494,6 +531,7 @@ class Builder {
   private readonly calendar: Calendar;
   private readonly sample: Sample;
   private readonly absent = new Set<string>();
+  private readonly forced = new Set<Task>();
 
   constructor(options: Options) {
     this.calendar = options.calendar;
@@ -556,6 +594,8 @@ class Builder {
     this.progress(sample.current);
     this.cannot(sample.current);
     this.propose(sample.current);
+    this.drafts(sample.current);
+    this.risk(sample.current);
     sample.tasks.forEach((task, index) => {
       task.id = index + 1;
     });
@@ -681,38 +721,54 @@ class Builder {
     return true;
   }
 
-  private shape(plan: Plan, general: number, leader: [number, number, number] | undefined, limit: string): boolean {
+  private adjust(kind: Adjust, task: Task, limit: string): boolean {
+    if (kind === "late") {
+      return this.late(task, limit);
+    }
+    if (kind === "rework") {
+      if (task.rework >= 2) {
+        return false;
+      }
+      task.rework += 1;
+      return true;
+    }
+    const step = task.quantity >= 10 ? Math.round(task.quantity / 10) : 1;
+    if (task.quantity < 2 || task.done! - step < Math.ceil(task.quantity / 2)) {
+      return false;
+    }
+    task.done = task.done! - step;
+    return true;
+  }
+
+  private shape(plan: Plan, general: number, leader: [number, number, number] | undefined, limit: string, turn: number): boolean {
     const { person: official, random, tasks } = plan;
     const [low, high] = BANDS[official.profile];
-    const target = round(low + (high - low) * (0.3 + 0.7 * random.next()), 1);
+    const base = official.rank === "staff" ? 0.3 : 0.8;
+    const target = round(low + (high - low) * (base + (1 - base) * random.next()), 1);
+    const steps = official.profile === "fair" ? FAIR_STEPS : STEPS[turn % STEPS.length]!;
     let value = total(tasks, general, leader);
-    for (let pass = 0; pass < 3 && value > target; pass++) {
-      const choices = random.shuffle(
-        tasks.flatMap((task) => (task.approvedAt && !task.transferred ? (["late", "rework", "partial"] as const).map((kind) => [kind, task] as const) : [])),
-      );
-      for (const [kind, task] of choices) {
-        const saved = { done: task.done, doneOn: task.doneOn, approvedAt: task.approvedAt, rework: task.rework };
-        let changed = false;
-        if (kind === "late") {
-          changed = this.late(task, limit);
-        } else if (kind === "rework" && task.rework < 2) {
-          task.rework += 1;
-          changed = true;
-        } else if (kind === "partial" && task.quantity >= 2 && task.done === task.quantity) {
-          task.done = task.quantity >= 10 ? Math.round(task.quantity * 0.9) : task.quantity - 1;
-          changed = true;
-        }
-        if (!changed) {
-          continue;
-        }
-        const next = total(tasks, general, leader);
-        if (next < low) {
-          Object.assign(task, saved);
-          continue;
-        }
-        value = next;
-        if (value <= target) {
+    for (const [kind, most] of steps) {
+      let used = 0;
+      for (const task of random.shuffle(tasks.filter((item) => item.approvedAt && !item.transferred))) {
+        if (used >= most) {
           break;
+        }
+        let touched = false;
+        while (value > target) {
+          const saved = { done: task.done, doneOn: task.doneOn, approvedAt: task.approvedAt, rework: task.rework };
+          if (!this.adjust(kind, task, limit)) {
+            break;
+          }
+          const next = total(tasks, general, leader);
+          if (next < low) {
+            Object.assign(task, saved);
+            break;
+          }
+          value = next;
+          touched = true;
+        }
+        if (touched) {
+          used += 1;
         }
       }
     }
@@ -827,7 +883,7 @@ class Builder {
       const adjustments =
         plan === struggling ? TEXTS.weakAdjustments : official.profile !== "excellent" && random.chance(0.12) ? [random.pick(TEXTS.adjustments)] : [];
       const own = this.scores(self, random, adjustments);
-      const general = own.reduce((sum, score) => sum + score.confirmed, 0);
+      const general = own.reduce((sum, score) => sum + score.confirmed!, 0);
       let leader: [number, number, number] | undefined;
       if (official.rank !== "staff") {
         const below = membersOf(official).some((member) => (totals.get(member) ?? 100) < 50);
@@ -844,9 +900,10 @@ class Builder {
       }
       if (plan !== struggling) {
         const snapshot = tasks.map((task) => ({ ...task }));
-        if (!this.shape(plan, general, leader, limit)) {
+        const turn = PEOPLE.indexOf(official) + period.number;
+        if (!this.shape(plan, general, leader, limit, turn)) {
           plan.tasks = snapshot.filter((task) => task.kind === "planned" || task.from);
-          this.shape(plan, general, leader, limit);
+          this.shape(plan, general, leader, limit, turn);
         }
         this.excuse(plan, limit);
       }
@@ -854,14 +911,27 @@ class Builder {
       scores.set(official.username, own);
     }
     sample.totals.set(key(period), totals);
-    for (const plan of plans.values()) {
+    const director = plans.get(headOf(AGENCY).username);
+    if (period === sample.pending && director) {
+      sample.held = this.hold(director.tasks);
+    }
+    const confirmedOn = new Map<string, string | undefined>();
+    const forms = new Map<string, Form>();
+    for (const plan of [...plans.values()].sort((a, b) => depth(a.person) - depth(b.person))) {
       const official = plan.person;
       const random = new Random(`${key(period)}:${official.username}:form`);
       const texts = plan === struggling ? "weak" : official.profile;
       const submitted = earliest(this.workday(period.to, random.int(1, 3)), limit);
-      const confirmed = earliest(this.workday(submitted, random.int(1, 2)), limit);
-      sample.tasks.push(...plan.tasks);
-      sample.forms.push({
+      let confirmed: string | undefined = earliest(this.workday(submitted, random.int(1, 2)), limit);
+      for (const member of membersOf(official).filter((name) => plans.has(name))) {
+        const day = confirmedOn.get(member);
+        confirmed = day === undefined || confirmed === undefined ? undefined : latest(confirmed, day);
+      }
+      if ((confirmed !== undefined && confirmed <= period.to) || (sample.held && plan.tasks.includes(sample.held))) {
+        confirmed = undefined;
+      }
+      confirmedOn.set(official.username, confirmed);
+      forms.set(official.username, {
         official: official.username,
         period,
         strengths: random.pick(TEXTS.strengths[texts]),
@@ -869,10 +939,26 @@ class Builder {
         submittedAt: at(submitted, "09:00"),
         comment: random.pick(TEXTS.comments[texts]),
         confirmer: evaluatorOf(official),
-        confirmedAt: at(confirmed, "16:00"),
-        scores: scores.get(official.username)!,
+        confirmedAt: confirmed === undefined ? undefined : at(confirmed, `16:${pad(depth(official) * 10)}`),
+        scores: confirmed === undefined ? scores.get(official.username)!.map(({ criterion, self }) => ({ criterion, self })) : scores.get(official.username)!,
       });
     }
+    for (const plan of plans.values()) {
+      sample.tasks.push(...plan.tasks);
+      sample.forms.push(forms.get(plan.person.username)!);
+    }
+  }
+
+  private hold(tasks: Task[]): Task | undefined {
+    const task = tasks
+      .filter((item) => item.approvedAt && !item.transferred)
+      .reduce<Task | undefined>((last, item) => (last && last.doneOn! > item.doneOn! ? last : item), undefined);
+    if (task) {
+      for (const field of ["approver", "approvedAt", "delayExcuse", "qualityExcuse", "excuser"] as const) {
+        delete task[field];
+      }
+    }
+    return task;
   }
 
   private progress(period: Period): void {
@@ -888,7 +974,7 @@ class Builder {
       const random = new Random(`${key(period)}:${official.username}`);
       const username = official.username;
       const tasks = this.draw(official, period, random, today, { extra: username === "tqhuy", adhoc: username === "cnhan" });
-      const risky = username === "ovtai";
+      const risky = username === RISKY;
       const kept = new Set<Task>();
       const planned = tasks.filter((task) => task.kind === "planned");
       if (username === "hdkhoa" && ahead.length > 0) {
@@ -899,6 +985,12 @@ class Builder {
         planned.at(-1)!.due = ahead.at(-1)!;
         kept.add(planned.at(-1)!);
       }
+      const behind = workingDays(period.from, yesterday, this.calendar);
+      if (risky && behind.length > 0 && !planned.some((task) => task.due < yesterday)) {
+        planned[0]!.due = behind[0]!;
+        planned[0]!.assignedAt = at(earliest(planned[0]!.assignedAt.slice(0, 10), addDays(behind[0]!, -5)), "08:00");
+      }
+      kept.forEach((task) => this.forced.add(task));
       for (const task of tasks) {
         if (kept.has(task)) {
           continue;
@@ -906,18 +998,22 @@ class Builder {
         const roll = random.next();
         const assigned = task.assignedAt.slice(0, 10);
         if (task.due < today) {
-          if (roll < (risky ? 0.15 : 0.55)) {
+          if (risky) {
+            task.rework = roll < 0.4 ? 1 : 0;
+          } else if (roll < 0.55) {
             this.complete(task, random, yesterday);
-          } else if (!risky && roll < 0.68) {
+          } else if (roll < 0.68) {
             this.complete(task, random, yesterday);
             this.late(task, yesterday);
-          } else if (!risky && roll < 0.82) {
+          } else if (roll < 0.82) {
             this.complete(task, random, yesterday);
             delete task.approver;
             delete task.approvedAt;
-          } else if (roll < (risky ? 0.4 : 0.9)) {
+          } else if (roll < 0.9) {
             task.rework = 1;
           }
+        } else if (risky) {
+          continue;
         } else if (assigned < yesterday && roll < 0.1) {
           this.complete(task, random, yesterday);
         } else if (assigned < yesterday && roll < 0.16) {
@@ -1026,6 +1122,62 @@ class Builder {
         decision: spec.decision,
       });
     }
+  }
+
+  private projected(official: Person, tasks: Task[]): number | undefined {
+    const today = this.sample.today;
+    const counted = tasks.filter((task) => {
+      const stage = stageOf(task);
+      return stage === "approved" || stage === "transferred" || ((stage === "open" || stage === "unable") && task.due < today);
+    });
+    if (!counted.some((task) => task.kind === "planned")) {
+      return undefined;
+    }
+    const form = this.sample.forms.find((item) => item.period === tasks[0]!.period && item.official === official.username);
+    const general = form && form.scores.length === CRITERIA.length ? form.scores.reduce((sum, score) => sum + (score.confirmed ?? score.self), 0) : 30;
+    return total(counted, general, official.rank === "staff" ? undefined : [1, 1, 1]);
+  }
+
+  private risk(period: Period): void {
+    const sample = this.sample;
+    const yesterday = addDays(sample.today, -1);
+    for (const official of PEOPLE.filter((item) => this.present(item, period))) {
+      const tasks = sample.tasks.filter((task) => task.period === period && task.official === official.username);
+      if (official.username === RISKY) {
+        sample.risk = (this.projected(official, tasks) ?? PASS) < PASS ? RISKY : undefined;
+        continue;
+      }
+      const random = new Random(`${key(period)}:${official.username}:risk`);
+      const open = tasks
+        .filter((task) => stageOf(task) === "open" && task.kind === "planned" && !this.forced.has(task) && task.assignedAt.slice(0, 10) < sample.today)
+        .sort((a, b) => a.due.localeCompare(b.due));
+      for (const task of open) {
+        if ((this.projected(official, tasks) ?? PASS) >= PASS) {
+          break;
+        }
+        this.complete(task, random, yesterday);
+      }
+    }
+  }
+
+  private drafts(period: Period): void {
+    const sample = this.sample;
+    PEOPLE.filter((official) => this.present(official, period)).forEach((official, index) => {
+      const step = official.username === DEMO_STAFF ? 0 : (index + period.number) % 3;
+      if (step === 0) {
+        return;
+      }
+      const random = new Random(`${key(period)}:${official.username}:draft`);
+      const [low, high] = GENERAL[official.profile];
+      const scores = this.scores(low + 0.5 * random.int(0, Math.round((high - low) * 2)), random, []).map(({ criterion, self }) => ({ criterion, self }));
+      sample.forms.push({
+        official: official.username,
+        period,
+        strengths: random.pick(TEXTS.strengths[official.profile]),
+        weaknesses: step === 2 ? random.pick(TEXTS.weaknesses[official.profile]) : undefined,
+        scores: step === 2 ? scores : scores.slice(0, random.int(3, 7)),
+      });
+    });
   }
 
   private timeline(task: Task, finish: string): { reports: string[]; reviews: string[] } {
@@ -1202,6 +1354,17 @@ class Builder {
     for (const task of sample.tasks.filter((item) => item.from)) {
       cases.push(`Tháng ${label(task.period)}, ${name(task.from!)} chuyển việc "${task.title}" cho ${name(task.official)}.`);
     }
+    if (sample.risk) {
+      cases.push(
+        `Tháng ${label(sample.current)}, ${name(sample.risk)} có công việc quá hạn mà chưa có công việc nào được duyệt, nên điểm dự báo dưới ${PASS}. Khi quy trình báo quá hạn, ứng dụng báo nguy cơ này cho ${name(sample.risk)} và ${person(evaluatorOf(person(sample.risk))).title} ${name(evaluatorOf(person(sample.risk)))} trong ứng dụng.`,
+      );
+    }
+    const held = sample.held;
+    if (held) {
+      cases.push(
+        `Tháng ${label(held.period)} còn công việc số ${held.id} của Giám đốc ${name(held.official)} chờ ${name(held.assigner)} duyệt và phiếu tháng của Giám đốc chờ xác nhận. Chuyên viên tổ chức cán bộ ghi thay cấp trên của Giám đốc, nên xử lý hai việc này rồi tổng hợp và khóa kết quả tháng.`,
+      );
+    }
     const unable = sample.tasks.find((item) => item.unable);
     if (unable) {
       cases.push(`${name(unable.official)} báo không làm được công việc số ${unable.id}, đang chờ ${name(unable.assigner)} xử lý.`);
@@ -1229,7 +1392,7 @@ export function uploadsOf(sample: Sample): Upload[] {
 export function startsOf(sample: Sample): Start[] {
   const steps: Partial<Record<Stage, Start["activity"]>> = { open: "work", submitted: "review", unable: "handle" };
   const starts: Start[] = [];
-  for (const task of sample.tasks.filter((item) => item.period === sample.current)) {
+  for (const task of sample.tasks.filter((item) => item.period === sample.current || item.period === sample.pending)) {
     const activity = steps[stageOf(task)];
     if (activity) {
       starts.push({ activity, task, official: task.official, reviewer: task.assigner });
@@ -1239,6 +1402,18 @@ export function startsOf(sample: Sample): Start[] {
     starts.push({ activity: "decide", proposal, official: proposal.official, reviewer: proposal.reviewer });
   }
   return starts;
+}
+
+export function currentForms(sample: Sample): Record<"none" | "partial" | "complete", number> {
+  const { current } = sample;
+  const forms = sample.forms.filter((form) => form.period === current);
+  const complete = forms.filter((form) => form.weaknesses !== undefined && form.scores.length === CRITERIA.length).length;
+  const present = sample.people.filter(
+    (item) =>
+      item.startedOn <= current.to &&
+      !sample.absences.some((absence) => absence.official === item.username && absence.year === current.year && absence.month === current.number),
+  ).length;
+  return { none: present - forms.length, partial: forms.length - complete, complete };
 }
 
 export function currentStates(sample: Sample): Record<"approved" | "waiting" | "rework" | "overdue" | "open" | "unable" | "transferred", number> {
@@ -1530,11 +1705,11 @@ JOIN officials ON officials.user_id = v.official;`,
     statements.push(diary(sample));
   }
   statements.push(
-    `INSERT INTO monthly_forms (period_id, official_id, strengths, weaknesses, submitted_at)
-SELECT periods.id, officials.id, v.strengths, v.weaknesses, v.submitted_at::timestamptz
+    `INSERT INTO monthly_forms (period_id, official_id, strengths, weaknesses)
+SELECT periods.id, officials.id, v.strengths, v.weaknesses
 FROM (VALUES
-${values(forms.map((form) => [form.period.year, form.period.number, user(form.official), form.strengths, form.weaknesses, form.submittedAt]))}
-) AS v (year, number, official, strengths, weaknesses, submitted_at)
+${values(forms.map((form) => [form.period.year, form.period.number, user(form.official), form.strengths, form.weaknesses]))}
+) AS v (year, number, official, strengths, weaknesses)
 ${join("official")};`,
     `INSERT INTO general_scores (period_id, official_id, criterion, self_score, confirmed_score, adjust_reason)
 SELECT periods.id, officials.id, v.criterion, v.self_score, v.confirmed_score, v.adjust_reason
@@ -1542,13 +1717,6 @@ FROM (VALUES
 ${values(forms.flatMap((form) => form.scores.map((score) => [form.period.year, form.period.number, user(form.official), score.criterion, score.self, score.confirmed, score.reason])))}
 ) AS v (year, number, official, criterion, self_score, confirmed_score, adjust_reason)
 ${join("official")};`,
-    `UPDATE monthly_forms SET reviewer_comment = v.comment, confirmed_by = confirmer.id, confirmed_at = v.confirmed_at::timestamptz
-FROM (VALUES
-${values(forms.map((form) => [form.period.year, form.period.number, user(form.official), form.comment, user(form.confirmer), form.confirmedAt]))}
-) AS v (year, number, official, comment, confirmer, confirmed_at)
-${join("official")}
-JOIN officials AS confirmer ON confirmer.user_id = v.confirmer
-WHERE monthly_forms.period_id = periods.id AND monthly_forms.official_id = officials.id;`,
     `INSERT INTO leader_assessments (period_id, official_id, organizing, organizing_reason, unity, unity_reason, assessed_by)
 SELECT periods.id, officials.id, CASE WHEN v.organizing_reason IS NULL THEN 'full' ELSE 'reduced' END, v.organizing_reason,
     CASE WHEN v.unity_reason IS NULL THEN 'full' ELSE 'reduced' END, v.unity_reason, assessor.id
@@ -1557,7 +1725,34 @@ ${values(sample.assessments.map((item) => [item.period.year, item.period.number,
 ) AS v (year, number, official, organizing_reason, unity_reason, assessor)
 ${join("official")}
 JOIN officials AS assessor ON assessor.user_id = v.assessor;`,
+    `UPDATE monthly_forms SET submitted_at = v.submitted_at::timestamptz
+FROM (VALUES
+${values(forms.filter((form) => form.submittedAt).map((form) => [form.period.year, form.period.number, user(form.official), form.submittedAt]))}
+) AS v (year, number, official, submitted_at)
+${join("official")}
+WHERE monthly_forms.period_id = periods.id AND monthly_forms.official_id = officials.id;`,
   );
+  const confirmed = forms.filter((form) => form.confirmedAt !== undefined);
+  if (confirmed.length > 0) {
+    statements.push(`DO $$
+DECLARE
+    changed integer;
+BEGIN
+    LOOP
+        UPDATE monthly_forms SET reviewer_comment = v.comment, confirmed_by = confirmer.id, confirmed_at = v.confirmed_at::timestamptz
+        FROM (VALUES
+${values(confirmed.map((form) => [form.period.year, form.period.number, user(form.official), form.comment, user(form.confirmer), form.confirmedAt!]))}
+        ) AS v (year, number, official, comment, confirmer, confirmed_at)
+        ${join("official")}
+        JOIN officials AS confirmer ON confirmer.user_id = v.confirmer
+        WHERE monthly_forms.period_id = periods.id AND monthly_forms.official_id = officials.id
+            AND monthly_forms.confirmed_at IS NULL AND form_blocker(monthly_forms.period_id, monthly_forms.official_id) IS NULL;
+        GET DIAGNOSTICS changed = ROW_COUNT;
+        EXIT WHEN changed = 0;
+    END LOOP;
+END
+$$;`);
+  }
   if (sample.closed.length > 0) {
     statements.push(`DO $$
 DECLARE

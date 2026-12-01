@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { type Caller, type Row, TestDatabase } from "./support/database.ts";
 import { organization, type Organization, type Person } from "./support/fixtures.ts";
-import { general, HANDBOOK_TASKS, leader, period, task } from "./support/work.ts";
+import { confirmForms, general, HANDBOOK_TASKS, leader, period, task } from "./support/work.ts";
 
 let db: TestDatabase;
 let org: Organization;
@@ -32,9 +32,9 @@ function near(actual: unknown, expected: number, tolerance = 0.001): void {
   assert.ok(typeof actual === "number" && Math.abs(actual - expected) < tolerance, `${actual} != ${expected}`);
 }
 
-async function fullMonth(periodId: number, person: Person, evaluator: Person | null, due: string): Promise<void> {
+async function fullMonth(periodId: number, person: Person, due: string): Promise<void> {
   await task(db, periodId, person.id, { coefficient: 1, quantity: 1, due, done: 1, doneOn: due });
-  await general(db, periodId, person.id, evaluator?.id ?? org.hr.id);
+  await general(db, periodId, person.id);
 }
 
 test("the worked example of the handbook gives 89.6, 68.8, 41.7, 66.7 and 76.7", async () => {
@@ -42,7 +42,7 @@ test("the worked example of the handbook gives 89.6, 68.8, 41.7, 66.7 and 76.7",
   for (const spec of HANDBOOK_TASKS) {
     await task(db, november, org.staffA1.id, spec);
   }
-  await general(db, november, org.staffA1.id, org.headA.id);
+  await general(db, november, org.staffA1.id);
   const row = (await scores(november)).get(org.staffA1.id)!;
   near(row.a, 0.8964, 0.0001);
   near(row.b, 0.6878, 0.0001);
@@ -87,7 +87,7 @@ test("a transferred task stays in the total of its first owner and counts as ext
   });
   await task(db, august, org.staffA2.id, { coefficient: 4, quantity: 1, due: "2026-08-25", kind: "adhoc", done: 1, doneOn: "2026-08-25" });
   for (const person of [org.staffA1, org.staffA2]) {
-    await general(db, august, person.id, org.headA.id);
+    await general(db, august, person.id);
   }
   const map = await scores(august);
   near(map.get(org.staffA1.id)!.a, 0.5);
@@ -101,15 +101,15 @@ test("leaders divide by six and d drops to 50 percent when someone is below 50 p
   for (const spec of HANDBOOK_TASKS) {
     await task(db, october, org.headA.id, { ...spec, due: spec.due.replace("-11-", "-10-"), doneOn: spec.doneOn!.replace("-11-", "-10-") });
   }
-  await general(db, october, org.headA.id, org.director.id);
+  await general(db, october, org.headA.id);
   await leader(db, october, org.headA.id, "reduced", "full");
-  await fullMonth(october, org.staffA1, org.headA, "2026-10-20");
-  await fullMonth(october, org.deputyA, org.headA, "2026-10-20");
+  await fullMonth(october, org.staffA1, "2026-10-20");
+  await fullMonth(october, org.deputyA, "2026-10-20");
   await leader(db, october, org.deputyA.id);
   await task(db, october, org.staffA2.id, { coefficient: 1, quantity: 1, due: "2026-10-20", done: 1, doneOn: "2026-10-20" });
   let row = (await scores(october)).get(org.headA.id)!;
   assert.equal(row.d, null, "d waits until every member has a score");
-  await general(db, october, org.staffA2.id, org.headA.id);
+  await general(db, october, org.staffA2.id);
   row = (await scores(october)).get(org.headA.id)!;
   assert.equal(row.d, 1);
   assert.equal(row.dd, 0.5);
@@ -118,11 +118,11 @@ test("leaders divide by six and d drops to 50 percent when someone is below 50 p
 
   const july = await period(db, 7);
   await task(db, july, org.staffA2.id, { coefficient: 1, quantity: 1, due: "2026-07-20" });
-  await general(db, july, org.staffA2.id, org.headA.id, { "I.1": 0, "I.2": 0 });
-  await fullMonth(july, org.staffA1, org.headA, "2026-07-20");
-  await fullMonth(july, org.deputyA, org.headA, "2026-07-20");
+  await general(db, july, org.staffA2.id, { "I.1": 0, "I.2": 0 });
+  await fullMonth(july, org.staffA1, "2026-07-20");
+  await fullMonth(july, org.deputyA, "2026-07-20");
   await leader(db, july, org.deputyA.id);
-  await fullMonth(july, org.headA, org.director, "2026-07-20");
+  await fullMonth(july, org.headA, "2026-07-20");
   await leader(db, july, org.headA.id);
   const map = await scores(july);
   near(map.get(org.staffA2.id)!.total, 20);
@@ -132,9 +132,9 @@ test("leaders divide by six and d drops to 50 percent when someone is below 50 p
 
 test("missing data gives no result instead of full points", async () => {
   const april = await period(db, 4);
-  await general(db, april, org.staffB1.id, org.headB.id);
+  await general(db, april, org.staffB1.id);
   await task(db, april, org.headB.id, { coefficient: 1, quantity: 1, due: "2026-04-20", done: 1, doneOn: "2026-04-20" });
-  await general(db, april, org.headB.id, org.director.id);
+  await general(db, april, org.headB.id);
   const map = await scores(april);
   assert.deepEqual([map.get(org.staffB1.id)!.result_points, map.get(org.staffB1.id)!.total], [null, null]);
   assert.deepEqual([map.get(org.headB.id)!.dd, map.get(org.headB.id)!.total], [null, null]);
@@ -153,14 +153,17 @@ test("closing a month freezes its results, even against direct changes in the da
   const june = await period(db, 6);
   const everyone = [org.director, org.deputyDirector, org.headA, org.deputyA, org.staffA1, org.staffA2, org.headB, org.staffB1, org.hr];
   for (const person of everyone) {
-    const [evaluator] = await db.owner("SELECT evaluator_of($1) AS id", [person.id]);
     await task(db, june, person.id, { coefficient: 1, quantity: 1, due: "2026-06-15", done: 1, doneOn: "2026-06-15" });
-    await general(db, june, person.id, Number(evaluator!.id ?? org.hr.id));
+    await general(db, june, person.id);
   }
-  await assert.rejects(db.as(org.hr.caller, "SELECT close_period($1)", [june]), /chưa đủ dữ liệu/);
+  await assert.rejects(
+    db.as(org.hr.caller, "SELECT close_period($1)", [june]),
+    /Chưa tổng hợp và khóa được kết quả tháng 6\/2026 vì còn 9 việc chưa xong: Phiếu của Giám đốc chưa được gửi; .*; và 4 việc khác$/,
+  );
   for (const person of [org.director, org.deputyDirector, org.headA, org.deputyA, org.headB]) {
     await leader(db, june, person.id);
   }
+  await confirmForms(db, june, org.hr.id);
   await assert.rejects(db.as(org.headA.caller, "SELECT close_period($1)", [june]), /Chỉ tổ chức cán bộ/);
   const [closed] = await db.as(org.hr.caller, "SELECT close_period($1) AS n", [june]);
   assert.equal(closed!.n, everyone.length);
@@ -196,13 +199,13 @@ test("quarter, half-year and year results average the closed months", async () =
   const may = await period(db, 5);
   const everyone = [org.director, org.deputyDirector, org.headA, org.deputyA, org.staffA1, org.staffA2, org.headB, org.staffB1, org.hr];
   for (const person of everyone) {
-    const [evaluator] = await db.owner("SELECT evaluator_of($1) AS id", [person.id]);
     await task(db, may, person.id, { coefficient: 1, quantity: 2, due: "2026-05-15", done: 1, doneOn: "2026-05-15" });
-    await general(db, may, person.id, Number(evaluator!.id ?? org.hr.id));
+    await general(db, may, person.id);
     if (person !== org.staffA1 && person !== org.staffA2 && person !== org.staffB1 && person !== org.hr) {
       await leader(db, may, person.id);
     }
   }
+  await confirmForms(db, may, org.hr.id);
   await db.as(org.hr.caller, "SELECT close_period($1)", [may]);
   const [row] = await db.as(
     org.staffA1.caller,

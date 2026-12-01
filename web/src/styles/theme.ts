@@ -13,10 +13,14 @@ export const COLORS = {
   teal: "#0d9488",
   tealSoft: "#f0fdfa",
   text: "#0f172a",
-  soft: "#64748b",
+  soft: "#475569",
   line: "#e5e7eb",
   page: "#f5f7fa",
 };
+
+function tagText(colors: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(colors).flatMap(([name, value]) => [[`${name}7`, value], [`${name}-7`, value]]));
+}
 
 export const theme: ThemeConfig = {
   token: {
@@ -28,6 +32,9 @@ export const theme: ThemeConfig = {
     colorError: COLORS.red,
     colorText: COLORS.text,
     colorTextSecondary: COLORS.soft,
+    colorTextTertiary: COLORS.soft,
+    colorTextPlaceholder: "#64748b",
+    ...tagText({ green: "#237804", cyan: "#006d75", gold: "#874d00", orange: "#ad4e00", volcano: "#ad2102" }),
     colorBorderSecondary: "#eef0f3",
     colorBgLayout: COLORS.page,
     borderRadius: 6,
@@ -54,7 +61,7 @@ export const theme: ThemeConfig = {
       itemBorderRadius: 8,
       itemHeight: 44,
       itemMarginInline: 12,
-      groupTitleColor: "#94a3b8",
+      groupTitleColor: "#64748b",
       groupTitleFontSize: 14,
       iconSize: 18,
     },

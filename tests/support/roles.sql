@@ -14,3 +14,11 @@ $$;
 GRANT authenticated TO kpi_user WITH INHERIT TRUE, SET FALSE;
 GRANT kpi_user TO authenticator WITH INHERIT FALSE, SET TRUE;
 GRANT kpi_user TO kpi WITH INHERIT TRUE, SET FALSE;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'lake') THEN
+        CREATE ROLE lake NOLOGIN BYPASSRLS;
+    END IF;
+END
+$$;

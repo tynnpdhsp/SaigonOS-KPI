@@ -103,16 +103,19 @@ test("only personnel staff close a month", async () => {
   assert.equal((reply.json() as { code: string }).code, "SGN03");
 });
 
-test("this month cannot be closed before every task is reviewed", async () => {
+test("this month cannot be closed before it ends and every form is confirmed", async () => {
   const reply = await api(person("dtttam"), "POST", "rpc/close_period", { period: months.get(12) });
   assert.equal(reply.status, 400, reply.body);
-  assert.match(reply.body, /chưa đủ dữ liệu/);
+  assert.match(reply.body, /Chưa tổng hợp và khóa được kết quả tháng 12\/2026/);
 });
 
-test("personnel staff close last month of the sample data", async () => {
+test("last month of the sample data cannot be closed while a task and the form of the director wait", async () => {
   const reply = await api(person("dtttam"), "POST", "rpc/close_period", { period: months.get(11) });
-  assert.equal(reply.status, 200, reply.body);
-  assert.equal(reply.json(), PEOPLE.length);
+  assert.equal(reply.status, 400, reply.body);
+  assert.match(
+    reply.body,
+    /vì còn 2 việc chưa xong: Công việc số \d+ của Lê Quang Thịnh đang chờ duyệt; Phiếu của Lê Quang Thịnh đang chờ tổ chức cán bộ xác nhận/,
+  );
 });
 
 test("scores of a closed month are kept and shown to their owner", async () => {

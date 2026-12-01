@@ -24,11 +24,13 @@ export function ScoreSheet({ rows, loading, summary, open }: Props) {
           title: "(2) Công việc",
           key: "title",
           fixed: "left",
-          width: 240,
+          width: 300,
           render: (_, row) => (
             <div className="cell-task">
               <div className="task-title">
-                {open ? <a onClick={() => open(row.id)}>{row.title}</a> : row.title}
+                <span className="clip" title={row.title}>
+                  {open ? <a onClick={() => open(row.id)}>{row.title}</a> : row.title}
+                </span>
                 {row.kind !== "planned" && <Tag className="task-kind">{KIND[row.kind]}</Tag>}
                 {row.transferred && <Tag className="task-kind">Đã chuyển</Tag>}
               </div>
@@ -36,7 +38,16 @@ export function ScoreSheet({ rows, loading, summary, open }: Props) {
           ),
         },
         { title: "(3) Hạn", key: "due", width: 110, ...centered, render: (_, row) => date(row.due_on) },
-        { title: "(4) Sản phẩm", dataIndex: "output", width: 120 },
+        {
+          title: "(4) Sản phẩm",
+          key: "output",
+          width: 150,
+          render: (_, row) => (
+            <span className="clip" title={row.output}>
+              {row.output}
+            </span>
+          ),
+        },
         {
           title: "(5) Hệ số",
           key: "coefficient",

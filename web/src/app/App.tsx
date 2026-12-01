@@ -9,8 +9,8 @@ import { BASE, currentPath, findRoute, routesFor } from "./routes";
 const APP_TITLE = "Đánh giá KPI";
 
 export function App() {
-  const { heads } = useDirectory();
-  const routes = routesFor(heads);
+  const directory = useDirectory();
+  const routes = routesFor(directory);
   const known = (path: string) => findRoute(routes, path) !== undefined;
   const [path, setPath] = useState(() => {
     const start = currentPath();

@@ -55,19 +55,33 @@ export async function task(db: TestDatabase, periodId: number, official: number,
   return Number(row!.id);
 }
 
-export async function general(db: TestDatabase, periodId: number, official: number, evaluator: number, points?: Record<string, number>): Promise<void> {
-  await db.owner("INSERT INTO monthly_forms (period_id, official_id, submitted_at) VALUES ($1, $2, now())", [periodId, official]);
+export async function general(db: TestDatabase, periodId: number, official: number, points?: Record<string, number>): Promise<void> {
+  await db.owner(
+    "INSERT INTO monthly_forms (period_id, official_id, strengths, weaknesses) VALUES ($1, $2, 'Hoàn thành công việc được giao', 'Chưa có')",
+    [periodId, official],
+  );
   await db.owner(
     `INSERT INTO general_scores (period_id, official_id, criterion, self_score, confirmed_score)
      SELECT $1, $2, code, coalesce(($3::jsonb ->> code)::numeric, max_points), coalesce(($3::jsonb ->> code)::numeric, max_points)
      FROM general_criteria`,
     [periodId, official, JSON.stringify(points ?? {})],
   );
-  await db.owner("UPDATE monthly_forms SET confirmed_at = now(), confirmed_by = $3 WHERE period_id = $1 AND official_id = $2", [
-    periodId,
-    official,
-    evaluator,
-  ]);
+}
+
+export async function confirmForms(db: TestDatabase, periodId: number, personnel: number): Promise<void> {
+  await db.owner("UPDATE monthly_forms SET submitted_at = now() WHERE period_id = $1 AND submitted_at IS NULL", [periodId]);
+  for (;;) {
+    const rows = await db.owner(
+      `UPDATE monthly_forms SET reviewer_comment = 'Đạt yêu cầu', confirmed_at = now(),
+          confirmed_by = coalesce(evaluator_of(official_id), $2)
+       WHERE period_id = $1 AND confirmed_at IS NULL AND form_blocker(period_id, official_id) IS NULL
+       RETURNING official_id`,
+      [periodId, personnel],
+    );
+    if (rows.length === 0) {
+      return;
+    }
+  }
 }
 
 export async function leader(db: TestDatabase, periodId: number, official: number, organizing = "full", unity = "full"): Promise<void> {

@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/tynnpdhsp/SaigonOS/main/schemas/saigonos-app.schema.json",
   "name": "kpi",
   "title": "Đánh giá công chức theo KPI",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "roles": [
     {
       "name": "kpi.cong-chuc",
@@ -24,14 +24,22 @@
   "database": "database",
   "processes": "processes",
   "ui": "ui",
+  "snapshots": [{ "view": "period_snapshot", "column": "period_end", "rules": [{ "rule": "not_null", "columns": ["closed_at"] }] }],
   "access": [
     {
       "roles": ["kpi.cong-chuc", "kpi.truong-phong", "kpi.to-chuc-can-bo", "kpi.lanh-dao"]
     },
     {
-      "methods": ["POST"],
-      "paths": ["/rpc/close_period"],
+      "paths": ["/rpc/close_period", "/rpc/close_blockers"],
       "roles": ["kpi.to-chuc-can-bo"]
+    },
+    {
+      "paths": ["/rpc/dashboard_*"],
+      "roles": ["kpi.to-chuc-can-bo", "kpi.lanh-dao"]
+    },
+    {
+      "paths": ["/rpc/leading_indicators"],
+      "roles": ["kpi.truong-phong", "kpi.to-chuc-can-bo", "kpi.lanh-dao"]
     },
     {
       "methods": ["POST"],

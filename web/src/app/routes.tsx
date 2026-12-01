@@ -1,12 +1,32 @@
 // SPDX-License-Identifier: Apache-2.0
-import { DashboardOutlined, LineChartOutlined, ProfileOutlined, TeamOutlined } from "@ant-design/icons";
+import {
+  AuditOutlined,
+  BarChartOutlined,
+  DashboardOutlined,
+  FileDoneOutlined,
+  LineChartOutlined,
+  LockOutlined,
+  ProfileOutlined,
+  RiseOutlined,
+  TableOutlined,
+  TeamOutlined,
+} from "@ant-design/icons";
 import type { ComponentType, ReactNode } from "react";
+import type { Directory } from "../model/types";
+import { Closing } from "../pages/Closing";
+import { Dashboard } from "../pages/Dashboard";
+import { FormDetail } from "../pages/FormDetail";
+import { MyForm } from "../pages/MyForm";
 import { MyScores } from "../pages/MyScores";
 import { MyWork } from "../pages/MyWork";
 import { Overview } from "../pages/Overview";
+import { Progress } from "../pages/Progress";
 import { RequestDetail } from "../pages/RequestDetail";
+import { Results } from "../pages/Results";
 import { TaskDetail } from "../pages/TaskDetail";
+import { TeamForms } from "../pages/TeamForms";
 import { UnitWork } from "../pages/UnitWork";
+import { teamLabel } from "./people";
 
 export const BASE = "/apps/kpi/";
 
@@ -19,26 +39,54 @@ export interface Route {
   path: string;
   label: string;
   icon?: ReactNode;
-  group?: "Cá nhân" | "Quản lý phòng";
+  group?: "Cá nhân" | "Giao việc và đánh giá" | "Tổng hợp";
   page: ComponentType<PageProps>;
-  heads?: boolean;
   pattern?: RegExp;
 }
 
-export const ROUTES: Route[] = [
+interface RouteSpec extends Omit<Route, "label"> {
+  label: string | ((directory: Directory) => string);
+  visible?: (directory: Directory) => boolean;
+}
+
+const evaluator = (directory: Directory) => directory.evaluates.length > 0;
+const overview = (directory: Directory) => directory.personnel || directory.leader;
+
+const ROUTES: RouteSpec[] = [
   { path: "", label: "Tổng quan", icon: <DashboardOutlined />, group: "Cá nhân", page: Overview },
   { path: "my-tasks", label: "Công việc của tôi", icon: <ProfileOutlined />, group: "Cá nhân", page: MyWork },
+  { path: "my-forms", label: "Phiếu của tôi", icon: <FileDoneOutlined />, group: "Cá nhân", page: MyForm },
   { path: "my-scores", label: "Điểm của tôi", icon: <LineChartOutlined />, group: "Cá nhân", page: MyScores },
+  { path: "team-tasks", label: teamLabel, icon: <TeamOutlined />, group: "Giao việc và đánh giá", page: UnitWork, visible: evaluator },
+  { path: "team-forms", label: "Phiếu cần xác nhận", icon: <AuditOutlined />, group: "Giao việc và đánh giá", page: TeamForms, visible: evaluator },
   {
-    path: "team-tasks",
-    label: "Công việc của phòng",
-    icon: <TeamOutlined />,
-    group: "Quản lý phòng",
-    page: UnitWork,
-    heads: true,
+    path: "progress",
+    label: "Theo dõi tiến độ",
+    icon: <RiseOutlined />,
+    group: "Giao việc và đánh giá",
+    page: Progress,
+    visible: (directory) => directory.heads || overview(directory),
+  },
+  { path: "dashboard", label: "Bảng điều khiển", icon: <BarChartOutlined />, group: "Tổng hợp", page: Dashboard, visible: overview },
+  {
+    path: "results",
+    label: "Tổng hợp kết quả",
+    icon: <TableOutlined />,
+    group: "Tổng hợp",
+    page: Results,
+    visible: (directory) => directory.heads || overview(directory),
+  },
+  {
+    path: "closing",
+    label: "Tổng hợp và khóa kỳ",
+    icon: <LockOutlined />,
+    group: "Tổng hợp",
+    page: Closing,
+    visible: (directory) => directory.personnel,
   },
   { path: "tasks", label: "Chi tiết công việc", page: TaskDetail, pattern: /^tasks\/\d+$/ },
   { path: "requests", label: "Đề xuất công việc phát sinh", page: RequestDetail, pattern: /^requests\/\d+$/ },
+  { path: "forms", label: "Phiếu theo dõi, đánh giá", page: FormDetail, pattern: /^forms\/\d+\/\d+$/ },
 ];
 
 export function currentPath(): string {
@@ -46,8 +94,11 @@ export function currentPath(): string {
   return path.replace(/\/+$/, "");
 }
 
-export function routesFor(heads: boolean): Route[] {
-  return ROUTES.filter((route) => !route.heads || heads);
+export function routesFor(directory: Directory): Route[] {
+  return ROUTES.filter((route) => !route.visible || route.visible(directory)).map(({ visible: _, label, ...route }) => ({
+    ...route,
+    label: typeof label === "function" ? label(directory) : label,
+  }));
 }
 
 export function findRoute(routes: Route[], path: string): Route | undefined {

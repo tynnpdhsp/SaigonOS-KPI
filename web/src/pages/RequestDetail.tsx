@@ -136,12 +136,12 @@ export function RequestDetail({ go, path }: PageProps) {
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={15}>
           <Panel title="Nội dung đề xuất">
-            <Descriptions column={{ xs: 1, md: 2 }} size="middle" className="task-facts">
+            <Descriptions column={{ xs: 1, sm: 1, md: 1, lg: 1, xl: 1, xxl: 2 }} size="middle" className="task-facts">
               <Descriptions.Item label="Người đề xuất">{nameOf(officials, request.official_id)}</Descriptions.Item>
               <Descriptions.Item label="Kỳ đánh giá">{period ? periodName(period) : "–"}</Descriptions.Item>
               <Descriptions.Item label="Sản phẩm đầu ra">{request.output}</Descriptions.Item>
               <Descriptions.Item label="Số lượng">{number(request.quantity, 2)}</Descriptions.Item>
-              <Descriptions.Item label="Căn cứ">
+              <Descriptions.Item label="Căn cứ" span="filled">
                 {product ? `Theo danh mục: ${product.task}` : "Ngoài danh mục"}
               </Descriptions.Item>
               <Descriptions.Item label="Hệ số">
@@ -150,7 +150,7 @@ export function RequestDetail({ go, path }: PageProps) {
               <Descriptions.Item label="Hạn hoàn thành">{date(request.due_on)}</Descriptions.Item>
               <Descriptions.Item label="Ngày lập">{dateTime(request.created_at)}</Descriptions.Item>
               <Descriptions.Item label="Người duyệt">{nameOf(officials, request.reviewer_id)}</Descriptions.Item>
-              <Descriptions.Item label="Lý do" span={2}>
+              <Descriptions.Item label="Lý do" span="filled">
                 {request.reason}
               </Descriptions.Item>
             </Descriptions>
