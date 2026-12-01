@@ -72,6 +72,15 @@ test("only the workflow decides a request, and a sent request can be neither edi
   assert.equal(removed.length, 1);
 });
 
+test("sample data keeps the day a request was written, a civil servant cannot", async () => {
+  const insert = `INSERT INTO work_requests (period_id, official_id, title, output, coefficient, quantity, due_on, reason, created_at)
+    VALUES ($1, $2, $3, 'Báo cáo', 2, 1, '2026-11-20', $4, '2026-11-03 09:00+07') RETURNING created_at`;
+  const [kept] = await db.flow(insert, [november, org.staffA1.id, "Tổng hợp báo cáo nhanh của tháng", REASON]);
+  assert.equal((kept!.created_at as Date).toISOString(), "2026-11-03T02:00:00.000Z");
+  const [forced] = await db.as(org.staffA1.caller, insert, [november, org.staffA1.id, "Tổng hợp báo cáo nhanh của quý", REASON]);
+  assert.ok(Date.now() - (forced!.created_at as Date).getTime() < 60_000);
+});
+
 test("each person sees the requests of the people they may see", async () => {
   const count = async (caller: { sub: string; roles: string[] }) => {
     const [row] = await db.as(caller, "SELECT count(*)::int AS n FROM work_requests");

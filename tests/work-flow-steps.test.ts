@@ -257,6 +257,30 @@ test("reminders tell the assignee before the due date, overdue notices tell both
   );
 });
 
+test("timers planned before the workflow started, as in sample data, stay in the app", async () => {
+  const [times] = await db.owner(
+    `SELECT to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS now,
+        to_char((now() - interval '10 minutes') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS before`,
+  );
+  const sent = async (title: string, started: boolean): Promise<string[]> => {
+    const flow = await open(org.staffA1, title);
+    await db.flow("UPDATE assignments SET opened_at = now() - interval '1 day' WHERE id = $1", [flow.assignment_id]);
+    const variables = { ...flow, remind_at: times!.before, overdue_at: times!.before, ...(started ? { started_at: times!.now } : {}) };
+    await db.step("remind_assignment", variables);
+    await db.step("report_overdue", variables);
+    const notes = await db.superuser("SELECT 1 FROM core.notifications WHERE dedup_key ~ $1", [`^assignment:${flow.assignment_id}:(remind|overdue)$`]);
+    assert.equal(notes.length, 3);
+    const rows = await db.superuser("SELECT dedup_key FROM core.deliveries WHERE channel = 'telegram' AND dedup_key ~ $1 ORDER BY dedup_key", [
+      `^assignment:${flow.assignment_id}:(remind|overdue)$`,
+    ]);
+    return rows.map((row) => String(row.dedup_key).split(":")[2]!);
+  };
+  assert.deepEqual(await sent("Rà soát danh sách đề tài cấp cơ sở", true), []);
+  assert.deepEqual(await sent("Cập nhật danh sách tổ chức khoa học và công nghệ", false), ["overdue", "remind"]);
+  const [variables] = await db.owner("SELECT timer_variables('2026-11-20') AS value");
+  assert.deepEqual(variables!.value, { due: "2026-11-20T16:59:59Z", remind_at: "2026-11-19T01:00:00Z", overdue_at: "2026-11-21T01:00:00Z" });
+});
+
 test("telegram messages never carry a name, a task title, a score or a comment", async () => {
   const people = await db.owner("SELECT full_name FROM officials");
   const titles = await db.owner("SELECT title FROM assignments UNION SELECT title FROM work_requests");
