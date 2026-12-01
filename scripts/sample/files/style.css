@@ -1,0 +1,116 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+@page {
+  size: A4;
+  margin: 20mm 20mm 20mm 30mm;
+}
+
+body {
+  margin: 0;
+  color: #000;
+  font-family: "Times New Roman", "Liberation Serif", serif;
+  font-size: 13pt;
+  line-height: 1.45;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  text-align: center;
+}
+
+.head p {
+  margin: 0;
+  font-size: 12pt;
+  text-indent: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.head .rule {
+  display: block;
+  width: 40%;
+  margin: 2pt auto 6pt;
+  border-top: 0.6pt solid #000;
+}
+
+
+.place {
+  font-style: italic;
+}
+
+h1 {
+  margin: 18pt 0 0;
+  font-size: 14pt;
+  text-align: center;
+}
+
+.subject {
+  margin: 0 0 14pt;
+  font-weight: bold;
+  text-align: center;
+}
+
+h2 {
+  margin: 10pt 0 4pt;
+  font-size: 13pt;
+}
+
+p {
+  margin: 0 0 6pt;
+  text-align: justify;
+  text-indent: 1cm;
+}
+
+table {
+  width: 100%;
+  margin: 6pt 0 10pt;
+  border-collapse: collapse;
+  font-size: 12pt;
+}
+
+th,
+td {
+  padding: 4pt 6pt;
+  border: 0.6pt solid #000;
+  vertical-align: top;
+}
+
+.sign {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16pt;
+}
+
+.sign > div {
+  width: 48%;
+}
+
+.sign .to {
+  font-size: 11pt;
+}
+
+.sign .to p {
+  margin: 0;
+  text-indent: 0;
+}
+
+.sign .who {
+  text-align: center;
+  font-weight: bold;
+}
+
+.sign .who span {
+  display: block;
+  margin-top: 60pt;
+  font-weight: normal;
+  font-style: italic;
+}
+
+.note {
+  margin-top: 28pt;
+  color: #444;
+  font-size: 10pt;
+  font-style: italic;
+  text-align: center;
+  text-indent: 0;
+}
