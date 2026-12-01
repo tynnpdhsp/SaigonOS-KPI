@@ -150,6 +150,11 @@ describe("sample data run on 10/12/2026", () => {
        WHERE periods.due_to < DATE '2026-12-10'`,
     );
     assert.deepEqual(counts, { forms: counts!.forms, early_sent: 0, early_confirmed: 0, unconfirmed: "u-lqthinh 11" });
+    const [waiting] = await db.owner(
+      `SELECT count(*)::int AS scored, count(confirmed_score)::int AS confirmed FROM general_scores
+       JOIN monthly_forms USING (period_id, official_id) WHERE monthly_forms.submitted_at IS NOT NULL AND monthly_forms.confirmed_at IS NULL`,
+    );
+    assert.deepEqual(waiting, { scored: 10, confirmed: 0 });
     assert.ok(Number(counts!.forms) > 300);
     const [order] = await db.owner(
       `SELECT count(*)::int AS wrong

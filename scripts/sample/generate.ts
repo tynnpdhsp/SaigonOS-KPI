@@ -940,7 +940,7 @@ class Builder {
         comment: random.pick(TEXTS.comments[texts]),
         confirmer: evaluatorOf(official),
         confirmedAt: confirmed === undefined ? undefined : at(confirmed, `16:${pad(depth(official) * 10)}`),
-        scores: scores.get(official.username)!,
+        scores: confirmed === undefined ? scores.get(official.username)!.map(({ criterion, self }) => ({ criterion, self })) : scores.get(official.username)!,
       });
     }
     for (const plan of plans.values()) {
