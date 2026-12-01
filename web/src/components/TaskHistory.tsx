@@ -26,8 +26,8 @@ function describe(
         color: "blue",
         text: (
           <>
-            <strong>Báo xong</strong> {number(action.completed_quantity, 2)} {task.output}, kèm {action.files.length}{" "}
-            file
+            <strong>Báo xong</strong> {number(action.completed_quantity, 2)} {task.output}
+            {action.files.length > 0 && `, kèm ${action.files.length} file`}
             {details("Ghi chú", action.note)}
           </>
         ),

@@ -217,7 +217,7 @@ export function TaskDetail({ go, path }: PageProps) {
         <Col xs={24} xl={9}>
           <div className="stack">
             <Panel title={title}>{action}</Panel>
-            {report && !(reviewing && task.stage === "submitted") && (
+            {report && report.files.length > 0 && !(reviewing && task.stage === "submitted") && (
               <Panel title="File của lần nộp gần nhất">
                 <FileList ids={report.files} />
               </Panel>
