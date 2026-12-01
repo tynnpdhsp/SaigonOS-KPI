@@ -986,7 +986,7 @@ class Builder {
         kept.add(planned.at(-1)!);
       }
       const behind = workingDays(period.from, yesterday, this.calendar);
-      if (risky && behind.length > 0 && !planned.some((task) => task.due < today)) {
+      if (risky && behind.length > 0 && !planned.some((task) => task.due < yesterday)) {
         planned[0]!.due = behind[0]!;
         planned[0]!.assignedAt = at(earliest(planned[0]!.assignedAt.slice(0, 10), addDays(behind[0]!, -5)), "08:00");
       }
@@ -1356,7 +1356,7 @@ class Builder {
     }
     if (sample.risk) {
       cases.push(
-        `Tháng ${label(sample.current)}, ${name(sample.risk)} có nhiều công việc quá hạn và chưa có công việc nào được duyệt, nên điểm dự báo dưới ${PASS}. Khi quy trình báo quá hạn, ứng dụng báo nguy cơ này cho ${name(sample.risk)} và ${name(evaluatorOf(person(sample.risk)))} trong ứng dụng.`,
+        `Tháng ${label(sample.current)}, ${name(sample.risk)} có công việc quá hạn mà chưa có công việc nào được duyệt, nên điểm dự báo dưới ${PASS}. Khi quy trình báo quá hạn, ứng dụng báo nguy cơ này cho ${name(sample.risk)} và ${person(evaluatorOf(person(sample.risk))).title} ${name(evaluatorOf(person(sample.risk)))} trong ứng dụng.`,
       );
     }
     const held = sample.held;
