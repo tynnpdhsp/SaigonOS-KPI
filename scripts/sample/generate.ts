@@ -182,6 +182,7 @@ export interface Sample {
   actions: Action[];
   proposals: Proposal[];
   logs: Log[];
+  held?: Task;
   totals: Map<string, Map<string, number>>;
   cases: string[];
 }
@@ -903,6 +904,10 @@ class Builder {
       scores.set(official.username, own);
     }
     sample.totals.set(key(period), totals);
+    const director = plans.get(headOf(AGENCY).username);
+    if (period === sample.pending && director) {
+      sample.held = this.hold(director.tasks);
+    }
     const confirmedOn = new Map<string, string | undefined>();
     const forms = new Map<string, Form>();
     for (const plan of [...plans.values()].sort((a, b) => depth(a.person) - depth(b.person))) {
@@ -915,7 +920,7 @@ class Builder {
         const day = confirmedOn.get(member);
         confirmed = day === undefined || confirmed === undefined ? undefined : latest(confirmed, day);
       }
-      if (confirmed !== undefined && confirmed <= period.to) {
+      if ((confirmed !== undefined && confirmed <= period.to) || (sample.held && plan.tasks.includes(sample.held))) {
         confirmed = undefined;
       }
       confirmedOn.set(official.username, confirmed);
@@ -935,6 +940,18 @@ class Builder {
       sample.tasks.push(...plan.tasks);
       sample.forms.push(forms.get(plan.person.username)!);
     }
+  }
+
+  private hold(tasks: Task[]): Task | undefined {
+    const task = tasks
+      .filter((item) => item.approvedAt && !item.transferred)
+      .reduce<Task | undefined>((last, item) => (last && last.doneOn! > item.doneOn! ? last : item), undefined);
+    if (task) {
+      for (const field of ["approver", "approvedAt", "delayExcuse", "qualityExcuse", "excuser"] as const) {
+        delete task[field];
+      }
+    }
+    return task;
   }
 
   private progress(period: Period): void {
@@ -1264,6 +1281,12 @@ class Builder {
     for (const task of sample.tasks.filter((item) => item.from)) {
       cases.push(`Tháng ${label(task.period)}, ${name(task.from!)} chuyển việc "${task.title}" cho ${name(task.official)}.`);
     }
+    const held = sample.held;
+    if (held) {
+      cases.push(
+        `Tháng ${label(held.period)} còn công việc số ${held.id} của Giám đốc ${name(held.official)} chờ ${name(held.assigner)} duyệt và phiếu tháng của Giám đốc chờ xác nhận. Chuyên viên tổ chức cán bộ ghi thay cấp trên của Giám đốc, nên xử lý hai việc này rồi tổng hợp và khóa kết quả tháng.`,
+      );
+    }
     const unable = sample.tasks.find((item) => item.unable);
     if (unable) {
       cases.push(`${name(unable.official)} báo không làm được công việc số ${unable.id}, đang chờ ${name(unable.assigner)} xử lý.`);
@@ -1291,7 +1314,7 @@ export function uploadsOf(sample: Sample): Upload[] {
 export function startsOf(sample: Sample): Start[] {
   const steps: Partial<Record<Stage, Start["activity"]>> = { open: "work", submitted: "review", unable: "handle" };
   const starts: Start[] = [];
-  for (const task of sample.tasks.filter((item) => item.period === sample.current)) {
+  for (const task of sample.tasks.filter((item) => item.period === sample.current || item.period === sample.pending)) {
     const activity = steps[stageOf(task)];
     if (activity) {
       starts.push({ activity, task, official: task.official, reviewer: task.assigner });

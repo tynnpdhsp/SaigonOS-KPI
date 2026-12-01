@@ -33,16 +33,16 @@ Lệnh chạy theo thứ tự sau:
 1. Tạo tài khoản Keycloak và đặt mật khẩu mới cho từng công chức.
 2. Đăng nhập bằng tài khoản của từng công chức, tải lên file sản phẩm mẫu qua API file của lõi, chờ quét mã độc xong rồi chia sẻ file cho người duyệt. Bước này mất khoảng 1 đến 2 phút.
 3. Ghi toàn bộ dữ liệu trong một transaction.
-4. Mở quy trình `kpi.assignment` cho các công việc chưa xong và các đề xuất chờ duyệt của tháng đang làm, như ở mục [Quy trình](#quy-trình).
+4. Mở quy trình `kpi.assignment` cho các công việc chưa xong của tháng trước và tháng đang làm, và cho các đề xuất chờ duyệt, như ở mục [Quy trình](#quy-trình).
 
-Khi bước 1 đến bước 3 lỗi, lệnh xóa các tài khoản Keycloak vừa tạo. Khi bước 4 lỗi, dữ liệu đã được ghi, nên cần [tạo lại dữ liệu mẫu](#tạo-lại-dữ-liệu-mẫu). Khi chạy xong, lệnh in tóm tắt dữ liệu, các trường hợp có trong dữ liệu và bảng tài khoản. Mật khẩu được sinh ngẫu nhiên và chỉ hiện một lần trong bảng này.
+Khi bước 1 đến bước 3 lỗi, lệnh xóa các tài khoản Keycloak vừa tạo. Khi bước 4 lỗi, dữ liệu đã được ghi, nên cần [tạo lại dữ liệu mẫu](#tạo-lại-dữ-liệu-mẫu). Khi chạy xong, lệnh in tóm tắt dữ liệu, các việc còn phải xong trước khi tổng hợp và khóa kết quả tháng trước, các trường hợp có trong dữ liệu và bảng tài khoản. Mật khẩu được sinh ngẫu nhiên và chỉ hiện một lần trong bảng này.
 
 ## Các tháng
 
 Các tháng được chia theo ngày chạy lệnh:
 
 - Tháng hiện tại là tháng đang làm. Tháng này có công việc đã duyệt, chờ duyệt, phải làm lại, quá hạn, chưa tới hạn, một công việc có hạn vào ngày làm việc kế tiếp và một công việc mà người được giao báo không làm được. Tháng này có đề xuất công việc phát sinh, nhật ký công việc và chưa có phiếu tháng.
-- Tháng trước đủ điều kiện để tổng hợp và khóa kết quả. Mọi việc đã được duyệt, mọi phiếu tháng đã được xác nhận và lãnh đạo đã có điểm đ, e.
+- Tháng trước còn hai việc trước khi tổng hợp và khóa kết quả: công việc báo xong gần nhất của Giám đốc chờ duyệt và phiếu tháng của Giám đốc chờ xác nhận. Giám đốc do cấp trên đánh giá, nên chuyên viên tổ chức cán bộ duyệt công việc và xác nhận phiếu này. Các công việc khác đã được duyệt, các phiếu khác đã được xác nhận và lãnh đạo đã có điểm đ, e. Do đó, tổ chức cán bộ thử được việc tổng hợp và khóa kết quả bị chặn, xử lý hai việc này rồi khóa kết quả.
 - Các tháng từ tháng 1 đến trước tháng trước đã được tổng hợp và khóa kết quả.
 
 Ví dụ, chạy lệnh ngày 10/12/2026 thì tháng 1 đến tháng 10/2026 đã khóa kết quả, tháng 11/2026 chờ tổng hợp và khóa kết quả, tháng 12/2026 đang làm. Tháng được tính theo kỳ của ứng dụng. Do đó, chạy lệnh sau ngày 15/12 thì tháng đang làm là tháng 1 năm sau, như cách hiểu 7 ở trang [Căn cứ pháp lý](legal-basis.md).
@@ -135,7 +135,7 @@ Ba file được trình bày theo Phụ lục III Nghị định 30/2020/NĐ-CP 
 
 ## Quy trình
 
-Công việc chưa xong và đề xuất chờ duyệt của tháng đang làm có quy trình `kpi.assignment` đang chờ ở đúng bước:
+Công việc chưa xong của tháng trước và tháng đang làm, và đề xuất chờ duyệt, có quy trình `kpi.assignment` đang chờ ở đúng bước:
 
 | Trạng thái | Bước đang chờ | Người xử lý |
 |---|---|---|

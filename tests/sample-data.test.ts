@@ -128,15 +128,16 @@ describe("sample data run on 10/12/2026", () => {
     ]);
   });
 
-  test("every form of a past month is sent and confirmed after the month, leaders after the people of their scope", async () => {
+  test("every form of a past month is sent and confirmed after the month except the form of the director last month", async () => {
     const [counts] = await db.owner(
       `SELECT count(*)::int AS forms,
-          count(*) FILTER (WHERE submitted_at::date < periods.due_to)::int AS early_sent,
-          count(*) FILTER (WHERE confirmed_at IS NULL)::int AS unconfirmed,
-          count(*) FILTER (WHERE confirmed_at::date <= periods.due_to OR confirmed_at < submitted_at)::int AS early_confirmed
-       FROM monthly_forms JOIN periods ON periods.id = period_id`,
+          count(*) FILTER (WHERE submitted_at IS NULL OR submitted_at::date < periods.due_to)::int AS early_sent,
+          count(*) FILTER (WHERE confirmed_at::date <= periods.due_to OR confirmed_at < submitted_at)::int AS early_confirmed,
+          string_agg(officials.user_id || ' ' || periods.number, ', ') FILTER (WHERE confirmed_at IS NULL) AS unconfirmed
+       FROM monthly_forms JOIN periods ON periods.id = period_id JOIN officials ON officials.id = official_id
+       WHERE periods.due_to < DATE '2026-12-10'`,
     );
-    assert.deepEqual(counts, { forms: counts!.forms, early_sent: 0, unconfirmed: 0, early_confirmed: 0 });
+    assert.deepEqual(counts, { forms: counts!.forms, early_sent: 0, early_confirmed: 0, unconfirmed: "u-lqthinh 11" });
     assert.ok(Number(counts!.forms) > 300);
     const [order] = await db.owner(
       `SELECT count(*)::int AS wrong
@@ -366,13 +367,19 @@ describe("sample data run on 10/12/2026", () => {
     assert.equal(row!.inside, true);
   });
 
-  test("unfinished work of this month starts at the step where it waits", async () => {
-    const steps = startsOf(sample).map((start) => start.activity);
+  test("unfinished work of last month and this month starts at the step where it waits", async () => {
+    const starts = startsOf(sample);
+    const steps = starts.map((start) => start.activity);
     const [counts] = await db.owner(
       `SELECT count(*) FILTER (WHERE stage = 'open')::int AS work, count(*) FILTER (WHERE stage = 'submitted')::int AS review,
           count(*) FILTER (WHERE stage = 'unable')::int AS handle,
           (SELECT count(*) FROM work_requests WHERE status = 'pending')::int AS decide
-       FROM assignments JOIN periods ON periods.id = period_id WHERE periods.number = 12`,
+       FROM assignments JOIN periods ON periods.id = period_id WHERE periods.status = 'open'`,
+    );
+    const last = starts.filter((start) => start.task?.period === sample.pending);
+    assert.deepEqual(
+      last.map((start) => [start.activity, start.task, start.official, start.reviewer]),
+      [["review", sample.held, "lqthinh", "dtttam"]],
     );
     for (const [activity, count] of Object.entries(counts!)) {
       assert.equal(steps.filter((step) => step === activity).length, count, activity);
@@ -389,7 +396,11 @@ describe("sample data run on 10/12/2026", () => {
   });
 
   test("the summary line about last month repeats what the app lists before closing it", async () => {
-    assert.deepEqual(closingLines(sample.pending, await leftToClose(db, 2026, 11)), ["- Tháng 11/2026 đủ điều kiện để tổng hợp và khóa kết quả."]);
+    assert.deepEqual(closingLines(sample.pending, await leftToClose(db, 2026, 11)), [
+      "- Tháng 11/2026 chưa tổng hợp và khóa được kết quả vì còn 2 việc chưa xong:",
+      `  - Công việc số ${sample.held!.id} của Lê Quang Thịnh đang chờ duyệt.`,
+      "  - Phiếu của Lê Quang Thịnh đang chờ tổ chức cán bộ xác nhận.",
+    ]);
     const many = Array.from({ length: 7 }, (_, index) => `Phiếu của người thứ ${index + 1} chưa được gửi`);
     assert.deepEqual(closingLines(sample.pending, many), [
       "- Tháng 11/2026 chưa tổng hợp và khóa được kết quả vì còn 7 việc chưa xong:",
@@ -398,8 +409,20 @@ describe("sample data run on 10/12/2026", () => {
     ]);
   });
 
-  test("personnel staff can close last month and cannot close this month yet", async () => {
-    const [closed] = await db.as(PERSONNEL, "SELECT close_period($1) AS count", [await periodId(db, 2026, 11)]);
+  test("personnel staff close last month once the task and the form of the director are done, and cannot close this month yet", async () => {
+    const november = await periodId(db, 2026, 11);
+    await assert.rejects(
+      db.as(PERSONNEL, "SELECT close_period($1)", [november]),
+      /vì còn 2 việc chưa xong: Công việc số \d+ của Lê Quang Thịnh đang chờ duyệt; Phiếu của Lê Quang Thịnh đang chờ tổ chức cán bộ xác nhận$/,
+    );
+    await db.flow("UPDATE assignments SET stage = 'approved', approved_at = now(), approved_by = reviewer_id WHERE id = $1", [sample.held!.id]);
+    const confirmed = await db.as(
+      PERSONNEL,
+      "UPDATE monthly_forms SET reviewer_comment = 'Đồng ý với kết quả tự đánh giá.', confirmed_at = now() WHERE period_id = $1 AND confirmed_at IS NULL RETURNING official_id",
+      [november],
+    );
+    assert.equal(confirmed.length, 1);
+    const [closed] = await db.as(PERSONNEL, "SELECT close_period($1) AS count", [november]);
     assert.equal(closed!.count, 30);
     await assert.rejects(db.as(PERSONNEL, "SELECT close_period($1)", [await periodId(db, 2026, 12)]), /Chưa tổng hợp và khóa được kết quả tháng 12\/2026/);
   });
@@ -415,11 +438,15 @@ test("an empty app has no data for the check of the command", async () => {
   }
 });
 
-test("sample data run in January spans two years and leaves December ready to close", async () => {
-  const { db } = await load("2027-01-12");
+function directorLeft(sample: Sample): string[] {
+  return [`Công việc số ${sample.held!.id} của Lê Quang Thịnh đang chờ duyệt`, "Phiếu của Lê Quang Thịnh đang chờ tổ chức cán bộ xác nhận"];
+}
+
+test("sample data run in January spans two years and leaves only the task and the form of the director in December", async () => {
+  const { db, sample } = await load("2027-01-12");
   try {
     assert.deepEqual((await statuses(db)).slice(-3), ["2026/11 closed", "2026/12 open", "2027/1 open"]);
-    assert.deepEqual(await leftToClose(db, 2026, 12), []);
+    assert.deepEqual(await leftToClose(db, 2026, 12), directorLeft(sample));
   } finally {
     await db.drop();
   }
@@ -430,7 +457,7 @@ test("sample data run in February has no closed month and no appeal", async () =
   try {
     assert.deepEqual(await statuses(db), ["2027/1 open", "2027/2 open"]);
     assert.equal(sample.appeals.length, 0);
-    assert.deepEqual(await leftToClose(db, 2027, 1), []);
+    assert.deepEqual(await leftToClose(db, 2027, 1), directorLeft(sample));
   } finally {
     await db.drop();
   }
