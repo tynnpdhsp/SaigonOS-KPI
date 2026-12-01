@@ -82,6 +82,16 @@ export interface WorkAction {
   committed_at: string | null;
 }
 
+export interface WorkLog {
+  id: number;
+  assignment_id: number;
+  official_id: number;
+  logged_on: string;
+  hours: number;
+  content: string;
+  created_at: string;
+}
+
 export interface WorkRequest {
   id: number;
   period_id: number;

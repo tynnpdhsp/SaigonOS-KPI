@@ -14,10 +14,18 @@ import { Panel } from "../components/Panel";
 import { ScoreFacts } from "../components/ScoreFacts";
 import { Strip } from "../components/Strip";
 import { TaskHistory } from "../components/TaskHistory";
+import { WorkLogPanel } from "../components/WorkLogPanel";
 import { useLiveVersion } from "../hooks/useLiveVersion";
 import { useLoad } from "../hooks/useLoad";
 import { BASIS, KIND, periodName, STATUS, statusOf } from "../model/status";
-import { ASSIGNMENT_FIELDS, type Assignment, type Official, type TaskScore, type WorkAction } from "../model/types";
+import {
+  ASSIGNMENT_FIELDS,
+  type Assignment,
+  type Official,
+  type TaskScore,
+  type WorkAction,
+  type WorkLog,
+} from "../model/types";
 import { get } from "../services/api";
 import { startFlow } from "../services/workflow";
 import { date, dueNote, number, today } from "../utils/format";
@@ -56,11 +64,12 @@ export function TaskDetail({ go, path }: PageProps) {
     if (!task) {
       return null;
     }
-    const [actions, scores] = await Promise.all([
+    const [actions, scores, logs] = await Promise.all([
       get<WorkAction[]>(`work_actions?assignment_id=eq.${id}&committed_at=not.is.null&order=committed_at,id`),
       get<TaskScore[]>(`assignment_scores?id=eq.${id}`),
+      get<WorkLog[]>(`work_logs?assignment_id=eq.${id}&order=logged_on.desc,id.desc`),
     ]);
-    return { task, actions, score: scores[0] };
+    return { task, actions, score: scores[0], logs };
   }, [id, version]);
 
   if (loaded.error) {
@@ -80,7 +89,7 @@ export function TaskDetail({ go, path }: PageProps) {
     );
   }
 
-  const { task, actions, score } = loaded.data;
+  const { task, actions, score, logs } = loaded.data;
   const status = STATUS[statusOf(task, day)];
   const period = periods.find((item) => item.id === task.period_id);
   const mine = task.official_id === me.id;
@@ -213,6 +222,12 @@ export function TaskDetail({ go, path }: PageProps) {
                 <FileList ids={report.files} />
               </Panel>
             )}
+            <WorkLogPanel
+              task={task}
+              logs={logs}
+              writable={mine && task.stage === "open" && period?.status === "open"}
+              onChange={loaded.reload}
+            />
           </div>
         </Col>
       </Row>
