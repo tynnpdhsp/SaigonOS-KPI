@@ -183,6 +183,7 @@ export interface Sample {
   proposals: Proposal[];
   logs: Log[];
   held?: Task;
+  risk?: string;
   totals: Map<string, Map<string, number>>;
   cases: string[];
 }
@@ -244,6 +245,8 @@ const EXTRA_TITLES: [string, string][] = [
 const ADHOC_TITLE = "Báo cáo nhanh theo yêu cầu đột xuất của Ủy ban nhân dân tỉnh";
 const JOINT = { people: ["dtlong", "tndlinh"], product: "hoi-thao", share: 0.5 };
 const DEMO_STAFF = "ltpthao";
+const RISKY = "ovtai";
+const PASS = 50;
 const NO_LIMIT = "9999-12-31";
 
 export const HAS_DATA = [
@@ -528,6 +531,7 @@ class Builder {
   private readonly calendar: Calendar;
   private readonly sample: Sample;
   private readonly absent = new Set<string>();
+  private readonly forced = new Set<Task>();
 
   constructor(options: Options) {
     this.calendar = options.calendar;
@@ -591,6 +595,7 @@ class Builder {
     this.cannot(sample.current);
     this.propose(sample.current);
     this.drafts(sample.current);
+    this.risk(sample.current);
     sample.tasks.forEach((task, index) => {
       task.id = index + 1;
     });
@@ -969,7 +974,7 @@ class Builder {
       const random = new Random(`${key(period)}:${official.username}`);
       const username = official.username;
       const tasks = this.draw(official, period, random, today, { extra: username === "tqhuy", adhoc: username === "cnhan" });
-      const risky = username === "ovtai";
+      const risky = username === RISKY;
       const kept = new Set<Task>();
       const planned = tasks.filter((task) => task.kind === "planned");
       if (username === "hdkhoa" && ahead.length > 0) {
@@ -980,6 +985,12 @@ class Builder {
         planned.at(-1)!.due = ahead.at(-1)!;
         kept.add(planned.at(-1)!);
       }
+      const behind = workingDays(period.from, yesterday, this.calendar);
+      if (risky && behind.length > 0 && !planned.some((task) => task.due < today)) {
+        planned[0]!.due = behind[0]!;
+        planned[0]!.assignedAt = at(earliest(planned[0]!.assignedAt.slice(0, 10), addDays(behind[0]!, -5)), "08:00");
+      }
+      kept.forEach((task) => this.forced.add(task));
       for (const task of tasks) {
         if (kept.has(task)) {
           continue;
@@ -987,18 +998,22 @@ class Builder {
         const roll = random.next();
         const assigned = task.assignedAt.slice(0, 10);
         if (task.due < today) {
-          if (roll < (risky ? 0.15 : 0.55)) {
+          if (risky) {
+            task.rework = roll < 0.4 ? 1 : 0;
+          } else if (roll < 0.55) {
             this.complete(task, random, yesterday);
-          } else if (!risky && roll < 0.68) {
+          } else if (roll < 0.68) {
             this.complete(task, random, yesterday);
             this.late(task, yesterday);
-          } else if (!risky && roll < 0.82) {
+          } else if (roll < 0.82) {
             this.complete(task, random, yesterday);
             delete task.approver;
             delete task.approvedAt;
-          } else if (roll < (risky ? 0.4 : 0.9)) {
+          } else if (roll < 0.9) {
             task.rework = 1;
           }
+        } else if (risky) {
+          continue;
         } else if (assigned < yesterday && roll < 0.1) {
           this.complete(task, random, yesterday);
         } else if (assigned < yesterday && roll < 0.16) {
@@ -1106,6 +1121,42 @@ class Builder {
         decidedAt: spec.status === "rejected" ? at(last, "10:00") : undefined,
         decision: spec.decision,
       });
+    }
+  }
+
+  private projected(official: Person, tasks: Task[]): number | undefined {
+    const today = this.sample.today;
+    const counted = tasks.filter((task) => {
+      const stage = stageOf(task);
+      return stage === "approved" || stage === "transferred" || ((stage === "open" || stage === "unable") && task.due < today);
+    });
+    if (!counted.some((task) => task.kind === "planned")) {
+      return undefined;
+    }
+    const form = this.sample.forms.find((item) => item.period === tasks[0]!.period && item.official === official.username);
+    const general = form && form.scores.length === CRITERIA.length ? form.scores.reduce((sum, score) => sum + (score.confirmed ?? score.self), 0) : 30;
+    return total(counted, general, official.rank === "staff" ? undefined : [1, 1, 1]);
+  }
+
+  private risk(period: Period): void {
+    const sample = this.sample;
+    const yesterday = addDays(sample.today, -1);
+    for (const official of PEOPLE.filter((item) => this.present(item, period))) {
+      const tasks = sample.tasks.filter((task) => task.period === period && task.official === official.username);
+      if (official.username === RISKY) {
+        sample.risk = (this.projected(official, tasks) ?? PASS) < PASS ? RISKY : undefined;
+        continue;
+      }
+      const random = new Random(`${key(period)}:${official.username}:risk`);
+      const open = tasks
+        .filter((task) => stageOf(task) === "open" && task.kind === "planned" && !this.forced.has(task) && task.assignedAt.slice(0, 10) < sample.today)
+        .sort((a, b) => a.due.localeCompare(b.due));
+      for (const task of open) {
+        if ((this.projected(official, tasks) ?? PASS) >= PASS) {
+          break;
+        }
+        this.complete(task, random, yesterday);
+      }
     }
   }
 
@@ -1302,6 +1353,11 @@ class Builder {
     cases.push(`Mức xếp loại năm ${year} của ${good.join(" và ")} là hoàn thành tốt nhiệm vụ. Các đơn vị còn lại hoàn thành xuất sắc nhiệm vụ.`);
     for (const task of sample.tasks.filter((item) => item.from)) {
       cases.push(`Tháng ${label(task.period)}, ${name(task.from!)} chuyển việc "${task.title}" cho ${name(task.official)}.`);
+    }
+    if (sample.risk) {
+      cases.push(
+        `Tháng ${label(sample.current)}, ${name(sample.risk)} có nhiều công việc quá hạn và chưa có công việc nào được duyệt, nên điểm dự báo dưới ${PASS}. Khi quy trình báo quá hạn, ứng dụng báo nguy cơ này cho ${name(sample.risk)} và ${name(evaluatorOf(person(sample.risk)))} trong ứng dụng.`,
+      );
     }
     const held = sample.held;
     if (held) {

@@ -464,6 +464,33 @@ describe("sample data run on 10/12/2026", () => {
   });
 });
 
+test("on the run date one official is at risk of falling below 50 points and the warning reaches them and their head", async () => {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
+  const { db, sample } = await load(today);
+  try {
+    const current = await periodId(db, sample.current.year, sample.current.number);
+    const risky = await db.as(
+      PERSONNEL,
+      "SELECT officials.user_id FROM leading_indicators($1) AS lead JOIN officials ON officials.id = lead.official_id WHERE lead.at_risk",
+      [current],
+    );
+    const [warned] = await db.owner("SELECT warn_risks($1) AS count", [current]);
+    const notices = await db.superuser("SELECT recipient, link FROM core.notifications WHERE dedup_key LIKE 'risk:%' ORDER BY recipient");
+    if (!sample.risk) {
+      assert.deepEqual([risky, warned!.count, notices], [[], 0, []]);
+      return;
+    }
+    assert.deepEqual(risky, [{ user_id: "u-ovtai" }]);
+    assert.equal(warned!.count, 1);
+    assert.deepEqual(notices, [
+      { recipient: "u-cmtri", link: "/apps/kpi/progress" },
+      { recipient: "u-ovtai", link: "/apps/kpi/my-tasks" },
+    ]);
+  } finally {
+    await db.drop();
+  }
+});
+
 test("an empty app has no data for the check of the command", async () => {
   const db = await TestDatabase.create();
   try {
