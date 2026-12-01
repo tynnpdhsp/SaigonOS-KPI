@@ -18,13 +18,13 @@ AS $$
         UNION ALL
         SELECT 'month', 'quarter', quarter, 3 * quarter - 2, 3 * quarter FROM generate_series(1, 4) AS quarter
         UNION ALL
-        SELECT 'month', 'half', 1, 1, 6
+        SELECT 'month', 'half', half, 6 * half - 5, 6 * half FROM generate_series(1, 2) AS half
         UNION ALL
         SELECT 'month', 'year', 1, 1, 12
         UNION ALL
         SELECT 'quarter', 'quarter', quarter, quarter, quarter FROM generate_series(1, 4) AS quarter
         UNION ALL
-        SELECT 'quarter', 'half', 1, 1, 2
+        SELECT 'quarter', 'half', half, 2 * half - 1, 2 * half FROM generate_series(1, 2) AS half
         UNION ALL
         SELECT 'quarter', 'year', 1, 1, 4
     )
