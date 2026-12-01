@@ -10,6 +10,7 @@ import {
   buildSample,
   type Calendar,
   closingLines,
+  currentForms,
   currentStates,
   fullName,
   HAS_DATA,
@@ -194,6 +195,7 @@ function summary(sample: Sample, passwords: Map<string, string>, files: number, 
   const agency = UNITS[0]!;
   const approved = sample.approvedYears.map((year) => `năm ${year}`).join(" và ");
   const states = currentStates(sample);
+  const drafts = currentForms(sample);
   const closed = sample.closed;
   const lines = [
     `Đã tạo dữ liệu mẫu theo ngày ${sample.today.split("-").reverse().join("/")}.`,
@@ -204,6 +206,7 @@ function summary(sample: Sample, passwords: Map<string, string>, files: number, 
       : "- Chưa có tháng nào đã tổng hợp và khóa kết quả.",
     ...closingLines(sample.pending, blockers),
     `- Tháng ${label(sample.current)} đang làm có ${states.approved} công việc đã duyệt, ${states.waiting} chờ duyệt, ${states.rework} phải làm lại, ${states.overdue} quá hạn, ${states.open} chưa tới hạn và ${states.unable} báo không làm được.`,
+    `- Tháng ${label(sample.current)} có ${drafts.complete} phiếu tháng đã ghi đủ và chờ ngày cuối kỳ để gửi, ${drafts.partial} phiếu đang soạn dở, ${drafts.none} công chức chưa lập phiếu.`,
     `- Tháng ${label(sample.pending)} và tháng ${label(sample.current)} có ${number(files)} lần nộp kèm file PDF mẫu. File đã được quét mã độc và chia sẻ cho người duyệt.`,
     `- ${number(flows)} công việc và đề xuất của tháng đang làm có quy trình đang chờ ở đúng bước. Tháng này có ${number(sample.logs.length)} dòng nhật ký công việc.`,
     `- Tổng cộng ${number(sample.tasks.length)} công việc được giao, ${number(sample.forms.length)} phiếu tháng, ${sample.appeals.length} kiến nghị.`,

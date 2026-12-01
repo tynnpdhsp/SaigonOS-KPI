@@ -130,7 +130,7 @@ export interface Start {
 export interface Score {
   criterion: string;
   self: number;
-  confirmed: number;
+  confirmed?: number;
   reason?: string;
 }
 
@@ -138,10 +138,10 @@ export interface Form {
   official: string;
   period: Period;
   strengths: string;
-  weaknesses: string;
-  submittedAt: string;
-  comment: string;
-  confirmer: string;
+  weaknesses?: string;
+  submittedAt?: string;
+  comment?: string;
+  confirmer?: string;
   confirmedAt?: string;
   scores: Score[];
 }
@@ -243,6 +243,7 @@ const EXTRA_TITLES: [string, string][] = [
 ];
 const ADHOC_TITLE = "Báo cáo nhanh theo yêu cầu đột xuất của Ủy ban nhân dân tỉnh";
 const JOINT = { people: ["dtlong", "tndlinh"], product: "hoi-thao", share: 0.5 };
+const DEMO_STAFF = "ltpthao";
 const NO_LIMIT = "9999-12-31";
 
 export const HAS_DATA = [
@@ -589,6 +590,7 @@ class Builder {
     this.progress(sample.current);
     this.cannot(sample.current);
     this.propose(sample.current);
+    this.drafts(sample.current);
     sample.tasks.forEach((task, index) => {
       task.id = index + 1;
     });
@@ -876,7 +878,7 @@ class Builder {
       const adjustments =
         plan === struggling ? TEXTS.weakAdjustments : official.profile !== "excellent" && random.chance(0.12) ? [random.pick(TEXTS.adjustments)] : [];
       const own = this.scores(self, random, adjustments);
-      const general = own.reduce((sum, score) => sum + score.confirmed, 0);
+      const general = own.reduce((sum, score) => sum + score.confirmed!, 0);
       let leader: [number, number, number] | undefined;
       if (official.rank !== "staff") {
         const below = membersOf(official).some((member) => (totals.get(member) ?? 100) < 50);
@@ -1107,6 +1109,26 @@ class Builder {
     }
   }
 
+  private drafts(period: Period): void {
+    const sample = this.sample;
+    PEOPLE.filter((official) => this.present(official, period)).forEach((official, index) => {
+      const step = official.username === DEMO_STAFF ? 0 : (index + period.number) % 3;
+      if (step === 0) {
+        return;
+      }
+      const random = new Random(`${key(period)}:${official.username}:draft`);
+      const [low, high] = GENERAL[official.profile];
+      const scores = this.scores(low + 0.5 * random.int(0, Math.round((high - low) * 2)), random, []).map(({ criterion, self }) => ({ criterion, self }));
+      sample.forms.push({
+        official: official.username,
+        period,
+        strengths: random.pick(TEXTS.strengths[official.profile]),
+        weaknesses: step === 2 ? random.pick(TEXTS.weaknesses[official.profile]) : undefined,
+        scores: step === 2 ? scores : scores.slice(0, random.int(3, 7)),
+      });
+    });
+  }
+
   private timeline(task: Task, finish: string): { reports: string[]; reviews: string[] } {
     const cycles = task.rework;
     const days: string[] = [];
@@ -1324,6 +1346,18 @@ export function startsOf(sample: Sample): Start[] {
     starts.push({ activity: "decide", proposal, official: proposal.official, reviewer: proposal.reviewer });
   }
   return starts;
+}
+
+export function currentForms(sample: Sample): Record<"none" | "partial" | "complete", number> {
+  const { current } = sample;
+  const forms = sample.forms.filter((form) => form.period === current);
+  const complete = forms.filter((form) => form.weaknesses !== undefined && form.scores.length === CRITERIA.length).length;
+  const present = sample.people.filter(
+    (item) =>
+      item.startedOn <= current.to &&
+      !sample.absences.some((absence) => absence.official === item.username && absence.year === current.year && absence.month === current.number),
+  ).length;
+  return { none: present - forms.length, partial: forms.length - complete, complete };
 }
 
 export function currentStates(sample: Sample): Record<"approved" | "waiting" | "rework" | "overdue" | "open" | "unable" | "transferred", number> {
@@ -1637,7 +1671,7 @@ ${join("official")}
 JOIN officials AS assessor ON assessor.user_id = v.assessor;`,
     `UPDATE monthly_forms SET submitted_at = v.submitted_at::timestamptz
 FROM (VALUES
-${values(forms.map((form) => [form.period.year, form.period.number, user(form.official), form.submittedAt]))}
+${values(forms.filter((form) => form.submittedAt).map((form) => [form.period.year, form.period.number, user(form.official), form.submittedAt]))}
 ) AS v (year, number, official, submitted_at)
 ${join("official")}
 WHERE monthly_forms.period_id = periods.id AND monthly_forms.official_id = officials.id;`,

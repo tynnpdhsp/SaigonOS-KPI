@@ -2,7 +2,19 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { PEOPLE, PRODUCTS } from "../scripts/sample/data.ts";
-import { bounds, buildSample, type Calendar, closingLines, HAS_DATA, periodOf, renderSql, type Sample, startsOf, uploadsOf } from "../scripts/sample/generate.ts";
+import {
+  bounds,
+  buildSample,
+  type Calendar,
+  closingLines,
+  currentForms,
+  HAS_DATA,
+  periodOf,
+  renderSql,
+  type Sample,
+  startsOf,
+  uploadsOf,
+} from "../scripts/sample/generate.ts";
 import { TestDatabase } from "./support/database.ts";
 
 const ACCOUNTS = new Map(PEOPLE.map((person) => [person.username, `u-${person.username}`]));
@@ -261,8 +273,6 @@ describe("sample data run on 10/12/2026", () => {
     for (const [state, count] of Object.entries(states!)) {
       assert.ok(Number(count) > 0, `tháng này không có việc ở trạng thái ${state}`);
     }
-    const [forms] = await db.owner("SELECT count(*)::int AS forms FROM monthly_forms JOIN periods ON periods.id = period_id WHERE number = 12");
-    assert.equal(forms!.forms, 0);
     const [mix] = await db.owner(
       `SELECT count(*) FILTER (WHERE basis = 'hours')::int AS hours, count(*) FILTER (WHERE basis = 'outside')::int AS outside,
           count(*) FILTER (WHERE share < 1)::int AS shared, count(*) FILTER (WHERE delay_excuse IS NOT NULL)::int AS delay,
@@ -272,6 +282,32 @@ describe("sample data run on 10/12/2026", () => {
     for (const [kind, count] of Object.entries(mix!)) {
       assert.ok(Number(count) > 0, `không có việc loại ${kind}`);
     }
+  });
+
+  test("forms of this month are not made yet, half written or complete and wait for the last day of the month", async () => {
+    const rows = await db.owner(
+      `SELECT officials.user_id, monthly_forms.official_id IS NOT NULL AS made, monthly_forms.submitted_at IS NOT NULL AS sent,
+          monthly_forms.weaknesses IS NOT NULL AS weaknesses, count(general_scores.criterion)::int AS scored,
+          count(general_scores.confirmed_score)::int AS confirmed
+       FROM officials
+       JOIN periods ON periods.kind = 'month' AND periods.year = 2026 AND periods.number = 12
+       LEFT JOIN monthly_forms ON monthly_forms.period_id = periods.id AND monthly_forms.official_id = officials.id
+       LEFT JOIN general_scores ON general_scores.period_id = periods.id AND general_scores.official_id = officials.id
+       WHERE needs_form(officials.id, periods.id)
+       GROUP BY officials.user_id, monthly_forms.official_id, monthly_forms.submitted_at, monthly_forms.weaknesses`,
+    );
+    const state = (row: Record<string, unknown>): string => (!row.made ? "none" : row.weaknesses && row.scored === 10 ? "complete" : "partial");
+    const counts = { none: 0, partial: 0, complete: 0 } as Record<string, number>;
+    for (const row of rows) {
+      counts[state(row)]! += 1;
+      assert.deepEqual([row.sent, row.confirmed], [false, 0], String(row.user_id));
+    }
+    assert.equal(rows.length, PEOPLE.length);
+    for (const [name, count] of Object.entries(counts)) {
+      assert.ok(count >= 5, `chỉ có ${count} phiếu ở trạng thái ${name}`);
+    }
+    assert.equal(state(rows.find((row) => row.user_id === "u-ltpthao")!), "none");
+    assert.deepEqual(currentForms(sample), counts);
   });
 
   test("every task has a reviewer and a history that matches its stage and its result", async () => {

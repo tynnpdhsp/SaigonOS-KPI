@@ -41,7 +41,7 @@ Khi bước 1 đến bước 3 lỗi, lệnh xóa các tài khoản Keycloak v�
 
 Các tháng được chia theo ngày chạy lệnh:
 
-- Tháng hiện tại là tháng đang làm. Tháng này có công việc đã duyệt, chờ duyệt, phải làm lại, quá hạn, chưa tới hạn, một công việc có hạn vào ngày làm việc kế tiếp và một công việc mà người được giao báo không làm được. Tháng này có đề xuất công việc phát sinh, nhật ký công việc và chưa có phiếu tháng.
+- Tháng hiện tại là tháng đang làm. Tháng này có công việc đã duyệt, chờ duyệt, phải làm lại, quá hạn, chưa tới hạn, một công việc có hạn vào ngày làm việc kế tiếp và một công việc mà người được giao báo không làm được. Tháng này có đề xuất công việc phát sinh và nhật ký công việc. Phiếu tháng chỉ gửi được từ ngày cuối của kỳ, nên phiếu của tháng này có ba trạng thái: chưa lập, đang soạn dở và đã ghi đủ 10 mục cùng hai phần tự nhận xét để chờ ngày gửi. Tài khoản `ltpthao` chưa lập phiếu.
 - Tháng trước còn hai việc trước khi tổng hợp và khóa kết quả: công việc báo xong gần nhất của Giám đốc chờ duyệt và phiếu tháng của Giám đốc chờ xác nhận. Giám đốc do cấp trên đánh giá, nên chuyên viên tổ chức cán bộ duyệt công việc và xác nhận phiếu này. Các công việc khác đã được duyệt, các phiếu khác đã được xác nhận và lãnh đạo đã có điểm đ, e. Do đó, tổ chức cán bộ thử được việc tổng hợp và khóa kết quả bị chặn, xử lý hai việc này rồi khóa kết quả.
 - Các tháng từ tháng 1 đến trước tháng trước đã được tổng hợp và khóa kết quả.
 
