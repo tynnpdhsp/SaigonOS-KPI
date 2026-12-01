@@ -1,11 +1,11 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Dữ liệu mẫu
 
-Lệnh `npm run sample-data` tạo dữ liệu của một cơ quan giả định để dùng thử ứng dụng. Lệnh tạo cả tài khoản Keycloak cho từng công chức. Tên người, tên cơ quan và mọi con số trong dữ liệu đều là giả định.
+Lệnh `npm run sample-data` tạo dữ liệu của một cơ quan giả định để dùng thử ứng dụng. Lệnh tạo cả tài khoản Keycloak cho từng công chức, tải lên file sản phẩm mẫu và mở quy trình cho các công việc chưa xong. Tên người, tên cơ quan và mọi con số trong dữ liệu đều là giả định.
 
 ## Chạy lệnh
 
-Lệnh chạy trên máy chủ đang chạy SaigonOS, sau khi đã cài đặt ứng dụng bằng `saigonos apply`. Máy cần Node.js 24 trở lên và quyền chạy `docker compose`. Lệnh được chạy trong thư mục của ứng dụng:
+Lệnh chạy trên máy chủ đang chạy SaigonOS, sau khi đã cài đặt ứng dụng bằng `saigonos apply`. Máy cần Node.js 24 trở lên, quyền chạy `docker compose` và gọi được địa chỉ `SAIGONOS_URL` trong file `.env`. Lệnh được chạy trong thư mục của ứng dụng:
 
 ```bash
 npm run sample-data
@@ -28,13 +28,20 @@ Lệnh dừng và không thay đổi gì trong các trường hợp sau:
 - Cơ sở dữ liệu đã có dữ liệu của ứng dụng, ví dụ đơn vị, công chức, danh mục sản phẩm hay kỳ đánh giá.
 - Keycloak đã có tài khoản trùng tên đăng nhập mà không do lệnh này tạo. Tài khoản do lệnh tạo có email dạng `<tên đăng nhập>@example.com`.
 
-Toàn bộ dữ liệu được ghi trong một transaction. Khi ghi lỗi, lệnh xóa các tài khoản Keycloak vừa tạo. Khi chạy xong, lệnh in tóm tắt dữ liệu, các trường hợp có trong dữ liệu và bảng tài khoản. Mật khẩu được sinh ngẫu nhiên và chỉ hiện một lần trong bảng này.
+Lệnh chạy theo thứ tự sau:
+
+1. Tạo tài khoản Keycloak và đặt mật khẩu mới cho từng công chức.
+2. Đăng nhập bằng tài khoản của từng công chức, tải lên file sản phẩm mẫu qua API file của lõi, chờ quét mã độc xong rồi chia sẻ file cho người duyệt. Bước này mất khoảng 1 đến 2 phút.
+3. Ghi toàn bộ dữ liệu trong một transaction.
+4. Mở quy trình `kpi.assignment` cho các công việc chưa xong và các đề xuất chờ duyệt của tháng đang làm, như ở mục [Quy trình](#quy-trình).
+
+Khi bước 1 đến bước 3 lỗi, lệnh xóa các tài khoản Keycloak vừa tạo. Khi bước 4 lỗi, dữ liệu đã được ghi, nên cần [tạo lại dữ liệu mẫu](#tạo-lại-dữ-liệu-mẫu). Khi chạy xong, lệnh in tóm tắt dữ liệu, các trường hợp có trong dữ liệu và bảng tài khoản. Mật khẩu được sinh ngẫu nhiên và chỉ hiện một lần trong bảng này.
 
 ## Các tháng
 
 Các tháng được chia theo ngày chạy lệnh:
 
-- Tháng hiện tại là tháng đang làm. Tháng này có việc đã duyệt, việc chờ duyệt, việc phải làm lại, việc quá hạn, việc chưa tới hạn và một việc có hạn vào ngày làm việc kế tiếp. Tháng này chưa có phiếu tháng.
+- Tháng hiện tại là tháng đang làm. Tháng này có công việc đã duyệt, chờ duyệt, phải làm lại, quá hạn, chưa tới hạn, một công việc có hạn vào ngày làm việc kế tiếp và một công việc mà người được giao báo không làm được. Tháng này có đề xuất công việc phát sinh, nhật ký công việc và chưa có phiếu tháng.
 - Tháng trước đủ điều kiện để tổng hợp và khóa kết quả. Mọi việc đã được duyệt, mọi phiếu tháng đã được xác nhận và lãnh đạo đã có điểm đ, e.
 - Các tháng từ tháng 1 đến trước tháng trước đã được tổng hợp và khóa kết quả.
 
@@ -112,6 +119,30 @@ Dữ liệu có các trường hợp sau. Những trường hợp gắn với th
 - Lại Thị Hồng Nhung nghỉ thai sản từ tháng 1 đến tháng 3. La Văn Sang nghỉ ốm một tháng, Trịnh Văn Lộc nghỉ việc riêng không hưởng lương một tháng. Tháng nghỉ không có việc và không có điểm.
 - Ở tháng đã khóa thứ hai tính từ cuối và ở tháng đang làm, mỗi tháng có một việc được chuyển cho đồng nghiệp. Việc chuyển đi vẫn được tính vào tổng số việc được giao của người chuyển.
 - Có ba kiến nghị về kết quả các tháng đã khóa. Một kiến nghị đã được trả lời, một còn trong hạn 07 ngày làm việc, một đã quá hạn.
+- Trong tháng đang làm, Quách Thị Mỹ Duyên báo không làm được một công việc. Công việc này chờ Trưởng phòng Cao Minh Trí chuyển cho người khác hoặc giữ người làm.
+- Trong tháng đang làm, Thái Bảo Nam và Kiều Anh Tuấn có đề xuất công việc phát sinh chờ duyệt. Đề xuất của Hồ Đăng Khoa bị từ chối kèm lý do. Đề xuất của Châu Ngọc Hân được chấp nhận và trở thành công việc đột xuất.
+- Công chức có nhật ký công việc của tháng đang làm, ghi vào các ngày làm việc từ lúc được giao, mỗi người mỗi ngày không quá 8 giờ.
+
+## Lịch sử xử lý và file sản phẩm
+
+Mỗi công việc có lịch sử xử lý như khi làm trên giao diện: các lần báo xong, yêu cầu làm lại, duyệt đạt kèm lý do khách quan nếu có. Công việc đã chuyển cho người khác có lần báo không làm được và lần chuyển công việc. Ngày xong là ngày của lần báo xong được duyệt.
+
+Mỗi lần báo xong ở tháng trước và tháng đang làm kèm một file PDF mẫu. File được tải lên bằng tài khoản của người được giao, được ClamAV quét mã độc và được chia sẻ cho người duyệt. Do đó, người duyệt mở được file như khi công chức nộp thật, còn trưởng phòng khác không thấy file. Các tháng đã khóa trước đó có lịch sử xử lý nhưng không kèm file.
+
+File PDF mẫu nằm trong thư mục `scripts/sample/files` và có ba loại: báo cáo, công văn và biên bản. Loại file được chọn theo sản phẩm đầu ra của công việc. Mỗi file PDF được in từ file HTML cùng tên bằng chức năng in ra PDF của trình duyệt.
+
+## Quy trình
+
+Công việc chưa xong và đề xuất chờ duyệt của tháng đang làm có quy trình `kpi.assignment` đang chờ ở đúng bước:
+
+| Trạng thái | Bước đang chờ | Người xử lý |
+|---|---|---|
+| Đang làm, phải làm lại hoặc quá hạn | Thực hiện | Người được giao |
+| Chờ duyệt | Duyệt sản phẩm | Người duyệt |
+| Báo không làm được | Xử lý công việc không làm được | Người duyệt |
+| Đề xuất chờ duyệt | Duyệt công việc phát sinh | Người duyệt |
+
+Lệnh mở quy trình qua REST API của Operaton bằng tài khoản `core`, bắt đầu ngay tại bước đang chờ. Bước mở công việc không chạy lại, nên công chức không nhận hàng loạt thông báo công việc mới. Hẹn giờ nhắc trước hạn và báo quá hạn đã qua lúc chạy lệnh chỉ tạo thông báo trong ứng dụng, không gửi tin Telegram.
 
 ## Tạo lại dữ liệu mẫu
 
