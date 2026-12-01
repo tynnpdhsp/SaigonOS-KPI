@@ -4,12 +4,23 @@ import { readFileSync, writeFileSync } from "node:fs";
 const OUTPUT = "DEPENDENCIES.md";
 const TAG = ["SPDX", "License", "Identifier"].join("-");
 const LIBRARY_LICENSES = ["0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MIT"];
-const TOOL_LICENSES = [...LIBRARY_LICENSES];
+const TOOL_LICENSES = [...LIBRARY_LICENSES, "MPL-2.0"];
 const DESCRIPTIONS: Record<string, string> = {
+  "@ant-design/icons": "Biểu tượng dạng nét của Ant Design",
   "@types/node": "Khai báo kiểu cho các API của Node.js",
   "@types/pg": "Khai báo kiểu cho thư viện pg",
+  "@types/react": "Khai báo kiểu cho React",
+  "@types/react-dom": "Khai báo kiểu cho React DOM",
+  "@vitejs/plugin-react": "Plugin của Vite để build mã React",
+  antd: "Thành phần giao diện như bảng, form, menu và hộp thoại",
+  centrifuge: "Kết nối Centrifugo để nhận thông báo và cập nhật tức thời",
+  dayjs: "Định dạng ngày giờ theo tiếng Việt cho các thành phần của Ant Design",
+  "keycloak-js": "Đăng nhập bằng Keycloak theo luồng Authorization Code với PKCE",
   pg: "Kết nối PostgreSQL trong unit test của các file SQL",
+  react: "Thư viện dựng giao diện",
+  "react-dom": "Hiển thị giao diện React trong trình duyệt",
   typescript: "Kiểm tra kiểu của mã TypeScript",
+  vite: "Build giao diện ra thư mục ui",
 };
 
 interface LockEntry {

@@ -184,7 +184,7 @@ test("appeals are due seven working days after they are received", async () => {
   await assert.rejects(db.as(org.headA.caller, "UPDATE appeals SET due_on = '2026-12-30' WHERE id = $1", [row!.id]), /không sửa được nội dung/i);
   const [answered] = await db.as(
     org.headA.caller,
-    "UPDATE appeals SET status = 'accepted', response = 'Đã tính lại số lần làm lại của việc thứ hai' WHERE id = $1 RETURNING responded_by",
+    "UPDATE appeals SET status = 'accepted', response = 'Đã tính lại số lần làm lại của việc thứ hai theo biên bản họp của phòng' WHERE id = $1 RETURNING responded_by",
     [row!.id],
   );
   assert.equal(answered!.responded_by, org.headA.id);

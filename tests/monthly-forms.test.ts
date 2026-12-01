@@ -22,7 +22,7 @@ after(async () => {
   await db.drop();
 });
 
-const REASON = "Chưa chủ động phối hợp với phòng khác trong tháng";
+const REASON = "Chưa chủ động phối hợp với phòng khác khi triển khai nhiệm vụ trong tháng";
 
 test("a civil servant scores Form 01, then the evaluator confirms it", async () => {
   const staff = org.staffA1;

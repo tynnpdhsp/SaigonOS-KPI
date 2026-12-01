@@ -7,6 +7,19 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 
 ## [Chưa phát hành]
 
+### Thêm
+
+- Giao diện tại địa chỉ `/apps/kpi/`, đăng nhập bằng Keycloak. Trang Tổng quan có số công việc trong tháng, các công việc cần chú ý và điểm tạm tính. Trang Công việc của tôi, Điểm của tôi và, với trưởng phòng, Công việc của phòng lọc được theo kỳ, trạng thái và người, có phân trang và sắp xếp. Bộ lọc nằm trên địa chỉ trang.
+- Quy trình `kpi.assignment` cho giao công việc, nộp và duyệt sản phẩm. Trưởng phòng giao công việc theo danh mục, ngoài danh mục hoặc quy đổi theo giờ. Công chức báo xong kèm file đã quét mã độc, hoặc báo không làm được. Trưởng phòng duyệt đạt, yêu cầu làm lại, xác nhận nguyên nhân khách quan, chuyển công việc cho người khác hoặc giữ người làm. Công chức đăng ký công việc phát sinh, công việc chỉ được tính điểm sau khi trưởng phòng chấp nhận.
+- Mỗi thao tác được kiểm tra rồi lưu thành bản nháp, sau đó bước máy làm của quy trình mới ghi chính thức theo giờ máy chủ. Kết quả của công việc không sửa thẳng được qua API hay cơ sở dữ liệu. Lịch sử xử lý của từng công việc nằm trong bảng `work_actions`.
+- Thông báo trong ứng dụng, tin Telegram và email khi giao công việc, nộp sản phẩm, yêu cầu làm lại, báo không làm được, có đề xuất chờ duyệt, nhắc trước hạn và quá hạn. Tin Telegram chỉ ghi số công việc, không có tên người, tên công việc, điểm hay nhận xét. Danh sách công việc tự cập nhật qua kênh tức thời.
+- Trang chi tiết của từng công việc và đề xuất, có lịch sử xử lý và điểm theo các cột (2) đến (14) như Bảng 1 đến Bảng 3 của sổ tay. Trang Điểm của tôi có bảng điểm từng công việc của mỗi kỳ.
+- Nhật ký công việc hằng ngày trên trang chi tiết của từng công việc, theo Chương VIII mục 2b của sổ tay. Công chức ghi nội dung và số giờ cho công việc đang làm. Ngày ghi lấy theo giờ máy chủ, tổng một ngày không quá 24 giờ, dòng ghi nhầm xóa được trong ngày. Trưởng phòng thấy nhật ký mới ngay khi công chức ghi.
+- Phiên bản cấu hình mới yêu cầu lý do dài ít nhất 50 ký tự. Tài khoản chưa có vai trò trong ứng dụng hoặc chưa gắn với hồ sơ công chức thấy hướng dẫn rõ ràng thay cho mã lỗi.
+- Giao diện làm mới token 30 giây một lần. Khi phiên đăng nhập hết hạn hoặc tài khoản bị khóa, giao diện báo rõ rồi đưa người dùng về trang đăng nhập.
+- Lệnh `npm run sample-data` tạo thêm lịch sử xử lý của mọi công việc, đề xuất công việc phát sinh, công việc báo không làm được và nhật ký công việc. Mỗi lần nộp của tháng trước và tháng đang làm kèm một file PDF mẫu trình bày theo mẫu của Nghị định 30/2020/NĐ-CP, đã quét mã độc và đã chia sẻ cho người duyệt. Công việc chưa xong và đề xuất chờ duyệt của tháng đang làm có quy trình đang chờ ở đúng bước. Hẹn giờ đã qua lúc chạy lệnh chỉ tạo thông báo trong ứng dụng, không gửi tin Telegram.
+- File release chứa thư mục `ui` đã build. Khi cài từ mã nguồn, chạy `npm ci` và `npm run build` trước lệnh `saigonos apply`.
+
 ## [0.1.0] - 2026-11-29
 
 ### Thêm

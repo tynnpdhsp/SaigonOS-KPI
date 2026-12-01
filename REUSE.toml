@@ -9,3 +9,8 @@ SPDX-FileCopyrightText = "2026 SaigonOS contributors"
 path = "**/*.json"
 SPDX-FileCopyrightText = "2026 SaigonOS contributors"
 SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "scripts/sample/files/*.pdf"
+SPDX-FileCopyrightText = "2026 SaigonOS contributors"
+SPDX-License-Identifier = "Apache-2.0"

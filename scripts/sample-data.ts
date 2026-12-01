@@ -6,7 +6,20 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { EMAIL_DOMAIN, PEOPLE, UNITS, type Person } from "./sample/data.ts";
-import { buildSample, type Calendar, currentStates, fullName, HAS_DATA, label, renderSql, type Sample } from "./sample/generate.ts";
+import {
+  buildSample,
+  type Calendar,
+  currentStates,
+  fullName,
+  HAS_DATA,
+  label,
+  renderSql,
+  type Sample,
+  type Start,
+  startsOf,
+  uploadsOf,
+} from "./sample/generate.ts";
+import { fail, Failure, type FlowStart, Portal, startFlows, uploadAll } from "./sample/live.ts";
 
 const REALM = "saigonos";
 const USAGE = `Cách dùng: npm run sample-data -- [--home THƯ_MỤC] [--today YYYY-MM-DD]
@@ -17,15 +30,11 @@ Lệnh chạy trên máy chủ đang chạy SaigonOS, sau khi đã cài đặt �
   --home   Thư mục làm việc của SaigonOS, mặc định là biến SAIGONOS_HOME hoặc ~/saigonos
   --today  Ngày dùng để chia tháng, mặc định là ngày hiện tại của cơ sở dữ liệu`;
 
-class Failure extends Error {}
+const FILES = new URL("./sample/files/", import.meta.url);
 
 interface User {
   id: string;
   email?: string;
-}
-
-function fail(message: string): never {
-  throw new Failure(message);
 }
 
 function readEnv(home: string): Record<string, string> {
@@ -140,7 +149,40 @@ function table(rows: string[][]): string {
   return rows.map((row) => row.map((cell, column) => cell.padEnd(widths[column]!)).join("  ").trimEnd()).join("\n");
 }
 
-function summary(sample: Sample, passwords: Map<string, string>): string {
+function timers(home: string, starts: Start[]): Map<string, Record<string, string>> {
+  const days = [...new Set(starts.flatMap((start) => (start.task ? [start.task.due] : [])))];
+  if (days.length === 0) {
+    return new Map();
+  }
+  const rows = psql(home, `SELECT day::text, kpi.timer_variables(day)::text FROM unnest(ARRAY['${days.join("','")}']::date[]) AS day;`);
+  return new Map(rows.map(([day, value]) => [day!, JSON.parse(value!) as Record<string, string>]));
+}
+
+function flowStarts(starts: Start[], accounts: Map<string, string>, dates: Map<string, Record<string, string>>): FlowStart[] {
+  const now = `${new Date().toISOString().slice(0, 19)}Z`;
+  const text = (value: string) => ({ value, type: "String" as const });
+  return starts.map((start): FlowStart => {
+    const reviewer = text(accounts.get(start.reviewer)!);
+    if (!start.task) {
+      return { activity: start.activity, variables: { request_id: { value: start.proposal!.id, type: "Long" }, reviewer, started_at: text(now) } };
+    }
+    const timer = dates.get(start.task.due)!;
+    return {
+      activity: start.activity,
+      variables: {
+        assignment_id: { value: start.task.id, type: "Long" },
+        assignee: text(accounts.get(start.official)!),
+        reviewer,
+        due: text(timer.due!),
+        remind_at: text(timer.remind_at!),
+        overdue_at: text(timer.overdue_at!),
+        started_at: text(now),
+      },
+    };
+  });
+}
+
+function summary(sample: Sample, passwords: Map<string, string>, files: number, flows: number): string {
   const number = (value: number): string => value.toLocaleString("vi-VN");
   const agency = UNITS[0]!;
   const approved = sample.approvedYears.map((year) => `năm ${year}`).join(" và ");
@@ -154,8 +196,10 @@ function summary(sample: Sample, passwords: Map<string, string>): string {
       ? `- Tháng ${label(closed[0]!)} đến tháng ${label(closed.at(-1)!)} đã tổng hợp và khóa kết quả.`
       : "- Chưa có tháng nào đã tổng hợp và khóa kết quả.",
     `- Tháng ${label(sample.pending)} đủ điều kiện để tổng hợp và khóa kết quả.`,
-    `- Tháng ${label(sample.current)} đang làm: ${states.approved} việc đã duyệt, ${states.waiting} việc chờ duyệt, ${states.rework} việc phải làm lại, ${states.overdue} việc quá hạn, ${states.open} việc chưa tới hạn.`,
-    `- Tổng cộng ${number(sample.tasks.length)} việc được giao, ${number(sample.forms.length)} phiếu tháng, ${sample.appeals.length} kiến nghị.`,
+    `- Tháng ${label(sample.current)} đang làm có ${states.approved} công việc đã duyệt, ${states.waiting} chờ duyệt, ${states.rework} phải làm lại, ${states.overdue} quá hạn, ${states.open} chưa tới hạn và ${states.unable} báo không làm được.`,
+    `- Tháng ${label(sample.pending)} và tháng ${label(sample.current)} có ${number(files)} lần nộp kèm file PDF mẫu. File đã được quét mã độc và chia sẻ cho người duyệt.`,
+    `- ${number(flows)} công việc và đề xuất của tháng đang làm có quy trình đang chờ ở đúng bước. Tháng này có ${number(sample.logs.length)} dòng nhật ký công việc.`,
+    `- Tổng cộng ${number(sample.tasks.length)} công việc được giao, ${number(sample.forms.length)} phiếu tháng, ${sample.appeals.length} kiến nghị.`,
     "",
     "Các trường hợp có trong dữ liệu:",
     ...sample.cases.map((item) => `- ${item}`),
@@ -216,6 +260,7 @@ async function main(): Promise<void> {
   const created: string[] = [];
   const accounts = new Map<string, string>();
   const passwords = new Map<string, string>();
+  let files = new Map<string, string>();
   try {
     for (const person of PEOPLE) {
       const secret = password();
@@ -242,14 +287,23 @@ async function main(): Promise<void> {
       accounts.set(person.username, id);
       passwords.set(person.username, secret);
     }
-    psql(home, renderSql(sample, accounts));
+    const uploads = uploadsOf(sample);
+    console.error(`Đang tải lên ${uploads.length} file sản phẩm mẫu bằng tài khoản của từng công chức...`);
+    files = await uploadAll(new Portal(env.SAIGONOS_URL ?? "", passwords), uploads, accounts, FILES, (done, total) => {
+      if (done % 50 === 0 || done === total) {
+        console.error(`Đã tải lên ${done}/${total} file.`);
+      }
+    });
+    psql(home, renderSql(sample, accounts, files));
   } catch (error) {
     for (const id of created) {
       await keycloak.call("DELETE", `/users/${id}`).catch(() => undefined);
     }
     throw error;
   }
-  console.log(summary(sample, passwords));
+  const starts = startsOf(sample);
+  const flows = startFlows(home, env.CORE_OPERATON_PASSWORD ?? "", flowStarts(starts, accounts, timers(home, starts)));
+  console.log(summary(sample, passwords, files.size, flows));
 }
 
 main().catch((error: unknown) => {

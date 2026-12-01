@@ -71,6 +71,7 @@ export class TestDatabase {
         await server.query("SELECT pg_advisory_unlock($1)", [ROLES_LOCK]);
       }
       await server.query(`CREATE DATABASE ${name}`);
+      await server.query(`ALTER DATABASE ${name} SET timezone TO 'Asia/Ho_Chi_Minh'`);
     } finally {
       await server.end();
     }
@@ -110,6 +111,17 @@ export class TestDatabase {
     return this.run("kpi", null, text, values);
   }
 
+  async flow(text: string, values: unknown[] = []): Promise<Row[]> {
+    return this.run("kpi", null, text, values, "SET LOCAL kpi.flow = 'on'");
+  }
+
+  async step(name: string, variables: Record<string, unknown>): Promise<Row | null> {
+    const [row] = await this.run("workflow", { role: "workflow", azp: "kpi" }, `SELECT kpi.${name}($1::jsonb) AS result`, [
+      JSON.stringify(variables),
+    ]);
+    return (row?.result as Row | null) ?? null;
+  }
+
   async superuser(text: string, values: unknown[] = []): Promise<Row[]> {
     return this.run(null, null, text, values);
   }
@@ -140,7 +152,7 @@ export class TestDatabase {
     }
   }
 
-  private async run(role: string | null, claims: object | null, text: string, values: unknown[]): Promise<Row[]> {
+  private async run(role: string | null, claims: object | null, text: string, values: unknown[], setup?: string): Promise<Row[]> {
     await this.client.query("BEGIN");
     try {
       if (claims !== null) {
@@ -150,6 +162,9 @@ export class TestDatabase {
         await this.client.query(`SET LOCAL ROLE ${role}`);
       }
       await this.client.query("SET LOCAL search_path = kpi");
+      if (setup !== undefined) {
+        await this.client.query(setup);
+      }
       const result = await this.client.query(text, values);
       await this.client.query("COMMIT");
       return result.rows as Row[];

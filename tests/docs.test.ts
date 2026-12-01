@@ -48,7 +48,7 @@ test("links between pages point to files of the repo", () => {
 test("every default of the configuration has an article in the legal basis page", async () => {
   const db = await TestDatabase.create();
   try {
-    const [config] = await db.owner("SELECT * FROM config_versions ORDER BY id LIMIT 1");
+    const [config] = await db.owner("SELECT * FROM current_config()");
     const value = (column: string): number => Number(config![column]);
     const percent = (column: string): string => `${Math.round(value(column) * 100)}%`;
     const padded = (column: string): string => String(value(column)).padStart(2, "0");

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { PEOPLE, PRODUCTS } from "../scripts/sample/data.ts";
-import { bounds, buildSample, type Calendar, HAS_DATA, periodOf, renderSql, type Sample } from "../scripts/sample/generate.ts";
+import { bounds, buildSample, type Calendar, HAS_DATA, periodOf, renderSql, type Sample, startsOf, uploadsOf } from "../scripts/sample/generate.ts";
 import { TestDatabase } from "./support/database.ts";
 
 const ACCOUNTS = new Map(PEOPLE.map((person) => [person.username, `u-${person.username}`]));
@@ -16,7 +16,8 @@ async function calendarOf(db: TestDatabase): Promise<Calendar> {
 async function load(today: string): Promise<{ db: TestDatabase; sample: Sample; sql: string }> {
   const db = await TestDatabase.create();
   const sample = buildSample({ today, yearEndDay: 15, calendar: await calendarOf(db) });
-  const sql = renderSql(sample, ACCOUNTS);
+  const files = new Map(uploadsOf(sample).map((upload, index) => [upload.key, `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`]));
+  const sql = renderSql(sample, ACCOUNTS, files);
   try {
     await db.client.query(sql);
   } catch (error) {
@@ -224,6 +225,114 @@ describe("sample data run on 10/12/2026", () => {
     for (const [kind, count] of Object.entries(mix!)) {
       assert.ok(Number(count) > 0, `không có việc loại ${kind}`);
     }
+  });
+
+  test("every task has a reviewer and a history that matches its stage and its result", async () => {
+    const rows = await db.owner(
+      `SELECT assignments.id, stage, rework_count AS rework, reviewer_id IS NOT NULL AND opened_at IS NOT NULL AS opened,
+          count(*) FILTER (WHERE work_actions.kind = 'report')::int AS reports,
+          count(*) FILTER (WHERE work_actions.kind = 'review' AND outcome = 'rework')::int AS reworks,
+          count(*) FILTER (WHERE work_actions.kind = 'review' AND outcome = 'approve')::int AS approvals,
+          count(*) FILTER (WHERE work_actions.kind = 'unable')::int AS unable,
+          count(*) FILTER (WHERE work_actions.kind = 'handle' AND new_official_id IS NOT NULL)::int AS moved,
+          coalesce(max(committed_at) FILTER (WHERE work_actions.kind = 'report')::date = completed_on, completed_on IS NULL) AS done_on_last_report,
+          coalesce(max(committed_at) FILTER (WHERE outcome = 'approve') = approved_at, approved_at IS NULL) AS approved_on_review,
+          coalesce(bool_and(committed_at >= assigned_at), true) AS after_assignment
+       FROM assignments LEFT JOIN work_actions ON work_actions.assignment_id = assignments.id
+       GROUP BY assignments.id ORDER BY assignments.id`,
+    );
+    const expected = (row: Record<string, unknown>) => {
+      const rework = Number(row.rework);
+      switch (row.stage) {
+        case "approved":
+          return { reports: rework + 1, reworks: rework, approvals: 1, unable: 0, moved: 0 };
+        case "submitted":
+          return { reports: rework + 1, reworks: rework, approvals: 0, unable: 0, moved: 0 };
+        case "open":
+          return { reports: rework, reworks: rework, approvals: 0, unable: 0, moved: 0 };
+        case "unable":
+          return { reports: 0, reworks: 0, approvals: 0, unable: 1, moved: 0 };
+        default:
+          return { reports: 0, reworks: 0, approvals: 0, unable: 1, moved: 1 };
+      }
+    };
+    for (const row of rows) {
+      const { reports, reworks, approvals, unable, moved } = row;
+      assert.deepEqual({ reports, reworks, approvals, unable, moved }, expected(row), `công việc số ${row.id} ở bước ${row.stage}`);
+      assert.deepEqual([row.opened, row.done_on_last_report, row.approved_on_review, row.after_assignment], [true, true, true, true], `công việc số ${row.id}`);
+    }
+    const stages = new Set(rows.map((row) => row.stage));
+    assert.deepEqual([...stages].sort(), ["approved", "open", "submitted", "transferred", "unable"]);
+  });
+
+  test("reports of last month and this month carry a file shared with the reviewer, older months do not", async () => {
+    const rows = await db.owner(
+      `SELECT periods.number, bool_and(cardinality(files) = 1) AS one_file, bool_and(cardinality(files) = 0) AS no_file
+       FROM work_actions JOIN assignments ON assignments.id = work_actions.assignment_id JOIN periods ON periods.id = assignments.period_id
+       WHERE work_actions.kind = 'report' GROUP BY periods.number ORDER BY periods.number`,
+    );
+    assert.deepEqual(
+      rows.map((row) => [row.number, row.one_file ? "file" : row.no_file ? "none" : "mixed"]),
+      [...Array.from({ length: 10 }, (_, i) => [i + 1, "none"]), [11, "file"], [12, "file"]],
+    );
+    const uploads = uploadsOf(sample);
+    assert.ok(uploads.length > 150, `chỉ có ${uploads.length} file`);
+    assert.equal(new Set(uploads.map((upload) => upload.name)).size, uploads.length);
+    for (const upload of uploads) {
+      assert.match(upload.name, /^[a-z0-9-]+-cong-viec-\d+(-lan-\d)?\.pdf$/);
+      assert.notEqual(upload.owner, upload.reviewer);
+      assert.ok(["bao-cao", "cong-van", "bien-ban"].includes(upload.template), upload.template);
+    }
+  });
+
+  test("requests are waiting, accepted as an ad hoc task or rejected with a reason", async () => {
+    const rows = await db.owner(
+      `SELECT work_requests.status, assignments.kind AS task, work_requests.reviewer_id = evaluator_of(work_requests.official_id) AS reviewer,
+          work_requests.created_at < DATE '2026-12-10' AS written_before, count(work_actions.id)::int AS decisions,
+          max(length(work_actions.reason)) >= 50 AS long_reason
+       FROM work_requests LEFT JOIN assignments ON assignments.id = work_requests.assignment_id
+       LEFT JOIN work_actions ON work_actions.request_id = work_requests.id
+       GROUP BY work_requests.id, assignments.kind ORDER BY work_requests.id`,
+    );
+    assert.deepEqual(rows, [
+      { status: "pending", task: null, reviewer: true, written_before: true, decisions: 0, long_reason: null },
+      { status: "pending", task: null, reviewer: true, written_before: true, decisions: 0, long_reason: null },
+      { status: "rejected", task: null, reviewer: true, written_before: true, decisions: 1, long_reason: true },
+      { status: "accepted", task: "adhoc", reviewer: true, written_before: true, decisions: 1, long_reason: null },
+    ]);
+  });
+
+  test("work logs of this month fall on working days of each task, at most eight hours a day", async () => {
+    const [row] = await db.owner(
+      `WITH days AS (
+         SELECT official_id, logged_on, sum(hours) AS hours FROM work_logs GROUP BY official_id, logged_on
+       )
+       SELECT (SELECT count(*) FROM work_logs)::int AS logs,
+           (SELECT count(DISTINCT official_id) FROM work_logs)::int AS people,
+           (SELECT max(hours) FROM days)::float AS busiest,
+           (SELECT bool_and(is_working_day(logged_on) AND logged_on BETWEEN assigned_at::date AND DATE '2026-12-09'
+               AND logged_on <= coalesce(completed_on, logged_on) AND periods.number = 12)
+            FROM work_logs JOIN assignments ON assignments.id = work_logs.assignment_id JOIN periods ON periods.id = work_logs.period_id) AS inside`,
+    );
+    assert.ok(Number(row!.logs) > 60, `chỉ có ${row!.logs} dòng nhật ký`);
+    assert.ok(Number(row!.people) > 20, `chỉ ${row!.people} người có nhật ký`);
+    assert.ok(Number(row!.busiest) <= 8);
+    assert.equal(row!.inside, true);
+  });
+
+  test("unfinished work of this month starts at the step where it waits", async () => {
+    const steps = startsOf(sample).map((start) => start.activity);
+    const [counts] = await db.owner(
+      `SELECT count(*) FILTER (WHERE stage = 'open')::int AS work, count(*) FILTER (WHERE stage = 'submitted')::int AS review,
+          count(*) FILTER (WHERE stage = 'unable')::int AS handle,
+          (SELECT count(*) FROM work_requests WHERE status = 'pending')::int AS decide
+       FROM assignments JOIN periods ON periods.id = period_id WHERE periods.number = 12`,
+    );
+    for (const [activity, count] of Object.entries(counts!)) {
+      assert.equal(steps.filter((step) => step === activity).length, count, activity);
+      assert.ok(Number(count) > 0, activity);
+    }
+    assert.equal(steps.length, Object.values(counts!).reduce((sum: number, count) => sum + Number(count), 0));
   });
 
   test("the command stops when the app already has data", async () => {

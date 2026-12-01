@@ -1,0 +1,213 @@
+// SPDX-License-Identifier: Apache-2.0
+import {
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  ExclamationCircleOutlined,
+  FileTextOutlined,
+  LineChartOutlined,
+  TeamOutlined,
+} from "@ant-design/icons";
+import { Button, Col, Progress, Row, Table } from "antd";
+import type { ColumnsType } from "antd/es/table";
+import { useDirectory } from "../app/directory";
+import type { PageProps } from "../app/routes";
+import { LoadError } from "../components/LoadError";
+import { PageHead } from "../components/PageHead";
+import { Panel } from "../components/Panel";
+import { PersonCell } from "../components/PersonCell";
+import { ScoreGauge } from "../components/ScoreGauge";
+import { StatCard } from "../components/StatCard";
+import { resultColumns } from "../components/tableColumns";
+import { emptyText } from "../components/tablePresets";
+import { byUrgency, TaskList } from "../components/TaskList";
+import { useLiveVersion } from "../hooks/useLiveVersion";
+import { useLoad } from "../hooks/useLoad";
+import { countByStatus, periodName } from "../model/status";
+import { ASSIGNMENT_FIELDS, type Assignment, type Score } from "../model/types";
+import { get } from "../services/api";
+import { COLORS } from "../styles/theme";
+import { daysBetween, number, today } from "../utils/format";
+
+const LIST_SIZE = 6;
+
+export function Overview({ go }: PageProps) {
+  const { me, current, heads, officials, config, unit } = useDirectory();
+  const version = useLiveVersion();
+  const day = today();
+  const month = useLoad(async () => {
+    if (!current) {
+      return { tasks: [], scores: [] };
+    }
+    const [tasks, scores] = await Promise.all([
+      get<Assignment[]>(`assignments?select=${ASSIGNMENT_FIELDS}&period_id=eq.${current.id}&order=due_on,id`),
+      get<Score[]>(`rpc/period_scores?period=${current.id}`),
+    ]);
+    return { tasks, scores };
+  }, [current?.id, version]);
+
+  if (!current) {
+    return <PageHead title="Tổng quan" text="Chưa có kỳ đánh giá nào chứa ngày hôm nay." />;
+  }
+  if (month.error) {
+    return <LoadError message={month.error} onRetry={month.reload} />;
+  }
+
+  const loading = month.loading && !month.data;
+  const tasks = month.data?.tasks ?? [];
+  const scores = month.data?.scores ?? [];
+  const mine = tasks.filter((task) => task.official_id === me.id && !task.transferred);
+  const own = countByStatus(mine, day);
+  const score = scores.find((row) => row.official_id === me.id);
+  const team = scores.filter((row) => row.official_id !== me.id);
+  const teamTasks = tasks.filter((task) => task.official_id !== me.id && !task.transferred);
+  const teamCount = countByStatus(teamTasks, day);
+  const results = team.map((row) => row.result_points).filter((value): value is number => value !== null);
+  const average = results.length ? results.reduce((sum, value) => sum + value, 0) / results.length : null;
+  const left = daysBetween(day, current.due_to);
+  const approvedShare = mine.length ? Math.round((own.approved / mine.length) * 100) : 0;
+  const people: ColumnsType<Score> = [
+    {
+      title: "Công chức",
+      key: "name",
+      width: 260,
+      render: (_, row) => <PersonCell official={officials.get(row.official_id)} />,
+      sorter: (a, b) =>
+        (officials.get(a.official_id)?.full_name ?? "").localeCompare(officials.get(b.official_id)?.full_name ?? "", "vi"),
+    },
+  ];
+
+  return (
+    <>
+      <PageHead
+        title={`Xin chào, ${me.full_name}`}
+        text={`${periodName(current)} đang làm, ${left > 0 ? `còn ${left} ngày là hết kỳ` : "hôm nay là ngày cuối của kỳ"}. Điểm trên trang là điểm tạm tính.`}
+      />
+      <Row gutter={[16, 16]}>
+        <Col xs={12} xl={6}>
+          <StatCard
+            tone="blue"
+            icon={<FileTextOutlined />}
+            label="Công việc trong tháng"
+            value={mine.length}
+            loading={loading}
+            footer={`${mine.filter((task) => task.kind === "planned").length} công việc được giao, ${mine.filter((task) => task.kind !== "planned").length} công việc thêm`}
+            onOpen={() => go("my-tasks")}
+          />
+        </Col>
+        <Col xs={12} xl={6}>
+          <StatCard
+            tone="primary"
+            icon={<CheckCircleOutlined />}
+            label="Đã duyệt"
+            value={own.approved}
+            loading={loading}
+            footer={<Progress percent={approvedShare} size="small" strokeColor={COLORS.primary} format={(value) => `${value}%`} />}
+            onOpen={() => go("my-tasks?status=approved")}
+          />
+        </Col>
+        <Col xs={12} xl={6}>
+          <StatCard
+            tone="amber"
+            icon={<ClockCircleOutlined />}
+            label="Chờ duyệt"
+            value={own.waiting}
+            loading={loading}
+            footer={`${own.rework} công việc phải làm lại`}
+            onOpen={() => go("my-tasks?status=waiting")}
+          />
+        </Col>
+        <Col xs={12} xl={6}>
+          <StatCard
+            tone="red"
+            icon={<ExclamationCircleOutlined />}
+            label="Quá hạn"
+            value={own.overdue}
+            loading={loading}
+            footer="đã qua hạn, chưa báo xong"
+            onOpen={() => go("my-tasks?status=overdue")}
+          />
+        </Col>
+        <Col xs={24} xl={16}>
+          <Panel
+            title={`Công việc cần chú ý, ${periodName(current).toLowerCase()}`}
+            extra={
+              <Button type="link" onClick={() => go("my-tasks")}>
+                Xem tất cả {mine.length} công việc
+              </Button>
+            }
+          >
+            <TaskList tasks={byUrgency(mine, day).slice(0, LIST_SIZE)} loading={loading} />
+          </Panel>
+        </Col>
+        <Col xs={24} xl={8}>
+          <Panel title="Điểm tạm tính của tôi">
+            <ScoreGauge score={score} config={config} loading={loading} />
+          </Panel>
+        </Col>
+      </Row>
+      {heads && (
+        <>
+          <h2 className="group-title">{unit?.name ?? "Phòng"}</h2>
+          <Row gutter={[16, 16]}>
+            <Col xs={12} xl={6}>
+              <StatCard
+                tone="teal"
+                icon={<TeamOutlined />}
+                label="Công chức của phòng"
+                value={team.length}
+                loading={loading}
+                footer={`${teamTasks.length} công việc trong tháng`}
+                onOpen={() => go("team-tasks")}
+              />
+            </Col>
+            <Col xs={12} xl={6}>
+              <StatCard
+                tone="amber"
+                icon={<ClockCircleOutlined />}
+                label="Chờ trưởng phòng duyệt"
+                value={teamCount.waiting}
+                loading={loading}
+                footer={`${teamCount.rework} công việc đang làm lại`}
+                onOpen={() => go("team-tasks?status=waiting")}
+              />
+            </Col>
+            <Col xs={12} xl={6}>
+              <StatCard
+                tone="red"
+                icon={<ExclamationCircleOutlined />}
+                label="Công việc quá hạn"
+                value={teamCount.overdue}
+                loading={loading}
+                footer="đã qua hạn, chưa báo xong"
+                onOpen={() => go("team-tasks?status=overdue")}
+              />
+            </Col>
+            <Col xs={12} xl={6}>
+              <StatCard
+                tone="blue"
+                icon={<LineChartOutlined />}
+                label="Kết quả trung bình"
+                value={number(average, 2)}
+                loading={loading}
+                footer={`điểm kết quả tạm tính, thang ${config.result_max}`}
+              />
+            </Col>
+            <Col span={24}>
+              <Panel title="Kết quả tạm tính của phòng" flush>
+                <Table
+                  rowKey="official_id"
+                  loading={loading}
+                  dataSource={[...team].sort((a, b) => (b.result_points ?? -1) - (a.result_points ?? -1))}
+                  columns={[...people, ...resultColumns<Score>(config)]}
+                  pagination={false}
+                  locale={emptyText("Phòng chưa có công chức nào có điểm trong kỳ này")}
+                  scroll={{ x: 1150 }}
+                />
+              </Panel>
+            </Col>
+          </Row>
+        </>
+      )}
+    </>
+  );
+}

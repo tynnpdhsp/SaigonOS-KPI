@@ -12,6 +12,7 @@ interface Rule {
 interface Manifest {
   name: string;
   version: string;
+  ui?: string;
   roles: { name: string; description: string }[];
   access: Rule[];
 }
@@ -27,6 +28,14 @@ const ROLES = ["kpi.cong-chuc", "kpi.truong-phong", "kpi.to-chuc-can-bo", "kpi.l
 test("manifest names the app kpi with the package version", () => {
   assert.equal(manifest.name, "kpi");
   assert.equal(manifest.version, pkg.version);
+});
+
+test("manifest serves the ui folder that vite builds for the app address", () => {
+  const config = readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8");
+  assert.equal(manifest.ui, "ui");
+  assert.match(config, /base: "\/apps\/kpi\/"/);
+  assert.match(config, /outDir: "\.\.\/ui"/);
+  assert.match(config, /license: \{ fileName: "licenses\.md" \}/);
 });
 
 test("manifest declares the four roles of the app", () => {
@@ -47,4 +56,17 @@ test("rules for single endpoints name only declared roles", () => {
   }
   const closing = manifest.access.find((rule) => rule.paths?.includes("/rpc/close_period"));
   assert.deepEqual(closing?.roles, ["kpi.to-chuc-can-bo"]);
+});
+
+test("only evaluators write tasks or decide on submissions through the api", () => {
+  const evaluators = ["kpi.truong-phong", "kpi.lanh-dao", "kpi.to-chuc-can-bo"];
+  const tasks = manifest.access.find((rule) => rule.paths?.includes("/assignments"));
+  assert.deepEqual(tasks?.roles, evaluators);
+  const reviews = manifest.access.find((rule) => rule.paths?.includes("/rpc/review_assignment"));
+  assert.deepEqual(reviews?.paths, ["/rpc/review_assignment", "/rpc/handle_unable", "/rpc/decide_request"]);
+  assert.deepEqual(reviews?.roles, evaluators);
+  assert.ok(manifest.access.length <= 20);
+  for (const rule of manifest.access) {
+    assert.ok(JSON.stringify(rule).length <= 256, JSON.stringify(rule));
+  }
 });

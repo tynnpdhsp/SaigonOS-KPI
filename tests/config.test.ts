@@ -50,10 +50,21 @@ test("the general criteria of Form 01 add up to the general maximum", async () =
   ]);
 });
 
+test("reasons that need an explanation are at least 50 characters long from the second version", async () => {
+  const rows = await db.owner("SELECT min_reason_length FROM config_versions ORDER BY id LIMIT 2");
+  assert.deepEqual(rows, [{ min_reason_length: 20 }, { min_reason_length: 50 }]);
+  const [same] = await db.owner(
+    `SELECT (to_jsonb(first) - 'id' - 'created_at' - 'note' - 'min_reason_length') = (to_jsonb(second) - 'id' - 'created_at' - 'note' - 'min_reason_length') AS same
+     FROM config_versions AS first, config_versions AS second WHERE first.id = 1 AND second.id = 2`,
+  );
+  assert.equal(same!.same, true);
+});
+
 test("configuration changes add a version and never rewrite one", async () => {
+  const [before] = await db.owner("SELECT count(*)::int AS n FROM config_versions");
   await db.owner("INSERT INTO config_versions (note, excellent_cap_outstanding) VALUES ('Cơ quan có thành tích nổi trội', 0.25)");
   const [row] = await db.owner("SELECT count(*)::int AS n, (SELECT note FROM current_config()) AS note FROM config_versions");
-  assert.deepEqual(row, { n: 2, note: "Cơ quan có thành tích nổi trội" });
+  assert.deepEqual(row, { n: Number(before!.n) + 1, note: "Cơ quan có thành tích nổi trội" });
   await assert.rejects(db.owner("UPDATE config_versions SET pass_from = 40"), /chỉ cho phép thêm dòng/);
   await assert.rejects(db.superuser("DELETE FROM config_versions"), /chỉ cho phép thêm dòng/);
   await assert.rejects(db.owner("INSERT INTO config_versions (note, general_max) VALUES ('Sai tổng', 40)"), /check/);

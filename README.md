@@ -3,11 +3,11 @@
 
 SaigonOS KPI là ứng dụng theo dõi, đánh giá kết quả thực hiện nhiệm vụ của công chức hằng tháng theo Nghị định 335/2025/NĐ-CP. Ứng dụng chạy trên [SaigonOS](https://github.com/tynnpdhsp/SaigonOS) và được cài đặt bằng lệnh `saigonos apply`.
 
-Phiên bản 0.1.0 gồm cơ sở dữ liệu, cách tính điểm tháng, đề xuất xếp loại năm, Row-Level Security (RLS) cho từng vai và lệnh tạo dữ liệu mẫu. Dữ liệu được đọc và ghi qua API của ứng dụng tại `/apps/kpi/api/`. Phiên bản này chưa có giao diện.
+Ứng dụng gồm cơ sở dữ liệu, cách tính điểm tháng, đề xuất xếp loại năm, Row-Level Security (RLS) cho từng vai, quy trình giao việc, nộp và duyệt sản phẩm, giao diện tại `/apps/kpi/` và lệnh tạo dữ liệu mẫu. Dữ liệu được đọc và ghi qua API của ứng dụng tại `/apps/kpi/api/`. File release 0.1.0 chưa có giao diện và quy trình giao việc.
 
 ## Yêu cầu
 
-- SaigonOS 1.2.0 trở lên đang chạy, cài đặt theo trang [Cài đặt](https://github.com/tynnpdhsp/SaigonOS/blob/main/docs/install.md) của SaigonOS.
+- SaigonOS 1.4.0 trở lên đang chạy, cài đặt theo trang [Cài đặt](https://github.com/tynnpdhsp/SaigonOS/blob/main/docs/install.md) của SaigonOS.
 - Node.js 24 trở lên để chạy lệnh tạo dữ liệu mẫu và khi phát triển ứng dụng.
 
 ## Cài đặt
@@ -23,13 +23,17 @@ cd saigonos-kpi-0.1.0
 saigonos apply .
 ```
 
-Cũng có thể lấy mã nguồn bằng Git:
+Cũng có thể lấy mã nguồn bằng Git. Khi đó, giao diện phải được build bằng Node.js trước khi cài đặt:
 
 ```bash
 git clone https://github.com/tynnpdhsp/SaigonOS-KPI.git
 cd SaigonOS-KPI
+npm ci
+npm run build
 saigonos apply .
 ```
+
+Giao diện nằm ở địa chỉ `/apps/kpi/`. Để địa chỉ gốc của hệ thống mở thẳng ứng dụng, chạy `saigonos init --default-app kpi` rồi `saigonos up`.
 
 ## Dữ liệu mẫu
 
@@ -44,6 +48,7 @@ Các tháng, tài khoản và các trường hợp có trong dữ liệu đượ
 ## Tài liệu
 
 - [Căn cứ pháp lý](docs/legal-basis.md): các văn bản mà ứng dụng làm theo, bộ cấu hình mặc định và cách hiểu những chỗ văn bản chưa rõ.
+- [Giao việc, nộp và duyệt sản phẩm](docs/assignments.md): việc của từng vai, quy trình, rào chắn và thông báo.
 - [Dữ liệu mẫu](docs/sample-data.md): lệnh tạo dữ liệu mẫu và nội dung của dữ liệu.
 - [Phát hành phiên bản mới](docs/release.md): các bước phát hành dành cho maintainer.
 - [CHANGELOG.md](CHANGELOG.md): các thay đổi của từng phiên bản.
