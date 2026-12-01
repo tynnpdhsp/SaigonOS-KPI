@@ -248,3 +248,34 @@ test("sending, returning and confirming tell the right people, and Telegram gets
   ]);
   assert.equal(live!.n, 5 * 2);
 });
+
+test("changing a self score after the evaluator saved a review drops the confirmed score of that criterion only", async () => {
+  const september = await period(db, 9);
+  const filter = "period_id = $1 AND official_id = $2";
+  const keys = [september, org.staffB1.id];
+  await draft(org.staffB1, september);
+  await send(org.staffB1, september);
+  await db.as(org.headB.caller, `UPDATE general_scores SET confirmed_score = self_score WHERE ${filter}`, keys);
+  await db.as(org.headB.caller, `UPDATE general_scores SET confirmed_score = 1.5, adjust_reason = $3 WHERE ${filter} AND criterion = 'II.1'`, [
+    ...keys,
+    REASON,
+  ]);
+  await db.as(org.headB.caller, `UPDATE monthly_forms SET submitted_at = NULL WHERE ${filter}`, keys);
+  await assert.rejects(
+    db.as(org.staffB1.caller, `UPDATE general_scores SET self_score = 2, confirmed_score = 2 WHERE ${filter} AND criterion = 'II.3'`, keys),
+    /Công chức không tự xác nhận điểm của mình/,
+  );
+  await db.as(org.staffB1.caller, `UPDATE general_scores SET self_score = 2 WHERE ${filter} AND criterion IN ('II.1', 'II.2')`, keys);
+  const rows = await db.owner(
+    `SELECT criterion, self_score::float AS self, confirmed_score::float AS confirmed, adjust_reason AS reason
+     FROM general_scores WHERE ${filter} AND criterion IN ('II.1', 'II.2', 'II.3') ORDER BY criterion`,
+    keys,
+  );
+  assert.deepEqual(rows, [
+    { criterion: "II.1", self: 2, confirmed: null, reason: null },
+    { criterion: "II.2", self: 2, confirmed: null, reason: null },
+    { criterion: "II.3", self: 2.5, confirmed: 2.5, reason: null },
+  ]);
+  await send(org.staffB1, september);
+  await confirm(org.headB, org.staffB1, september);
+});
