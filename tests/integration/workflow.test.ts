@@ -274,7 +274,7 @@ test("telegram messages in the queue carry no name, task title, score or comment
     EXCUSE,
   ];
   for (const message of messages) {
-    assert.match(message, /^(Công việc|Đề xuất công việc phát sinh) số \d+ [^|]*\|$/);
+    assert.match(message, /^((Công việc|Đề xuất công việc phát sinh) số \d+|(Có phiếu|Phiếu) (tháng|quý) \d+\/\d{4}) [^|]*\|$/);
     for (const word of words) {
       assert.ok(!message.includes(word), `${message} chứa ${word}`);
     }
