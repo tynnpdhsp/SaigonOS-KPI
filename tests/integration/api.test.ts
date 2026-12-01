@@ -103,10 +103,10 @@ test("only personnel staff close a month", async () => {
   assert.equal((reply.json() as { code: string }).code, "SGN03");
 });
 
-test("this month cannot be closed before every task is reviewed", async () => {
+test("this month cannot be closed before it ends and every form is confirmed", async () => {
   const reply = await api(person("dtttam"), "POST", "rpc/close_period", { period: months.get(12) });
   assert.equal(reply.status, 400, reply.body);
-  assert.match(reply.body, /chưa đủ dữ liệu/);
+  assert.match(reply.body, /Chưa tổng hợp và khóa được kết quả tháng 12\/2026/);
 });
 
 test("personnel staff close last month of the sample data", async () => {

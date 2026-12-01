@@ -24,13 +24,16 @@
   "database": "database",
   "processes": "processes",
   "ui": "ui",
+  "snapshots": [
+    { "view": "period_snapshot", "column": "period_end", "rules": [{ "rule": "not_null", "columns": ["closed_at"] }] },
+    { "view": "task_snapshot", "column": "period_end", "rules": [{ "rule": "not_null", "columns": ["closed_at"] }] }
+  ],
   "access": [
     {
       "roles": ["kpi.cong-chuc", "kpi.truong-phong", "kpi.to-chuc-can-bo", "kpi.lanh-dao"]
     },
     {
-      "methods": ["POST"],
-      "paths": ["/rpc/close_period"],
+      "paths": ["/rpc/close_period", "/rpc/close_blockers"],
       "roles": ["kpi.to-chuc-can-bo"]
     },
     {

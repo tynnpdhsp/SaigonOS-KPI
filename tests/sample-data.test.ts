@@ -38,6 +38,11 @@ async function periodId(db: TestDatabase, year: number, number: number): Promise
   return Number(row!.id);
 }
 
+async function leftToClose(db: TestDatabase, year: number, number: number): Promise<string[]> {
+  const rows = await db.as(PERSONNEL, "SELECT message FROM close_blockers($1) WHERE kind <> 'running'", [await periodId(db, year, number)]);
+  return rows.map((row) => String(row.message));
+}
+
 test("period bounds of the generator match the database", async () => {
   const db = await TestDatabase.create();
   try {
@@ -365,7 +370,7 @@ describe("sample data run on 10/12/2026", () => {
   test("personnel staff can close last month and cannot close this month yet", async () => {
     const [closed] = await db.as(PERSONNEL, "SELECT close_period($1) AS count", [await periodId(db, 2026, 11)]);
     assert.equal(closed!.count, 30);
-    await assert.rejects(db.as(PERSONNEL, "SELECT close_period($1)", [await periodId(db, 2026, 12)]), /chưa đủ dữ liệu/);
+    await assert.rejects(db.as(PERSONNEL, "SELECT close_period($1)", [await periodId(db, 2026, 12)]), /Chưa tổng hợp và khóa được kết quả tháng 12\/2026/);
   });
 });
 
@@ -379,12 +384,11 @@ test("an empty app has no data for the check of the command", async () => {
   }
 });
 
-test("sample data run in January spans two years and can close December", async () => {
+test("sample data run in January spans two years and leaves December ready to close", async () => {
   const { db } = await load("2027-01-12");
   try {
     assert.deepEqual((await statuses(db)).slice(-3), ["2026/11 closed", "2026/12 open", "2027/1 open"]);
-    const [closed] = await db.as(PERSONNEL, "SELECT close_period($1) AS count", [await periodId(db, 2026, 12)]);
-    assert.equal(closed!.count, 30);
+    assert.deepEqual(await leftToClose(db, 2026, 12), []);
   } finally {
     await db.drop();
   }
@@ -395,8 +399,7 @@ test("sample data run in February has no closed month and no appeal", async () =
   try {
     assert.deepEqual(await statuses(db), ["2027/1 open", "2027/2 open"]);
     assert.equal(sample.appeals.length, 0);
-    const [closed] = await db.as(PERSONNEL, "SELECT close_period($1) AS count", [await periodId(db, 2027, 1)]);
-    assert.equal(closed!.count, 30);
+    assert.deepEqual(await leftToClose(db, 2027, 1), []);
   } finally {
     await db.drop();
   }

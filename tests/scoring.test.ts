@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { type Caller, type Row, TestDatabase } from "./support/database.ts";
 import { organization, type Organization, type Person } from "./support/fixtures.ts";
-import { general, HANDBOOK_TASKS, leader, period, task } from "./support/work.ts";
+import { confirmForms, general, HANDBOOK_TASKS, leader, period, task } from "./support/work.ts";
 
 let db: TestDatabase;
 let org: Organization;
@@ -156,10 +156,14 @@ test("closing a month freezes its results, even against direct changes in the da
     await task(db, june, person.id, { coefficient: 1, quantity: 1, due: "2026-06-15", done: 1, doneOn: "2026-06-15" });
     await general(db, june, person.id);
   }
-  await assert.rejects(db.as(org.hr.caller, "SELECT close_period($1)", [june]), /chưa đủ dữ liệu/);
+  await assert.rejects(
+    db.as(org.hr.caller, "SELECT close_period($1)", [june]),
+    /Chưa tổng hợp và khóa được kết quả tháng 6\/2026 vì còn 9 việc chưa xong: Phiếu của Giám đốc chưa được gửi; .*; và 4 việc khác$/,
+  );
   for (const person of [org.director, org.deputyDirector, org.headA, org.deputyA, org.headB]) {
     await leader(db, june, person.id);
   }
+  await confirmForms(db, june, org.hr.id);
   await assert.rejects(db.as(org.headA.caller, "SELECT close_period($1)", [june]), /Chỉ tổ chức cán bộ/);
   const [closed] = await db.as(org.hr.caller, "SELECT close_period($1) AS n", [june]);
   assert.equal(closed!.n, everyone.length);
@@ -201,6 +205,7 @@ test("quarter, half-year and year results average the closed months", async () =
       await leader(db, may, person.id);
     }
   }
+  await confirmForms(db, may, org.hr.id);
   await db.as(org.hr.caller, "SELECT close_period($1)", [may]);
   const [row] = await db.as(
     org.staffA1.caller,

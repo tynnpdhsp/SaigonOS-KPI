@@ -59,6 +59,7 @@ test("the api role can call only the functions that the api, the views and the p
       "annual_proposals",
       "average_results",
       "can_evaluate",
+      "close_blockers",
       "close_period",
       "coefficient",
       "current_config",
