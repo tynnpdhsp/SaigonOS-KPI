@@ -61,7 +61,7 @@ export const EMAIL_DOMAIN = "example.com";
 export const STANDARD_HOURS = 2;
 
 export const UNITS: Unit[] = [
-  { code: "SKHCN", name: "Sở Khoa học và Công nghệ tỉnh Bình An" },
+  { code: "SKHCN", name: "Sở Khoa học và Công nghệ tỉnh X" },
   { code: "SKHCN-VP", name: "Văn phòng Sở", parent: "SKHCN" },
   { code: "SKHCN-KHTC", name: "Phòng Kế hoạch - Tài chính", parent: "SKHCN" },
   { code: "SKHCN-QLKH", name: "Phòng Quản lý khoa học", parent: "SKHCN" },
@@ -690,8 +690,8 @@ export interface SampleRequest {
 export const REQUESTS: SampleRequest[] = [
   {
     official: "tbnam", status: "pending", product: "bao-cao-so-lieu", quantity: 1,
-    title: "Cung cấp số liệu doanh nghiệp khoa học và công nghệ cho Sở Kế hoạch và Đầu tư",
-    reason: "Sở Kế hoạch và Đầu tư đề nghị cung cấp số liệu gấp để tổng hợp báo cáo kinh tế - xã hội cuối năm của tỉnh",
+    title: "Cung cấp số liệu doanh nghiệp khoa học và công nghệ cho Sở Tài chính",
+    reason: "Sở Tài chính đề nghị cung cấp số liệu gấp để tổng hợp báo cáo kinh tế - xã hội cuối năm của tỉnh",
   },
   {
     official: "katuan", status: "pending", coefficient: 4, output: "Báo cáo", quantity: 1,

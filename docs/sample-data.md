@@ -44,11 +44,11 @@ Thời điểm khóa kết quả của các tháng đã khóa là lúc chạy l�
 
 ## Cơ quan
 
-Cơ quan giả định là Sở Khoa học và Công nghệ tỉnh Bình An. Sở có Giám đốc, hai Phó Giám đốc, Văn phòng Sở và 4 phòng, tổng cộng 30 công chức. Mã đơn vị được ghi vào thuộc tính `unit` của tài khoản Keycloak.
+Cơ quan giả định là Sở Khoa học và Công nghệ tỉnh X. Sở có Giám đốc, hai Phó Giám đốc, Văn phòng Sở và 4 phòng, tổng cộng 30 công chức. Mã đơn vị được ghi vào thuộc tính `unit` của tài khoản Keycloak.
 
 | Mã đơn vị | Tên |
 |---|---|
-| `SKHCN` | Sở Khoa học và Công nghệ tỉnh Bình An |
+| `SKHCN` | Sở Khoa học và Công nghệ tỉnh X |
 | `SKHCN-VP` | Văn phòng Sở |
 | `SKHCN-KHTC` | Phòng Kế hoạch - Tài chính |
 | `SKHCN-QLKH` | Phòng Quản lý khoa học |
