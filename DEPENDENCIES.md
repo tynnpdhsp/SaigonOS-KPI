@@ -84,20 +84,28 @@ Các thư viện này được đóng gói vào giao diện của ứng dụng. 
 | csstype | 3.2.4 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/csstype/v/3.2.4 |
 | dayjs | 1.11.23 | MIT | Định dạng ngày giờ theo tiếng Việt cho các thành phần của Ant Design | https://www.npmjs.com/package/dayjs/v/1.11.23 |
 | events | 3.3.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/events/v/3.3.0 |
+| fflate | 0.8.3 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/fflate/v/0.8.3 |
+| graceful-fs | 4.2.12 | BlueOak-1.0.0 | Phụ thuộc gián tiếp | https://www.npmjs.com/package/graceful-fs/v/4.2.12 |
 | is-mobile | 5.0.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/is-mobile/v/5.0.0 |
 | json2mq | 0.2.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/json2mq/v/0.2.0 |
 | keycloak-js | 26.2.5 | Apache-2.0 | Đăng nhập bằng Keycloak theo luồng Authorization Code với PKCE | https://www.npmjs.com/package/keycloak-js/v/26.2.5 |
 | long | 5.3.2 | Apache-2.0 | Phụ thuộc gián tiếp | https://www.npmjs.com/package/long/v/5.3.2 |
+| node-int64 | 0.4.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/node-int64/v/0.4.0 |
 | protobufjs | 7.6.6 | BSD-3-Clause | Phụ thuộc gián tiếp | https://www.npmjs.com/package/protobufjs/v/7.6.6 |
 | react | 19.3.1 | MIT | Thư viện dựng giao diện | https://www.npmjs.com/package/react/v/19.3.1 |
 | react-dom | 19.3.1 | MIT | Hiển thị giao diện React trong trình duyệt | https://www.npmjs.com/package/react-dom/v/19.3.1 |
 | react-is | 19.3.1 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/react-is/v/19.3.1 |
+| read-excel-file | 9.3.20 | MIT | Đọc file Excel danh mục sản phẩm ngay trong trình duyệt | https://www.npmjs.com/package/read-excel-file/v/9.3.20 |
+| saxen | 11.2.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/saxen/v/11.2.0 |
 | scheduler | 0.28.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/scheduler/v/0.28.0 |
 | scroll-into-view-if-needed | 3.2.1 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/scroll-into-view-if-needed/v/3.2.1 |
 | string-convert | 0.2.1 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/string-convert/v/0.2.1 |
 | stylis | 4.4.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/stylis/v/4.4.0 |
 | throttle-debounce | 5.0.2 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/throttle-debounce/v/5.0.2 |
 | undici-types | 7.24.6 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/undici-types/v/7.24.6 |
+| unzipper-esm | 0.13.3 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/unzipper-esm/v/0.13.3 |
+| worker-f | 0.1.25 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/worker-f/v/0.1.25 |
+| write-excel-file | 4.1.1 | MIT | Tạo file Excel mẫu của danh mục sản phẩm để người dùng tải về | https://www.npmjs.com/package/write-excel-file/v/4.1.1 |
 
 ## Công cụ phát triển
 
@@ -116,7 +124,7 @@ Các công cụ này chỉ dùng khi phát triển và khi chạy CI. Chúng kh�
 ## Quy tắc về giấy phép
 
 - Mỗi thư viện và công cụ giữ nguyên giấy phép gốc.
-- Thư viện đi kèm ứng dụng chỉ được dùng các giấy phép 0BSD, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC và MIT.
+- Thư viện đi kèm ứng dụng chỉ được dùng các giấy phép 0BSD, Apache-2.0, BlueOak-1.0.0, BSD-2-Clause, BSD-3-Clause, ISC và MIT.
 - Công cụ phát triển được dùng thêm MPL-2.0. Các công cụ này không được phân phối cùng ứng dụng nên không ảnh hưởng đến giấy phép Apache-2.0 của ứng dụng.
 - Lệnh `npm run deps -- --check` báo lỗi khi gặp giấy phép khác, khi thư viện khai báo trực tiếp chưa có mô tả hoặc khi file này lệch với lock file.
 - Ứng dụng không sao chép và không sửa mã nguồn của dự án khác.
