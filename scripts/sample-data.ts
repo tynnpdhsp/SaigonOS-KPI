@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { EMAIL_DOMAIN, PEOPLE, UNITS, type Person } from "./sample/data.ts";
+import { type Account, EMAIL_DOMAIN, MANAGING_BODY, PEOPLE, SUPERIOR, UNITS } from "./sample/data.ts";
 import {
   buildSample,
   type Calendar,
@@ -34,6 +34,7 @@ Lệnh chạy trên máy chủ đang chạy SaigonOS, sau khi đã cài đặt �
   --today  Ngày dùng để chia tháng, mặc định là ngày hiện tại của cơ sở dữ liệu`;
 
 const FILES = new URL("./sample/files/", import.meta.url);
+const ACCOUNTS: Account[] = [...PEOPLE, SUPERIOR];
 
 interface User {
   id: string;
@@ -135,7 +136,7 @@ class Keycloak {
   }
 }
 
-function representation(person: Person): Record<string, unknown> {
+function representation(person: Account): Record<string, unknown> {
   return {
     username: person.username,
     enabled: true,
@@ -200,6 +201,7 @@ function summary(sample: Sample, passwords: Map<string, string>, files: number, 
   const lines = [
     `Đã tạo dữ liệu mẫu theo ngày ${sample.today.split("-").reverse().join("/")}.`,
     `- Cơ quan: ${agency.name}, gồm ${UNITS.length - 1} đơn vị và ${PEOPLE.length} công chức.`,
+    `- Cơ quan quản lý: ${MANAGING_BODY.name}. ${SUPERIOR.title} ${fullName(SUPERIOR)} theo dõi, đánh giá và xếp loại Giám đốc.`,
     `- Danh mục sản phẩm ${approved} đã được phê duyệt. Danh mục năm ${sample.draftYear} là bản nháp.`,
     closed.length > 0
       ? `- Tháng ${label(closed[0]!)} đến tháng ${label(closed.at(-1)!)} đã tổng hợp và khóa kết quả.`
@@ -218,7 +220,7 @@ function summary(sample: Sample, passwords: Map<string, string>, files: number, 
     "Tài khoản đăng nhập. Mật khẩu chỉ hiện một lần ở đây:",
     table([
       ["Tài khoản", "Mật khẩu", "Họ và tên", "Chức vụ", "Đơn vị", "Role"],
-      ...PEOPLE.map((person) => [person.username, passwords.get(person.username)!, fullName(person), person.title, person.unit, person.roles.join(", ")]),
+      ...ACCOUNTS.map((person) => [person.username, passwords.get(person.username)!, fullName(person), person.title, person.unit, person.roles.join(", ")]),
     ]),
   ];
   return lines.join("\n");
@@ -248,7 +250,7 @@ async function main(): Promise<void> {
 
   const keycloak = new Keycloak(env.SAIGONOS_KEYCLOAK_PORT ?? "", env.KEYCLOAK_ADMIN_PASSWORD ?? "");
   const roles = new Map<string, unknown>();
-  for (const name of new Set(PEOPLE.flatMap((person) => person.roles))) {
+  for (const name of new Set(ACCOUNTS.flatMap((person) => person.roles))) {
     const response = await keycloak.call("GET", `/roles/${encodeURIComponent(name)}`);
     if (response.status === 404) {
       fail(`Keycloak chưa có realm role ${name}. Hãy chạy lệnh saigonos apply trong thư mục của ứng dụng trước.`);
@@ -256,7 +258,7 @@ async function main(): Promise<void> {
     roles.set(name, await response.json());
   }
   const existing = new Map<string, User>();
-  for (const person of PEOPLE) {
+  for (const person of ACCOUNTS) {
     const response = await keycloak.call("GET", `/users?exact=true&username=${encodeURIComponent(person.username)}`);
     const [user] = (await response.json()) as User[];
     if (user) {
@@ -273,7 +275,7 @@ async function main(): Promise<void> {
   const passwords = new Map<string, string>();
   let files = new Map<string, string>();
   try {
-    for (const person of PEOPLE) {
+    for (const person of ACCOUNTS) {
       const secret = password();
       let id = existing.get(person.username)?.id;
       if (id) {
