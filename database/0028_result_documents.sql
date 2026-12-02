@@ -52,6 +52,15 @@ RETURN (
     WHERE officials.id = document_header.official
 );
 
+CREATE FUNCTION user_ids(officials integer[]) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = ''
+RETURN (
+    SELECT coalesce(jsonb_agg(DISTINCT person.user_id), '[]')
+    FROM kpi.officials AS person
+    WHERE person.id = ANY (user_ids.officials) AND person.user_id IS NOT NULL
+);
+
 CREATE FUNCTION monthly_document(period integer, official integer) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = ''
@@ -112,6 +121,7 @@ BEGIN
         'submitted_at', form.submitted_at,
         'confirmed_at', form.confirmed_at,
         'evaluator', kpi.name_of(form.confirmed_by),
+        'share_with', kpi.user_ids(ARRAY[official, form.confirmed_by, revision.decided_by]),
         'revision', CASE WHEN revision.id IS NOT NULL THEN jsonb_build_object(
             'appeal', revision.appeal_id,
             'reason', revision.reason,
@@ -173,6 +183,7 @@ BEGIN
         'decision_number', rating.decision_number,
         'decision_date', rating.decision_date,
         'rater', kpi.name_of(rating.decided_by),
+        'share_with', kpi.user_ids(ARRAY[official, rating.decided_by]),
         'appeal', rating.appeal_id
     );
 END
