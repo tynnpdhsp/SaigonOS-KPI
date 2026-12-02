@@ -9,7 +9,7 @@
                   id="assignment_definitions" targetNamespace="https://saigonos.example/kpi">
   <bpmn:process id="kpi.assignment" name="Giao công việc, nộp và duyệt sản phẩm" isExecutable="true"
                 operaton:historyTimeToLive="P400D"
-                operaton:candidateStarterGroups="kpi.cong-chuc,kpi.truong-phong,kpi.to-chuc-can-bo,kpi.lanh-dao">
+                operaton:candidateStarterGroups="kpi.cong-chuc,kpi.truong-phong,kpi.lanh-dao,kpi.cap-tren">
     <bpmn:startEvent id="start" name="Giao công việc hoặc đề xuất">
       <bpmn:extensionElements>
         <operaton:formData>

@@ -19,6 +19,10 @@
     {
       "name": "kpi.lanh-dao",
       "description": "Xem kết quả của cả cơ quan, quyết định xếp loại năm và giải quyết kiến nghị"
+    },
+    {
+      "name": "kpi.cap-tren",
+      "description": "Theo dõi, đánh giá và xếp loại người đứng đầu cơ quan"
     }
   ],
   "database": "database",
@@ -27,7 +31,7 @@
   "snapshots": [{ "view": "period_snapshot", "column": "period_end", "rules": [{ "rule": "not_null", "columns": ["closed_at"] }] }],
   "access": [
     {
-      "roles": ["kpi.cong-chuc", "kpi.truong-phong", "kpi.to-chuc-can-bo", "kpi.lanh-dao"]
+      "roles": ["kpi.cong-chuc", "kpi.truong-phong", "kpi.to-chuc-can-bo", "kpi.lanh-dao", "kpi.cap-tren"]
     },
     {
       "paths": ["/rpc/close_period", "/rpc/close_blockers"],
@@ -54,12 +58,12 @@
     {
       "methods": ["POST", "PATCH", "PUT", "DELETE"],
       "paths": ["/assignments"],
-      "roles": ["kpi.truong-phong", "kpi.lanh-dao", "kpi.to-chuc-can-bo"]
+      "roles": ["kpi.truong-phong", "kpi.lanh-dao", "kpi.cap-tren"]
     },
     {
       "methods": ["POST"],
       "paths": ["/rpc/review_assignment", "/rpc/handle_unable", "/rpc/decide_request"],
-      "roles": ["kpi.truong-phong", "kpi.lanh-dao", "kpi.to-chuc-can-bo"]
+      "roles": ["kpi.truong-phong", "kpi.lanh-dao", "kpi.cap-tren"]
     }
   ]
 }
