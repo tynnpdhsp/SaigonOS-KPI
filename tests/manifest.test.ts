@@ -80,3 +80,16 @@ test("only the agency head and the head of the managing body post annual decisio
   const decisions = manifest.access.find((rule) => rule.paths?.includes("/annual_ratings"));
   assert.deepEqual(decisions, { methods: ["POST"], paths: ["/annual_ratings"], roles: ["kpi.lanh-dao", "kpi.cap-tren"] });
 });
+
+test("only evaluators and raters answer appeals, and decisions on appeals reach the lake in the month they are made", () => {
+  const appeals = manifest.access.find((rule) => rule.paths?.includes("/rpc/decide_appeal"));
+  assert.deepEqual(appeals, { methods: ["POST"], paths: ["/rpc/decide_appeal"], roles: ["kpi.truong-phong", "kpi.lanh-dao", "kpi.cap-tren"] });
+  const snapshots = (manifest as unknown as { snapshots: { view: string; column: string }[] }).snapshots;
+  assert.deepEqual(
+    snapshots.map((item) => [item.view, item.column]),
+    [
+      ["period_snapshot", "period_end"],
+      ["revision_snapshot", "decided_at"],
+    ],
+  );
+});

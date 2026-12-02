@@ -68,6 +68,7 @@ test("the api role can call only the functions that the api, the views and the p
       "dashboard_people",
       "dashboard_summary",
       "dashboard_trend",
+      "decide_appeal",
       "decide_request",
       "handle_unable",
       "leading_indicators",

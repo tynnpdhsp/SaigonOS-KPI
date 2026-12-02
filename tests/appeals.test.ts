@@ -3,29 +3,13 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { TestDatabase } from "./support/database.ts";
 import { organization, type Organization } from "./support/fixtures.ts";
+import { closeMonth } from "./support/results.ts";
 
 let db: TestDatabase;
 let org: Organization;
 let closed: number;
 let open: number;
 const YEAR = 2031;
-
-async function closeMonth(number: number, totals: Map<number, number>): Promise<number> {
-  const [row] = await db.owner("INSERT INTO periods (year, number) VALUES ($1, $2) RETURNING id", [YEAR, number]);
-  const id = Number(row!.id);
-  const statements: [string, unknown[]][] = [[`SET LOCAL kpi.closing = '${id}'`, []]];
-  for (const [official, total] of totals) {
-    statements.push([
-      `INSERT INTO period_results (period_id, official_id, unit_id, role, absent, assigned, completed, on_time, quality,
-           result_points, general_points, total, score_level)
-       SELECT $1, id, unit_id, role, false, 1, 1, 1, 1, $3 - 28, 28, $3, 'good' FROM officials WHERE id = $2`,
-      [id, official, total],
-    ]);
-  }
-  statements.push(["UPDATE periods SET status = 'closed', closed_at = now(), config_version_id = 1 WHERE id = $1", [id]]);
-  await db.ownerTransaction(statements);
-  return id;
-}
 
 async function notices(recipient: string, key: string): Promise<{ title: string; body: string | null }[]> {
   const rows = await db.superuser(
@@ -57,7 +41,7 @@ before(async () => {
   org = await organization(db);
   await db.owner("UPDATE officials SET started_on = '2020-01-01'");
   const everyone = [org.director, org.deputyDirector, org.headA, org.deputyA, org.staffA1, org.staffA2, org.headB, org.staffB1, org.hr];
-  closed = await closeMonth(10, new Map(everyone.map((person) => [person.id, 80])));
+  closed = await closeMonth(db, YEAR, 10, new Map(everyone.map((person) => [person.id, 80])));
   const [row] = await db.owner("INSERT INTO periods (year, number) VALUES ($1, 11) RETURNING id", [YEAR]);
   open = Number(row!.id);
   await db.as(

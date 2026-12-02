@@ -28,7 +28,10 @@
   "database": "database",
   "processes": "processes",
   "ui": "ui",
-  "snapshots": [{ "view": "period_snapshot", "column": "period_end", "rules": [{ "rule": "not_null", "columns": ["closed_at"] }] }],
+  "snapshots": [
+    { "view": "period_snapshot", "column": "period_end", "rules": [{ "rule": "not_null", "columns": ["closed_at"] }] },
+    { "view": "revision_snapshot", "column": "decided_at", "rules": [{ "rule": "range", "column": "total", "min": 0, "max": 100 }] }
+  ],
   "access": [
     {
       "roles": ["kpi.cong-chuc", "kpi.truong-phong", "kpi.to-chuc-can-bo", "kpi.lanh-dao", "kpi.cap-tren"]
@@ -49,6 +52,11 @@
       "methods": ["POST"],
       "paths": ["/annual_ratings"],
       "roles": ["kpi.lanh-dao", "kpi.cap-tren"]
+    },
+    {
+      "methods": ["POST"],
+      "paths": ["/rpc/decide_appeal"],
+      "roles": ["kpi.truong-phong", "kpi.lanh-dao", "kpi.cap-tren"]
     },
     {
       "methods": ["POST", "PATCH", "PUT", "DELETE"],
