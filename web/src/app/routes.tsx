@@ -5,20 +5,25 @@ import {
   CommentOutlined,
   DashboardOutlined,
   FileDoneOutlined,
+  FileProtectOutlined,
   LineChartOutlined,
   LockOutlined,
   MessageOutlined,
   ProfileOutlined,
   RiseOutlined,
+  SolutionOutlined,
   TableOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
 import type { ComponentType, ReactNode } from "react";
 import type { Directory } from "../model/types";
+import { AnnualDossier } from "../pages/AnnualDossier";
+import { AnnualRatings } from "../pages/AnnualRatings";
 import { AppealDetail } from "../pages/AppealDetail";
 import { Closing } from "../pages/Closing";
 import { Dashboard } from "../pages/Dashboard";
 import { FormDetail } from "../pages/FormDetail";
+import { MyAnnual } from "../pages/MyAnnual";
 import { MyAppeals } from "../pages/MyAppeals";
 import { MyForm } from "../pages/MyForm";
 import { MyScores } from "../pages/MyScores";
@@ -63,6 +68,7 @@ const ROUTES: RouteSpec[] = [
   { path: "my-tasks", label: "Công việc của tôi", icon: <ProfileOutlined />, group: "Cá nhân", page: MyWork, visible: personal },
   { path: "my-forms", label: "Phiếu của tôi", icon: <FileDoneOutlined />, group: "Cá nhân", page: MyForm, visible: personal },
   { path: "my-scores", label: "Điểm của tôi", icon: <LineChartOutlined />, group: "Cá nhân", page: MyScores, visible: personal },
+  { path: "annual", label: "Xếp loại năm của tôi", icon: <FileProtectOutlined />, group: "Cá nhân", page: MyAnnual, visible: personal },
   { path: "my-appeals", label: "Kiến nghị của tôi", icon: <CommentOutlined />, group: "Cá nhân", page: MyAppeals, visible: personal },
   { path: "team-tasks", label: teamLabel, icon: <TeamOutlined />, group: "Giao việc và đánh giá", page: UnitWork, visible: evaluator },
   { path: "team-forms", label: "Phiếu cần xác nhận", icon: <AuditOutlined />, group: "Giao việc và đánh giá", page: TeamForms, visible: evaluator },
@@ -92,6 +98,14 @@ const ROUTES: RouteSpec[] = [
     visible: (directory) => directory.heads || overview(directory),
   },
   {
+    path: "annual-ratings",
+    label: "Xếp loại năm",
+    icon: <SolutionOutlined />,
+    group: "Tổng hợp",
+    page: AnnualRatings,
+    visible: (directory) => directory.personnel || directory.leader || directory.superior,
+  },
+  {
     path: "closing",
     label: "Tổng hợp và khóa kỳ",
     icon: <LockOutlined />,
@@ -103,6 +117,8 @@ const ROUTES: RouteSpec[] = [
   { path: "requests", label: "Đề xuất công việc phát sinh", page: RequestDetail, pattern: /^requests\/\d+$/ },
   { path: "forms", label: "Phiếu theo dõi, đánh giá", page: FormDetail, pattern: /^forms\/\d+\/\d+$/ },
   { path: "appeals", label: "Kiến nghị", page: AppealDetail, pattern: /^appeals\/\d+$/ },
+  { path: "annual", label: "Xếp loại năm của tôi", page: MyAnnual, pattern: /^annual\/\d+$/ },
+  { path: "annual-ratings", label: "Hồ sơ xếp loại năm", page: AnnualDossier, pattern: /^annual-ratings\/\d+$/ },
 ];
 
 export function currentPath(): string {

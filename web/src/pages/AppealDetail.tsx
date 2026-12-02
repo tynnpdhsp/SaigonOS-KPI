@@ -13,29 +13,19 @@ import { ResultVersions, type VersionRow } from "../components/ResultVersions";
 import { Strip } from "../components/Strip";
 import { useLiveVersion } from "../hooks/useLiveVersion";
 import { useLoad } from "../hooks/useLoad";
+import { allowedLevels } from "../model/annual";
 import { APPEAL_STATE, appealStateOf, appealSubject } from "../model/status";
 import type { AnnualProposal, AnnualRating, AppealCase, LevelCode, ResultDocument, ResultRevision, Score } from "../model/types";
+import { DOCUMENT_FIELDS } from "../services/annual";
 import { get } from "../services/api";
 import { startAppeal } from "../services/workflow";
 import { date, dateTime, dueNote, today } from "../utils/format";
-
-const DOCUMENT_FIELDS = "select=id,kind,official_id,period_id,year,version,file_id,created_by,created_at";
 
 interface Versions {
   rows: VersionRow[];
   documents: ResultDocument[];
   standing: Standing | undefined;
   levels?: LevelCode[];
-}
-
-function allowedLevels(proposal: AnnualProposal | undefined): LevelCode[] | undefined {
-  if (!proposal) {
-    return undefined;
-  }
-  if (!proposal.eligible || !proposal.proposed_level) {
-    return [];
-  }
-  return proposal.capped || proposal.proposed_level === "excellent" ? ["excellent", "good"] : [proposal.proposed_level];
 }
 
 async function monthlyVersions(appeal: AppealCase): Promise<Versions> {

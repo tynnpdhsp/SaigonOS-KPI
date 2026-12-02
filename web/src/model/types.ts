@@ -216,9 +216,44 @@ export interface AnnualRating {
 
 export interface AnnualProposal {
   official_id: number;
+  periods: number;
+  months: number;
+  average: number | null;
   eligible: boolean;
+  forced_fail: boolean;
   proposed_level: LevelCode | null;
   capped: boolean;
+  tied: boolean;
+  limited_by_org: boolean;
+}
+
+export interface AnnualForm {
+  official_id: number;
+  year: number;
+  self_level: LevelCode;
+  submitted_at: string;
+}
+
+export interface AnnualDossier {
+  official_id: number;
+  year: number;
+  minutes_file: string | null;
+  party_file: string | null;
+  proposed_level: LevelCode | null;
+  proposal_note: string | null;
+  proposed_by: number | null;
+  proposed_at: string | null;
+  updated_at: string;
+}
+
+export interface PublishedRating {
+  official_id: number;
+  full_name: string;
+  title: string;
+  unit_name: string;
+  level: LevelCode;
+  decision_number: string;
+  decision_date: string;
 }
 
 export interface ResultDocument {

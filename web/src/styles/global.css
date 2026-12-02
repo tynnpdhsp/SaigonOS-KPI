@@ -1221,3 +1221,44 @@ body {
   justify-content: space-between;
   gap: 8px 16px;
 }
+
+.top-gap {
+  margin-top: 16px;
+}
+
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #eef0f3;
+  background: #ecfdf5;
+}
+
+.bulk-bar > span {
+  margin-inline-end: 4px;
+  font-weight: 500;
+}
+
+.dossier-file {
+  margin-top: 20px;
+}
+
+.dossier-file-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.decision-list {
+  max-height: 240px;
+  margin: 6px 0 12px;
+  overflow-y: auto;
+}
+
+.annual-steps .ant-steps-item-content {
+  color: #475569;
+}

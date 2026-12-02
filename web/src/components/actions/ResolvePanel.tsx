@@ -158,7 +158,7 @@ export function ResolvePanel({ appeal, standing, levels, onDone }: Props) {
               <Input placeholder="Ví dụ 130/QĐ-SKHCN" />
             </Form.Item>
             <Form.Item name="decision_date" label="Ngày ký" rules={[{ required: true, message: "Hãy chọn ngày ký" }]}>
-              <DatePicker format="DD/MM/YYYY" style={full} />
+              <DatePicker format="DD/MM/YYYY" placeholder="Chọn ngày" style={full} />
             </Form.Item>
           </div>
           <Form.Item name="handling" label="Đề xuất phương án xử lý (nếu có)" rules={[{ max: 4000, message: "Tối đa 4000 ký tự" }]}>
