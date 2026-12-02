@@ -193,3 +193,9 @@ export const RATING_LEVELS: Record<LevelCode, string> = {
   pass: "Hoàn thành nhiệm vụ",
   fail: "Không hoàn thành nhiệm vụ",
 };
+
+export const CATALOG_STATE: Record<"draft" | "submitted" | "approved", { label: string; color: string }> = {
+  draft: { label: "Bản nháp", color: "default" },
+  submitted: { label: "Chờ phê duyệt", color: "gold" },
+  approved: { label: "Đã phê duyệt", color: "green" },
+};

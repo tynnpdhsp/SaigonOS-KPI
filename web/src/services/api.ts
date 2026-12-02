@@ -56,7 +56,8 @@ export async function patch<T>(path: string, body: unknown): Promise<T> {
 }
 
 export async function rpc<T>(name: string, body: Record<string, unknown>): Promise<T> {
-  return (await (await send(`${API}rpc/${name}`, { method: "POST", body: JSON.stringify(body) })).json()) as T;
+  const text = await (await send(`${API}rpc/${name}`, { method: "POST", body: JSON.stringify(body) })).text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 export async function remove(path: string): Promise<void> {

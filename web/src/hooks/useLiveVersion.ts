@@ -7,7 +7,7 @@ export function useLiveVersion(): number {
   useEffect(
     () =>
       onMessage((message) => {
-        if (["assignment", "request", "form", "scores", "period", "appeal", "document", "annual"].some((key) => key in message)) {
+        if (["assignment", "request", "form", "scores", "period", "appeal", "document", "annual", "catalog"].some((key) => key in message)) {
           setVersion((value) => value + 1);
         }
       }),

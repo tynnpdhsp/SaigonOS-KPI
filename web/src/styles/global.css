@@ -1262,3 +1262,28 @@ body {
 .annual-steps .ant-steps-item-content {
   color: #475569;
 }
+
+.print-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.groups-form {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.groups-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@media (max-width: 575px) {
+  .groups-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

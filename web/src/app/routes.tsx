@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
+  AppstoreOutlined,
   AuditOutlined,
   BarChartOutlined,
   CommentOutlined,
@@ -20,6 +21,8 @@ import type { Directory } from "../model/types";
 import { AnnualDossier } from "../pages/AnnualDossier";
 import { AnnualRatings } from "../pages/AnnualRatings";
 import { AppealDetail } from "../pages/AppealDetail";
+import { CatalogDetail } from "../pages/CatalogDetail";
+import { Catalogs } from "../pages/Catalogs";
 import { Closing } from "../pages/Closing";
 import { Dashboard } from "../pages/Dashboard";
 import { FormDetail } from "../pages/FormDetail";
@@ -81,6 +84,14 @@ const ROUTES: RouteSpec[] = [
     visible: evaluator,
   },
   {
+    path: "catalogs",
+    label: "Danh mục sản phẩm",
+    icon: <AppstoreOutlined />,
+    group: "Giao việc và đánh giá",
+    page: Catalogs,
+    visible: (directory) => directory.personnel || directory.leader || directory.superior,
+  },
+  {
     path: "progress",
     label: "Theo dõi tiến độ",
     icon: <RiseOutlined />,
@@ -107,7 +118,7 @@ const ROUTES: RouteSpec[] = [
   },
   {
     path: "closing",
-    label: "Tổng hợp và khóa kỳ",
+    label: (directory) => (directory.periods.at(-1)?.kind === "quarter" ? "Khóa kết quả quý" : "Khóa kết quả tháng"),
     icon: <LockOutlined />,
     group: "Tổng hợp",
     page: Closing,
@@ -119,6 +130,7 @@ const ROUTES: RouteSpec[] = [
   { path: "appeals", label: "Kiến nghị", page: AppealDetail, pattern: /^appeals\/\d+$/ },
   { path: "annual", label: "Xếp loại năm của tôi", page: MyAnnual, pattern: /^annual\/\d+$/ },
   { path: "annual-ratings", label: "Hồ sơ xếp loại năm", page: AnnualDossier, pattern: /^annual-ratings\/\d+$/ },
+  { path: "catalogs", label: "Danh mục sản phẩm", page: CatalogDetail, pattern: /^catalogs\/\d+$/ },
 ];
 
 export function currentPath(): string {

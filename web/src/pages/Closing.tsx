@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { App, Button, Popconfirm, Skeleton, Table, Tag } from "antd";
+import { App, Button, Popconfirm, Progress, Skeleton, Table, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useState } from "react";
 import { useDirectory } from "../app/directory";
@@ -17,6 +17,7 @@ import { useQueryParam } from "../hooks/useQueryParam";
 import { pendingPeriod, periodName } from "../model/status";
 import type { Blocker, Config, DashboardSummary, Period } from "../model/types";
 import { get, rpc } from "../services/api";
+import { missingDocuments, printMissingForms } from "../services/documents";
 import { date, dateTime, number, points } from "../utils/format";
 
 interface Stored extends Period {
@@ -38,6 +39,7 @@ export function Closing({ go }: PageProps) {
   const { message } = App.useApp();
   const version = useLiveVersion();
   const [busy, setBusy] = useState(false);
+  const [printing, setPrinting] = useState<{ done: number; total: number }>();
   const [periodParam, setPeriodParam] = useQueryParam("period");
   const fallback = pendingPeriod(periods, current);
   const periodId = periods.some((item) => item.id === Number(periodParam)) ? Number(periodParam) : fallback?.id;
@@ -49,12 +51,15 @@ export function Closing({ go }: PageProps) {
     if (!period) {
       return undefined;
     }
-    const [blockers, summaries, configs] = await Promise.all([
-      period.status === "open" ? get<Blocker[]>(`rpc/close_blockers?period=${periodId}`) : Promise.resolve([]),
+    const closed = period.status === "closed";
+    const [blockers, summaries, configs, missing, printed] = await Promise.all([
+      closed ? Promise.resolve([]) : get<Blocker[]>(`rpc/close_blockers?period=${periodId}`),
       get<DashboardSummary[]>(`rpc/dashboard_summary?period=${periodId}`),
       period.config_version_id ? get<Config[]>(`config_versions?id=eq.${period.config_version_id}`) : Promise.resolve([]),
+      closed ? missingDocuments(periodId) : Promise.resolve([]),
+      closed ? get<{ id: number }[]>(`result_documents?kind=eq.monthly&period_id=eq.${periodId}&select=id`) : Promise.resolve([]),
     ]);
-    return { period, blockers, summary: summaries[0], config: configs[0] };
+    return { period, blockers, summary: summaries[0], config: configs[0], missing, printed: printed.length };
   }, [periodId, version]);
 
   if (loaded.error) {
@@ -73,12 +78,28 @@ export function Closing({ go }: PageProps) {
     try {
       const count = await rpc<number>("close_period", { period: period.id });
       message.success(`Đã tổng hợp và khóa kết quả ${periodName(period).toLowerCase()} của ${count} công chức.`);
-      setTimeout(() => location.reload(), 1200);
+      await print();
+      setTimeout(() => location.reload(), 1500);
     } catch (error) {
       message.error((error as Error).message);
       loaded.reload();
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function print() {
+    if (!period) {
+      return;
+    }
+    try {
+      const printed = await printMissingForms(period.id, (done, total) => setPrinting({ done, total }));
+      message.success(`Đã in ${printed} phiếu Mẫu 01 và lưu vào kho file.`);
+    } catch (error) {
+      message.warning(`Chưa in hết phiếu Mẫu 01: ${(error as Error).message}`);
+    } finally {
+      setPrinting(undefined);
+      loaded.reload();
     }
   }
 
@@ -123,8 +144,8 @@ export function Closing({ go }: PageProps) {
   return (
     <>
       <PageHead
-        title="Tổng hợp và khóa kỳ"
-        text="Tổng hợp và khóa kết quả khi mọi công việc đã có quyết định và mọi phiếu đã được xác nhận."
+        title={`Tổng hợp và khóa kết quả ${periods.at(-1)?.kind === "quarter" ? "quý" : "tháng"}`}
+        text="Kết quả được khóa khi mọi công việc đã có quyết định và mọi phiếu đã được xác nhận. Sau đó trình duyệt in phiếu Mẫu 01 của từng công chức."
       >
         <PeriodSelect value={periodId} onChange={(id) => setPeriodParam(String(id))} />
       </PageHead>
@@ -155,14 +176,36 @@ export function Closing({ go }: PageProps) {
                   value: `${number(data.summary?.scored ?? 0, 0)}/${number(data.summary?.officials ?? 0, 0)} người`,
                 },
                 { label: period.status === "open" ? "Điểm trung bình tạm tính" : "Điểm trung bình", value: points(data.summary?.average) },
+                ...(period.status === "closed"
+                  ? [{ label: "Phiếu Mẫu 01 đã in", value: `${number(data.printed, 0)}/${number(data.printed + data.missing.length, 0)} phiếu` }]
+                  : []),
                 ...(period.closed_at && data.config
                   ? [{ label: "Cấu hình đã dùng", value: `Phiên bản ${data.config.id}: ${data.config.note}`, wide: true }]
                   : []),
               ]}
             />
-            {period.status === "closed" ? (
+            {printing ? (
+              <div className="print-progress">
+                <span>Đang in phiếu Mẫu 01 của từng công chức. Giữ trang này mở tới khi in xong.</span>
+                <Progress
+                  percent={Math.round((printing.done / printing.total) * 100)}
+                  strokeColor="#047857"
+                  format={() => `${printing.done}/${printing.total} phiếu`}
+                />
+              </div>
+            ) : period.status === "closed" && data.missing.length > 0 ? (
+              <Strip tone="warn">
+                <div className="strip-row">
+                  <span>Còn {data.missing.length} phiếu Mẫu 01 chưa in. Trình duyệt in từng phiếu theo kết quả hiện hành rồi lưu vào kho file.</span>
+                  <Button type="primary" onClick={() => void print()}>
+                    In tiếp {data.missing.length} phiếu
+                  </Button>
+                </div>
+              </Strip>
+            ) : period.status === "closed" ? (
               <Strip tone="ok">
-                Điểm của {periodName(period).toLowerCase()} không thay đổi được nữa. Mỗi công chức đã nhận thông báo kết quả của mình.
+                Điểm của {periodName(period).toLowerCase()} không thay đổi được nữa. Mỗi công chức đã nhận thông báo kết quả và tải được phiếu Mẫu 01 của
+                mình.
               </Strip>
             ) : blockers.length === 0 ? (
               <Strip tone="ok">Đã đủ điều kiện tổng hợp và khóa kết quả {periodName(period).toLowerCase()}.</Strip>
@@ -175,7 +218,7 @@ export function Closing({ go }: PageProps) {
               <div className="form-actions">
                 <Popconfirm
                   title={`Tổng hợp và khóa kết quả ${unit}?`}
-                  description="Sau khi khóa, kết quả của kỳ không sửa được nữa. Mỗi công chức nhận thông báo kết quả của mình."
+                  description="Sau khi khóa, kết quả của kỳ không sửa được nữa. Trình duyệt in phiếu Mẫu 01 của từng công chức ngay sau đó."
                   okText="Tổng hợp và khóa"
                   cancelText="Không"
                   onConfirm={close}

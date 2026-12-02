@@ -268,6 +268,47 @@ export interface ResultDocument {
   created_at: string;
 }
 
+export interface Catalog {
+  id: number;
+  year: number;
+  name: string;
+  status: "draft" | "submitted" | "approved";
+  standard_hours: number | null;
+  submitted_by: number | null;
+  submitted_at: string | null;
+  approved_at: string | null;
+}
+
+export interface ComplexityGroup {
+  catalog_id: number;
+  level: number;
+  max_points: number;
+  description: string | null;
+}
+
+export interface CatalogProduct {
+  id: number;
+  catalog_id: number;
+  level: number;
+  task: string;
+  detail: string | null;
+  output: string;
+  points: number;
+  is_standard: boolean;
+  max_points: number;
+  coefficient: number | null;
+  needs_file: boolean;
+}
+
+export interface CatalogReview {
+  id: number;
+  catalog_id: number;
+  action: "submit" | "return" | "approve";
+  reason: string | null;
+  acted_by: number | null;
+  acted_at: string;
+}
+
 export interface Config {
   id: number;
   note: string;
