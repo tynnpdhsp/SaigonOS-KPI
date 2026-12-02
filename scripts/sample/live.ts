@@ -148,42 +148,59 @@ export class Portal {
     );
   }
 
-  async send(upload: Upload, content: Blob, reviewer: string): Promise<string> {
-    const declared = await this.call(
-      upload.owner,
-      "POST",
-      "/core/files",
-      JSON.stringify({ name: upload.name, type: "application/pdf", size: content.size }),
-      "application/json",
-    );
+  async rpc<T>(username: string, name: string, body: Record<string, unknown>): Promise<T> {
+    const reply = await this.call(username, "POST", `/apps/${CLIENT}/api/rpc/${name}`, JSON.stringify(body), "application/json");
+    if (!reply.ok) {
+      fail(`API của ứng dụng từ chối lời gọi ${name} của ${username}, mã ${reply.status}: ${(await reply.text()).slice(0, 300)}`);
+    }
+    return (await reply.json()) as T;
+  }
+
+  async store(owner: string, name: string, content: Blob, users: string[], roles: string[]): Promise<string> {
+    const declared = await this.call(owner, "POST", "/core/files", JSON.stringify({ name, type: "application/pdf", size: content.size }), "application/json");
     if (declared.status !== 201) {
-      fail(`Không khai báo được file ${upload.name}, mã ${declared.status}: ${(await declared.text()).slice(0, 300)}`);
+      fail(`Không khai báo được file ${name}, mã ${declared.status}: ${(await declared.text()).slice(0, 300)}`);
     }
     const { id, upload_url: url } = (await declared.json()) as { id: string; upload_url: string };
-    const sent = await this.call(upload.owner, "PUT", new URL(url, this.base).toString(), content, "application/pdf");
+    const sent = await this.call(owner, "PUT", new URL(url, this.base).toString(), content, "application/pdf");
     if (!sent.ok) {
-      fail(`Không gửi được nội dung file ${upload.name}, mã ${sent.status}: ${(await sent.text()).slice(0, 300)}`);
+      fail(`Không gửi được nội dung file ${name}, mã ${sent.status}: ${(await sent.text()).slice(0, 300)}`);
     }
     for (let waited = 0; ; waited += 500) {
-      const reply = await this.call(upload.owner, "GET", `/core/files/${id}`);
+      const reply = await this.call(owner, "GET", `/core/files/${id}`);
       const { status } = (await reply.json()) as { status: string };
       if (status === "clean") {
         break;
       }
       if (status === "infected") {
-        fail(`ClamAV đánh dấu file mẫu ${upload.name} có mã độc.`);
+        fail(`ClamAV đánh dấu file ${name} có mã độc.`);
       }
       if (waited > 300_000) {
-        fail(`Hết 5 phút mà file ${upload.name} chưa quét mã độc xong. Hãy kiểm tra service clamav bằng saigonos doctor.`);
+        fail(`Hết 5 phút mà file ${name} chưa quét mã độc xong. Hãy kiểm tra service clamav bằng saigonos doctor.`);
       }
       await sleep(500);
     }
-    const shared = await this.call(upload.owner, "PUT", `/core/files/${id}/shares/users/${reviewer}`);
-    if (!shared.ok) {
-      fail(`Không chia sẻ được file ${upload.name} cho người duyệt, mã ${shared.status}.`);
+    const targets = [...new Set(users)].map((user) => `users/${user}`).concat(roles.map((role) => `roles/${role}`));
+    for (const target of targets) {
+      const shared = await this.call(owner, "PUT", `/core/files/${id}/shares/${target}`);
+      if (!shared.ok) {
+        fail(`Không chia sẻ được file ${name} cho ${target}, mã ${shared.status}.`);
+      }
     }
     return id;
   }
+}
+
+export async function eachInParallel<T>(items: T[], work: (item: T) => Promise<unknown>, progress: (done: number, total: number) => void): Promise<void> {
+  let next = 0;
+  let done = 0;
+  const worker = async (): Promise<void> => {
+    while (next < items.length) {
+      await work(items[next++]!);
+      progress(++done, items.length);
+    }
+  };
+  await Promise.all(Array.from({ length: WORKERS }, worker));
 }
 
 export async function uploadAll(
@@ -198,15 +215,13 @@ export async function uploadAll(
     contents.set(template, new Blob([readFileSync(new URL(`${template}.pdf`, folder))], { type: "application/pdf" }));
   }
   const files = new Map<string, string>();
-  let next = 0;
-  const worker = async (): Promise<void> => {
-    while (next < uploads.length) {
-      const upload = uploads[next++]!;
-      files.set(upload.key, await portal.send(upload, contents.get(upload.template)!, accounts.get(upload.reviewer)!));
-      progress(files.size, uploads.length);
-    }
-  };
-  await Promise.all(Array.from({ length: WORKERS }, worker));
+  await eachInParallel(
+    uploads,
+    async (upload) => {
+      files.set(upload.key, await portal.store(upload.owner, upload.name, contents.get(upload.template)!, [accounts.get(upload.reviewer)!], []));
+    },
+    progress,
+  );
   return files;
 }
 

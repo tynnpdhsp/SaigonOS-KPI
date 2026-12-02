@@ -6,17 +6,21 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { type Account, EMAIL_DOMAIN, MANAGING_BODY, PEOPLE, SUPERIOR, UNITS } from "./sample/data.ts";
+import { missingForms, pdfRenderer, type Print, printForm } from "./sample/forms.ts";
 import {
   buildSample,
   type Calendar,
+  CLOSED_PERIODS,
   closingLines,
   currentForms,
   currentStates,
+  DECIDED_FORMS,
   fullName,
   HAS_DATA,
   label,
   OPEN_APPEALS,
   type Period,
+  PERSONNEL,
   renderRevisions,
   renderSql,
   type Sample,
@@ -24,7 +28,7 @@ import {
   startsOf,
   uploadsOf,
 } from "./sample/generate.ts";
-import { fail, Failure, type FlowStart, Portal, startFlows, uploadAll } from "./sample/live.ts";
+import { eachInParallel, fail, Failure, type FlowStart, Portal, startFlows, uploadAll } from "./sample/live.ts";
 
 const REALM = "saigonos";
 const USAGE = `Cách dùng: npm run sample-data -- [--home THƯ_MỤC] [--today YYYY-MM-DD]
@@ -211,13 +215,37 @@ function blockersOf(home: string, period: Period): string[] {
   return psql(home, `SELECT message FROM kpi.close_blockers(${id}) WHERE kind <> 'running';`).map(([message]) => message!);
 }
 
-function summary(sample: Sample, passwords: Map<string, string>, files: number, flows: number, appeals: number, blockers: string[]): string {
+function decidedForms(home: string, accounts: Map<string, string>): Print[] {
+  const usernames = new Map([...accounts].map(([username, id]) => [id, username]));
+  return psql(home, `${DECIDED_FORMS};`).map(([period, official, year, user]) => ({
+    printer: usernames.get(user!)!,
+    official: Number(official),
+    ...(period ? { period: Number(period) } : { year: Number(year) }),
+  }));
+}
+
+function progress(done: string): (count: number, total: number) => void {
+  return (count, total) => {
+    if (count % 50 === 0 || count === total) {
+      console.error(`${done} ${count}/${total} file.`);
+    }
+  };
+}
+
+interface Printed {
+  closing: number;
+  revised: number;
+  annual: number;
+}
+
+function summary(sample: Sample, passwords: Map<string, string>, printed: Printed, flows: number, appeals: number, blockers: string[]): string {
   const number = (value: number): string => value.toLocaleString("vi-VN");
   const agency = UNITS[0]!;
   const approved = sample.approvedYears.map((year) => `năm ${year}`).join(" và ");
   const states = currentStates(sample);
   const drafts = currentForms(sample);
   const closed = sample.closed;
+  const reports = sample.actions.filter((action) => action.upload).length;
   const lines = [
     `Đã tạo dữ liệu mẫu theo ngày ${sample.today.split("-").reverse().join("/")}.`,
     `- Cơ quan: ${agency.name}, gồm ${UNITS.length - 1} đơn vị và ${PEOPLE.length} công chức.`,
@@ -229,7 +257,8 @@ function summary(sample: Sample, passwords: Map<string, string>, files: number, 
     ...closingLines(sample.pending, blockers),
     `- Tháng ${label(sample.current)} đang làm có ${states.approved} công việc đã duyệt, ${states.waiting} chờ duyệt, ${states.rework} phải làm lại, ${states.overdue} quá hạn, ${states.open} chưa tới hạn và ${states.unable} báo không làm được.`,
     `- Tháng ${label(sample.current)} có ${drafts.complete} phiếu tháng đã ghi đủ và chờ ngày cuối kỳ để gửi, ${drafts.partial} phiếu đang soạn dở, ${drafts.none} công chức chưa lập phiếu.`,
-    `- Tháng ${label(sample.pending)} và tháng ${label(sample.current)} có ${number(files)} lần nộp kèm file PDF mẫu. File đã được quét mã độc và chia sẻ cho người duyệt.`,
+    `- Tháng ${label(sample.pending)} và tháng ${label(sample.current)} có ${number(reports)} lần nộp kèm file PDF mẫu. File đã được quét mã độc và chia sẻ cho người duyệt.`,
+    `- ${number(printed.closing)} phiếu Mẫu 01 của các tháng đã khóa, ${printed.revised} phiếu Mẫu 01 bản mới sau kiến nghị và ${printed.annual} phiếu Mẫu 02 đã được in ra file PDF.`,
     `- ${number(flows)} công việc và đề xuất chưa xong của tháng ${label(sample.pending)} và tháng ${label(sample.current)} có quy trình đang chờ ở đúng bước.`,
     `- Tháng ${label(sample.current)} có ${number(sample.logs.length)} dòng nhật ký công việc.`,
     `- ${appeals} kiến nghị còn mở có quy trình hẹn giờ theo dõi hạn giải quyết.`,
@@ -268,6 +297,7 @@ async function main(): Promise<void> {
   }
   const calendar: Calendar = new Map(days.map(([day, kind]) => [day!, kind as "holiday" | "workday"]));
   const sample = buildSample({ today: values.today ?? installed[0]!, yearEndDay: Number(state![1]), calendar });
+  const render = await pdfRenderer();
 
   const keycloak = new Keycloak(env.SAIGONOS_KEYCLOAK_PORT ?? "", env.KEYCLOAK_ADMIN_PASSWORD ?? "");
   const roles = new Map<string, unknown>();
@@ -294,7 +324,7 @@ async function main(): Promise<void> {
   const created: string[] = [];
   const accounts = new Map<string, string>();
   const passwords = new Map<string, string>();
-  let files = new Map<string, string>();
+  const portal = new Portal(env.SAIGONOS_URL ?? "", passwords);
   try {
     for (const person of ACCOUNTS) {
       const secret = password();
@@ -322,27 +352,31 @@ async function main(): Promise<void> {
       passwords.set(person.username, secret);
     }
     const uploads = uploadsOf(sample);
-    console.error(`Đang tải lên ${uploads.length} file sản phẩm mẫu bằng tài khoản của từng công chức...`);
-    files = await uploadAll(new Portal(env.SAIGONOS_URL ?? "", passwords), uploads, accounts, FILES, (done, total) => {
-      if (done % 50 === 0 || done === total) {
-        console.error(`Đã tải lên ${done}/${total} file.`);
-      }
-    });
+    console.error(`Đang tải lên ${uploads.length} file mẫu bằng tài khoản của từng công chức...`);
+    const files = await uploadAll(portal, uploads, accounts, FILES, progress("Đã tải lên"));
     psql(home, renderSql(sample, accounts, files));
-    const revisions = renderRevisions(sample, accounts);
-    if (revisions) {
-      psql(home, revisions);
-    }
   } catch (error) {
     for (const id of created) {
       await keycloak.call("DELETE", `/users/${id}`).catch(() => undefined);
     }
     throw error;
   }
+  const print = (job: Print): Promise<number> => printForm(portal, render, job);
+  const closing = await missingForms(portal, PERSONNEL, psql(home, `${CLOSED_PERIODS};`).map(([id]) => Number(id)));
+  console.error(`Đang in ${closing.length} phiếu Mẫu 01 của các tháng đã khóa bằng tài khoản tổ chức cán bộ...`);
+  await eachInParallel(closing, print, progress("Đã in"));
+  const revisions = renderRevisions(sample, accounts);
+  if (revisions) {
+    psql(home, revisions);
+  }
+  const decided = decidedForms(home, accounts);
+  console.error(`Đang in ${decided.length} phiếu của kết quả mới sau kiến nghị và của quyết định xếp loại năm bằng tài khoản người quyết định...`);
+  await eachInParallel(decided, print, progress("Đã in"));
+  const printed = { closing: closing.length, revised: decided.filter((job) => "period" in job).length, annual: decided.filter((job) => "year" in job).length };
   const starts = startsOf(sample);
   const flows = startFlows(home, env.CORE_OPERATON_PASSWORD ?? "", flowStarts(starts, accounts, timers(home, starts)));
   const appeals = startFlows(home, env.CORE_OPERATON_PASSWORD ?? "", appealStarts(home));
-  console.log(summary(sample, passwords, files.size, flows, appeals, blockersOf(home, sample.pending)));
+  console.log(summary(sample, passwords, printed, flows, appeals, blockersOf(home, sample.pending)));
 }
 
 main().catch((error: unknown) => {

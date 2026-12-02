@@ -99,7 +99,7 @@ Các thư viện này được đóng gói vào giao diện của ứng dụng. 
 | long | 5.3.2 | Apache-2.0 | Phụ thuộc gián tiếp | https://www.npmjs.com/package/long/v/5.3.2 |
 | node-int64 | 0.4.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/node-int64/v/0.4.0 |
 | pdfkit | 0.21.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/pdfkit/v/0.21.0 |
-| pdfmake | 0.3.15 | MIT | Tạo file PDF Mẫu 01 và Mẫu 02 ngay trong trình duyệt | https://www.npmjs.com/package/pdfmake/v/0.3.15 |
+| pdfmake | 0.3.15 | MIT | Tạo file PDF Mẫu 01 và Mẫu 02 trong trình duyệt và trong lệnh tạo dữ liệu mẫu | https://www.npmjs.com/package/pdfmake/v/0.3.15 |
 | png-js | 3.0.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/png-js/v/3.0.0 |
 | protobufjs | 7.6.6 | BSD-3-Clause | Phụ thuộc gián tiếp | https://www.npmjs.com/package/protobufjs/v/7.6.6 |
 | react | 19.3.1 | MIT | Thư viện dựng giao diện | https://www.npmjs.com/package/react/v/19.3.1 |

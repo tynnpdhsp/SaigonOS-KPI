@@ -4,6 +4,7 @@ import {
   annualForm,
   FONT,
   FONT_FILES,
+  FORM_READERS,
   formFileName,
   monthlyForm,
   type AnnualDocument,
@@ -16,8 +17,6 @@ export interface MissingDocument {
   official_id: number;
   version: number;
 }
-
-const READERS = ["kpi.to-chuc-can-bo", "kpi.lanh-dao"];
 
 type Engine = typeof import("pdfmake");
 
@@ -52,7 +51,7 @@ async function store(blob: Blob, name: string, users: string[]): Promise<string>
   for (const user of new Set(users)) {
     await shareFile(stored.id, user);
   }
-  for (const role of READERS) {
+  for (const role of FORM_READERS) {
     await shareFileWithRole(stored.id, role);
   }
   return stored.id;
@@ -60,14 +59,13 @@ async function store(blob: Blob, name: string, users: string[]): Promise<string>
 
 export async function printMonthlyForm(period: number, official: number): Promise<number> {
   const data = await rpc<MonthlyDocument>("monthly_document", { period, official });
-  const name = formFileName("monthly", official, `${data.period.kind === "month" ? "thang" : "quy"}-${data.period.number}-${data.period.year}`, data.version);
-  const file = await store(await renderPdf(monthlyForm(data)), name, data.share_with);
+  const file = await store(await renderPdf(monthlyForm(data)), formFileName(official, data), data.share_with);
   return rpc<number>("record_monthly_document", { period, official, result_version: data.version, file });
 }
 
 export async function printAnnualForm(official: number, year: number): Promise<number> {
   const data = await rpc<AnnualDocument>("annual_document", { official, year });
-  const file = await store(await renderPdf(annualForm(data)), formFileName("annual", official, `nam-${year}`, data.version), data.share_with);
+  const file = await store(await renderPdf(annualForm(data)), formFileName(official, data), data.share_with);
   return rpc<number>("record_annual_document", { official, year, rating_version: data.version, file });
 }
 

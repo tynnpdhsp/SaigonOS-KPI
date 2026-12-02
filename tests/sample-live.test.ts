@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Failure, withRetry } from "../scripts/sample/live.ts";
+import { eachInParallel, Failure, withRetry } from "../scripts/sample/live.ts";
 
 function replies(...steps: (number | Error)[]): { send: (attempt: number) => Promise<Response>; sent: () => number } {
   let count = 0;
@@ -40,4 +40,29 @@ test("other errors are returned or thrown at once, and retries stop after twenty
   const down = replies(502);
   assert.equal((await withRetry(down.send, async () => undefined, 0)).status, 502);
   assert.equal(down.sent(), 21);
+});
+
+test("parallel work runs at most four items at a time and reports each finished item", async () => {
+  let running = 0;
+  let peak = 0;
+  const finished: number[] = [];
+  const reported: [number, number][] = [];
+  const items = Array.from({ length: 10 }, (_, index) => index + 1);
+  await eachInParallel(
+    items,
+    async (item) => {
+      running += 1;
+      peak = Math.max(peak, running);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      finished.push(item);
+      running -= 1;
+    },
+    (done, total) => reported.push([done, total]),
+  );
+  assert.equal(peak, 4);
+  assert.deepEqual([...finished].sort((a, b) => a - b), items);
+  assert.deepEqual(
+    reported,
+    items.map((done) => [done, 10]),
+  );
 });

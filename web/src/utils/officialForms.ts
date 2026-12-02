@@ -60,6 +60,7 @@ export interface AnnualDocument extends DocumentHeader {
 
 export const FONT = "Tinos";
 export const FONT_FILES = { normal: "Tinos-Regular.ttf", bold: "Tinos-Bold.ttf", italics: "Tinos-Italic.ttf" };
+export const FORM_READERS = ["kpi.to-chuc-can-bo", "kpi.lanh-dao"];
 
 const ZONE = "Asia/Ho_Chi_Minh";
 const MM = 72 / 25.4;
@@ -407,7 +408,10 @@ export function annualForm(data: AnnualDocument): TDocumentDefinitions {
   return { ...page(`Phiếu xếp loại chất lượng công chức năm ${data.year} - ${data.official.full_name}`), content };
 }
 
-export function formFileName(kind: "monthly" | "annual", official: number, period: string, version: number): string {
-  const base = kind === "monthly" ? "phieu-danh-gia" : "phieu-xep-loai";
-  return `${base}-${period}-cong-chuc-${official}${version > 1 ? `-ban-${version}` : ""}.pdf`;
+export function formFileName(official: number, data: MonthlyDocument | AnnualDocument): string {
+  const base =
+    "period" in data
+      ? `phieu-danh-gia-${data.period.kind === "month" ? "thang" : "quy"}-${data.period.number}-${data.period.year}`
+      : `phieu-xep-loai-nam-${data.year}`;
+  return `${base}-cong-chuc-${official}${data.version > 1 ? `-ban-${data.version}` : ""}.pdf`;
 }

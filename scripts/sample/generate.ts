@@ -274,10 +274,23 @@ const DEMO_STAFF = "ltpthao";
 const RISKY = "ovtai";
 const PASS = 50;
 const NO_LIMIT = "9999-12-31";
-const PERSONNEL = PEOPLE.find((item) => item.roles.includes("kpi.to-chuc-can-bo"))!.username;
+export const PERSONNEL = PEOPLE.find((item) => item.roles.includes("kpi.to-chuc-can-bo"))!.username;
 const RAISE = 4.5;
 
 export const OPEN_APPEALS = `SELECT id, kpi.timer_variables(due_on) ->> 'overdue_at' AS overdue_at FROM kpi.appeals WHERE status = 'open' ORDER BY id`;
+
+export const CLOSED_PERIODS = "SELECT id FROM kpi.periods WHERE status = 'closed' ORDER BY due_from";
+
+export const DECIDED_FORMS = `SELECT results.period_id, results.official_id, NULL::integer AS year, decider.user_id
+FROM kpi.current_results AS results
+JOIN kpi.result_revisions AS revisions ON revisions.id = results.revision_id
+JOIN kpi.officials AS decider ON decider.id = revisions.decided_by
+UNION ALL
+SELECT NULL, ratings.official_id, ratings.year, decider.user_id
+FROM kpi.annual_ratings AS ratings
+JOIN kpi.officials AS decider ON decider.id = ratings.decided_by
+WHERE ratings.version = (SELECT max(later.version) FROM kpi.annual_ratings AS later WHERE later.official_id = ratings.official_id AND later.year = ratings.year)
+ORDER BY 1, 2, 3`;
 
 export const HAS_DATA = [
   "units",

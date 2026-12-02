@@ -7,8 +7,10 @@ import {
   bounds,
   buildSample,
   type Calendar,
+  CLOSED_PERIODS,
   closingLines,
   currentForms,
+  DECIDED_FORMS,
   HAS_DATA,
   OPEN_APPEALS,
   periodOf,
@@ -439,6 +441,23 @@ describe("sample data run on 10/12/2026", () => {
       later: true,
       current: 2,
     });
+  });
+
+  test("forms of the closed months, of the new result after the appeal and of each annual decision have a printer", async () => {
+    const closed = await db.superuser(CLOSED_PERIODS);
+    assert.deepEqual(
+      closed.map((row) => Number(row.id)),
+      await Promise.all([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((number) => periodId(db, 2026, number))),
+    );
+    const rows = await db.superuser(DECIDED_FORMS);
+    const [thao] = await db.owner("SELECT id FROM officials WHERE user_id = 'u-ltpthao'");
+    assert.deepEqual(
+      rows.filter((row) => row.period_id !== null),
+      [{ period_id: await periodId(db, 2026, 8), official_id: thao!.id, year: null, user_id: "u-cmtri" }],
+    );
+    const annual = rows.filter((row) => row.period_id === null);
+    assert.equal(annual.length, 10);
+    assert.ok(annual.every((row) => row.year === 2026 && row.user_id === "u-lqthinh"));
   });
 
   test("open appeals wait on the deadline timer, the late one fires at once", async () => {

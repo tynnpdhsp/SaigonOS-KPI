@@ -10,6 +10,7 @@ import {
   decimal,
   FONT,
   FONT_FILES,
+  formFileName,
   monthlyForm,
   type AnnualDocument,
   type MonthlyDocument,
@@ -201,6 +202,14 @@ test("form 02 lists twelve months, marks one level in each part and quotes the d
   assert.equal(checked(annualForm(annual({ self_level: null }))), 1);
   const quarters = months(annualForm(annual({ periods: [{ kind: "quarter", number: 2, total: 82, version: 1, absence: null }] })));
   assert.deepEqual(texts(quarters[6]), ["6", "82,00", "Kết quả quý 2"]);
+});
+
+test("file names carry the period or the year, the official and the version after the first", () => {
+  assert.equal(formFileName(21, monthly()), "phieu-danh-gia-thang-11-2026-cong-chuc-21.pdf");
+  assert.equal(formFileName(21, monthly({ version: 2 })), "phieu-danh-gia-thang-11-2026-cong-chuc-21-ban-2.pdf");
+  assert.equal(formFileName(21, monthly({ period: { kind: "quarter", number: 2, year: 2026 } })), "phieu-danh-gia-quy-2-2026-cong-chuc-21.pdf");
+  assert.equal(formFileName(9, annual()), "phieu-xep-loai-nam-2026-cong-chuc-9.pdf");
+  assert.equal(formFileName(9, annual({ version: 2 })), "phieu-xep-loai-nam-2026-cong-chuc-9-ban-2.pdf");
 });
 
 test("both forms render to PDF files with the embedded Tinos font", async () => {
