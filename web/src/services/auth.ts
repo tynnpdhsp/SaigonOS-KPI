@@ -53,7 +53,7 @@ export async function token(): Promise<string> {
   return keycloak.token ?? "";
 }
 
-export const APP_ROLES = ["kpi.cong-chuc", "kpi.truong-phong", "kpi.to-chuc-can-bo", "kpi.lanh-dao"];
+export const APP_ROLES = ["kpi.cong-chuc", "kpi.truong-phong", "kpi.to-chuc-can-bo", "kpi.lanh-dao", "kpi.cap-tren"];
 
 export function roles(): string[] {
   return keycloak.tokenParsed?.realm_access?.roles ?? [];

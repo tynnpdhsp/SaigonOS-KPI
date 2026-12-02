@@ -23,7 +23,7 @@ function readJson<T>(file: string): T {
 
 const manifest = readJson<Manifest>("saigonos-app.json");
 const pkg = readJson<{ version: string }>("package.json");
-const ROLES = ["kpi.cong-chuc", "kpi.truong-phong", "kpi.to-chuc-can-bo", "kpi.lanh-dao"];
+const ROLES = ["kpi.cong-chuc", "kpi.truong-phong", "kpi.to-chuc-can-bo", "kpi.lanh-dao", "kpi.cap-tren"];
 
 test("manifest names the app kpi with the package version", () => {
   assert.equal(manifest.name, "kpi");
@@ -38,7 +38,7 @@ test("manifest serves the ui folder that vite builds for the app address", () =>
   assert.match(config, /license: \{ fileName: "licenses\.md" \}/);
 });
 
-test("manifest declares the four roles of the app", () => {
+test("manifest declares the five roles of the app", () => {
   assert.deepEqual(
     manifest.roles.map((role) => role.name),
     ROLES,
@@ -64,7 +64,7 @@ test("rules for single endpoints name only declared roles", () => {
 });
 
 test("only evaluators write tasks or decide on submissions through the api", () => {
-  const evaluators = ["kpi.truong-phong", "kpi.lanh-dao", "kpi.to-chuc-can-bo"];
+  const evaluators = ["kpi.truong-phong", "kpi.lanh-dao", "kpi.cap-tren"];
   const tasks = manifest.access.find((rule) => rule.paths?.includes("/assignments"));
   assert.deepEqual(tasks?.roles, evaluators);
   const reviews = manifest.access.find((rule) => rule.paths?.includes("/rpc/review_assignment"));
@@ -74,4 +74,9 @@ test("only evaluators write tasks or decide on submissions through the api", () 
   for (const rule of manifest.access) {
     assert.ok(JSON.stringify(rule).length <= 256, JSON.stringify(rule));
   }
+});
+
+test("only the agency head and the head of the managing body post annual decisions", () => {
+  const decisions = manifest.access.find((rule) => rule.paths?.includes("/annual_ratings"));
+  assert.deepEqual(decisions, { methods: ["POST"], paths: ["/annual_ratings"], roles: ["kpi.lanh-dao", "kpi.cap-tren"] });
 });

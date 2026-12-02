@@ -3,6 +3,7 @@ import {
   AGENCY,
   EXTRA_WORK,
   GROUPS,
+  MANAGING_BODY,
   NEXT_YEAR_POINTS,
   NEXT_YEAR_PRODUCTS,
   ORG_RATINGS,
@@ -11,10 +12,12 @@ import {
   PRODUCTS,
   REQUESTS,
   STANDARD_HOURS,
+  SUPERIOR,
   SUPERVISION,
   TEMPLATES,
   TEXTS,
   UNITS,
+  type Account,
   type Person,
   type Product,
   type Profile,
@@ -452,7 +455,7 @@ export function coefficientOf(product: Product): number {
   return round(product.points / standard.points, 1);
 }
 
-export function fullName(person: Person): string {
+export function fullName(person: Pick<Account, "family" | "given">): string {
   return `${person.family} ${person.given}`;
 }
 
@@ -470,7 +473,7 @@ function headOf(unit: string): Person {
 
 export function evaluatorOf(official: Person): string {
   if (official.rank === "head" && official.unit === AGENCY) {
-    return PEOPLE.find((item) => item.roles.includes("kpi.to-chuc-can-bo"))!.username;
+    return SUPERIOR.username;
   }
   if (official.rank === "head") {
     return headOf(UNITS.find((unit) => unit.code === official.unit)!.parent!).username;
@@ -1331,7 +1334,7 @@ class Builder {
   private describe(year: number, sick: Period | undefined, unpaid: Period | undefined): void {
     const sample = this.sample;
     const cases = sample.cases;
-    const name = (username: string): string => fullName(person(username));
+    const name = (username: string): string => fullName(username === SUPERIOR.username ? SUPERIOR : person(username));
     const weak = this.fromEnd(1);
     if (weak) {
       cases.push(
@@ -1362,7 +1365,7 @@ class Builder {
     const held = sample.held;
     if (held) {
       cases.push(
-        `Tháng ${label(held.period)} còn công việc số ${held.id} của Giám đốc ${name(held.official)} chờ ${name(held.assigner)} duyệt và phiếu tháng của Giám đốc chờ xác nhận. Chuyên viên tổ chức cán bộ ghi thay cấp trên của Giám đốc, nên xử lý hai việc này rồi tổng hợp và khóa kết quả tháng.`,
+        `Tháng ${label(held.period)} còn công việc số ${held.id} của Giám đốc ${name(held.official)} chờ ${SUPERIOR.title} ${MANAGING_BODY.name} ${name(held.assigner)} duyệt và phiếu tháng của Giám đốc chờ người này xác nhận. Xử lý xong hai việc này thì tổ chức cán bộ tổng hợp và khóa được kết quả tháng.`,
       );
     }
     const unable = sample.tasks.find((item) => item.unable);
@@ -1645,6 +1648,9 @@ FROM (VALUES
 ${values(UNITS.slice(1).map((unit) => [unit.code, unit.name, unit.parent]))}
 ) AS v (code, name, parent)
 JOIN units AS parent ON parent.code = v.parent;`,
+    `INSERT INTO units (code, name) VALUES (${literal(MANAGING_BODY.code)}, ${literal(MANAGING_BODY.name)});`,
+    `UPDATE units SET managed_by = managing.id FROM units AS managing
+WHERE managing.code = ${literal(MANAGING_BODY.code)} AND units.code = ${literal(UNITS[0]!.code)};`,
     `INSERT INTO job_positions (code, name, peer_group) VALUES
 ${values(POSITIONS.map((position) => [position.code, position.name, position.peerGroup]))};`,
     `INSERT INTO officials (user_id, full_name, unit_id, job_position_id, title, role, started_on)
@@ -1654,6 +1660,9 @@ ${values(sample.people.map((item) => [user(item.username), fullName(item), item.
 ) AS v (user_id, full_name, unit, position, title, role, started_on)
 JOIN units ON units.code = v.unit
 JOIN job_positions ON job_positions.code = v.position;`,
+    `INSERT INTO officials (user_id, full_name, unit_id, title, role, started_on)
+SELECT ${literal(user(SUPERIOR.username))}, ${literal(fullName(SUPERIOR))}, units.id, ${literal(SUPERIOR.title)}, 'head', ${literal(SUPERIOR.startedOn)}::date
+FROM units WHERE units.code = ${literal(MANAGING_BODY.code)};`,
     `INSERT INTO supervision (deputy_id, official_id)
 SELECT deputy.id, member.id
 FROM (VALUES

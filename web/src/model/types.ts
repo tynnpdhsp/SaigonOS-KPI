@@ -2,6 +2,7 @@
 export interface Unit {
   id: number;
   parent_id: number | null;
+  managed_by: number | null;
   code: string;
   name: string;
 }
@@ -289,6 +290,8 @@ export interface Directory {
   periods: Period[];
   current: Period | undefined;
   config: Config;
+  managing: Set<number>;
+  superior: boolean;
   heads: boolean;
   evaluates: Official[];
   personnel: boolean;

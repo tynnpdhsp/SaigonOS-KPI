@@ -7,6 +7,24 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 
 ## [Chưa phát hành]
 
+## [0.3.0] - 2026-12-02
+
+### Thêm
+
+- Cơ quan quản lý công chức và role `kpi.cap-tren`, theo điểm a khoản 1 và điểm a khoản 2 Điều 10 Nghị định 335/2025/NĐ-CP. Đơn vị gốc ghi cơ quan quản lý ở cột `managed_by`. Người đứng đầu cơ quan quản lý giao, duyệt công việc, chấm điểm đ, e, trả lại và xác nhận phiếu của người đứng đầu cơ quan. Người này không có phiếu, không được tính điểm và không có trong số liệu của cơ quan. Giao diện của tài khoản này chỉ có trang Công việc đã giao và Phiếu cần xác nhận.
+- Dữ liệu mẫu có Ủy ban nhân dân tỉnh X và Chủ tịch, tài khoản `hmdat`. Tháng trước còn công việc và phiếu của Giám đốc chờ Chủ tịch xử lý.
+
+### Thay đổi
+
+- Tổ chức cán bộ không còn ghi thay người đánh giá của người đứng đầu cơ quan, nên không còn trang Công việc đã giao và Phiếu cần xác nhận.
+- Bảng điểm tách cột Tổng (100) và cột Mức theo điểm, chữ số của tổng điểm rộng bằng nhau. Trong các khung số liệu, nhãn mức nằm dưới con số. Nền của mọi nhãn đậm hơn, chữ vẫn đạt độ tương phản 4,5:1.
+
+### Sửa lỗi
+
+- Quyết định xếp loại năm chỉ do người có thẩm quyền theo khoản 2 Điều 10 ghi. Người đứng đầu cơ quan quản lý xếp loại người đứng đầu cơ quan, người đứng đầu cơ quan xếp loại những người còn lại. Trước đây mọi người có role `kpi.lanh-dao` đều ghi được, kể cả cấp phó.
+- Người đứng đầu cơ quan gửi phiếu tháng thì người đánh giá nhận thông báo. Trước đây không ai nhận, vì người đứng đầu cơ quan chưa có người đánh giá trong ứng dụng.
+- Lệnh `npm run sample-data` thử lại khi API Gateway trả mã 502, 504 hoặc mất kết nối, thay vì dừng hẳn.
+
 ## [0.2.0] - 2026-12-02
 
 ### Thêm
@@ -54,6 +72,7 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 - Quyết định xếp loại năm ghi số và ngày ký của quyết định công nhận, giữ mọi phiên bản. Kiến nghị có hạn giải quyết 07 ngày làm việc.
 - Lệnh `npm run sample-data` tạo dữ liệu mẫu của một sở giả định có 30 công chức và tài khoản Keycloak có role và thuộc tính `unit` cho từng người. Các tháng được chia theo ngày chạy lệnh: tháng trước chờ tổng hợp và khóa kết quả, các tháng trước nữa đã khóa, tháng này đang làm. Lệnh dừng khi ứng dụng đã có dữ liệu.
 
-[Chưa phát hành]: https://github.com/tynnpdhsp/SaigonOS-KPI/compare/v0.2.0...HEAD
+[Chưa phát hành]: https://github.com/tynnpdhsp/SaigonOS-KPI/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v0.3.0
 [0.2.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v0.2.0
 [0.1.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v0.1.0

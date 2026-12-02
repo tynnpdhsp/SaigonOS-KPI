@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { approvedCatalog } from "./support/catalog.ts";
 import { TestDatabase } from "./support/database.ts";
-import { organization, type Organization } from "./support/fixtures.ts";
+import { organization, type Organization, type Person } from "./support/fixtures.ts";
 
 let db: TestDatabase;
 let org: Organization;
@@ -118,25 +118,25 @@ test("leaders get the d, đ and e criteria, and 50 percent needs a reason", asyn
   assert.equal(row!.assessed_by, org.headA.id);
 });
 
-test("personnel staff record for the agency head, who has no evaluator inside the agency", async () => {
-  await db.as(org.hr.caller, "INSERT INTO leader_assessments (period_id, official_id, organizing, unity) VALUES ($1, $2, 'full', 'full')", [
-    november,
-    org.director.id,
-  ]);
-  const [row] = await db.as(
-    org.hr.caller,
-    `INSERT INTO assignments (period_id, official_id, product_id, title, quantity, due_on)
-     VALUES ($1, $2, $3, 'Chủ trì giao ban tháng', 1, '2026-11-30') RETURNING assigned_by`,
-    [november, org.director.id, products[3]],
-  );
-  assert.equal(row!.assigned_by, org.hr.id);
-  await assert.rejects(
-    db.as(org.hr.caller, "INSERT INTO leader_assessments (period_id, official_id, organizing, unity) VALUES ($1, $2, 'full', 'full')", [
+test("the head of the managing body records for the agency head and personnel staff no longer do", async () => {
+  const assess = (person: Person, official: Person) =>
+    db.as(person.caller, "INSERT INTO leader_assessments (period_id, official_id, organizing, unity) VALUES ($1, $2, 'full', 'full')", [
       november,
-      org.headB.id,
-    ]),
-    /row-level security/,
-  );
+      official.id,
+    ]);
+  const assign = (person: Person) =>
+    db.as(
+      person.caller,
+      `INSERT INTO assignments (period_id, official_id, product_id, title, quantity, due_on)
+       VALUES ($1, $2, $3, 'Chủ trì giao ban tháng', 1, '2026-11-30') RETURNING assigned_by`,
+      [november, org.director.id, products[3]],
+    );
+  await assert.rejects(assess(org.hr, org.director), /row-level security/);
+  await assert.rejects(assign(org.hr), /row-level security/);
+  await assess(org.superior, org.director);
+  const [row] = await assign(org.superior);
+  assert.equal(row!.assigned_by, org.superior.id);
+  await assert.rejects(assess(org.superior, org.headB), /row-level security/);
 });
 
 test("absences and rating conditions are kept by personnel staff and stay private", async () => {

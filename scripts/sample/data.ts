@@ -22,16 +22,19 @@ export interface Work {
   share?: number;
 }
 
-export interface Person {
+export interface Account {
   username: string;
   family: string;
   given: string;
   unit: string;
-  position: string;
   title: string;
-  rank: Rank;
   roles: string[];
   startedOn: string;
+}
+
+export interface Person extends Account {
+  position: string;
+  rank: Rank;
   profile: Profile;
   work: Work[];
 }
@@ -68,6 +71,13 @@ export const UNITS: Unit[] = [
   { code: "SKHCN-QLCN", name: "Phòng Quản lý công nghệ và đổi mới sáng tạo", parent: "SKHCN" },
   { code: "SKHCN-CDS", name: "Phòng Chuyển đổi số", parent: "SKHCN" },
 ];
+
+export const MANAGING_BODY: Unit = { code: "UBND", name: "Ủy ban nhân dân tỉnh X" };
+
+export const SUPERIOR: Account = {
+  username: "hmdat", family: "Hoàng Minh", given: "Đạt", unit: "UBND", title: "Chủ tịch",
+  roles: ["kpi.cap-tren"], startedOn: "2021-06-01",
+};
 
 export const POSITIONS: Position[] = [
   { code: "GD", name: "Giám đốc Sở", peerGroup: "lanh-dao-so" },

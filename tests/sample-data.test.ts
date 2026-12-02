@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
-import { PEOPLE, PRODUCTS } from "../scripts/sample/data.ts";
+import { PEOPLE, PRODUCTS, SUPERIOR } from "../scripts/sample/data.ts";
 import {
   bounds,
   buildSample,
@@ -17,8 +17,10 @@ import {
 } from "../scripts/sample/generate.ts";
 import { TestDatabase } from "./support/database.ts";
 
-const ACCOUNTS = new Map(PEOPLE.map((person) => [person.username, `u-${person.username}`]));
+const ACCOUNTS = new Map([...PEOPLE, SUPERIOR].map((person) => [person.username, `u-${person.username}`]));
 const PERSONNEL = { sub: "u-dtttam", roles: ["kpi.cong-chuc", "kpi.to-chuc-can-bo"] };
+const CHAIR = { sub: "u-hmdat", roles: ["kpi.cap-tren"] };
+const WAITING = "Phiếu của Lê Quang Thịnh đang chờ Hoàng Minh Đạt xác nhận";
 
 async function calendarOf(db: TestDatabase): Promise<Calendar> {
   const rows = await db.owner("SELECT day::text AS day, kind FROM calendar_days");
@@ -107,17 +109,28 @@ describe("sample data run on 10/12/2026", () => {
     await db.drop();
   });
 
-  test("an agency with five departments, thirty officials and twenty products", async () => {
+  test("an agency with five departments, thirty officials and twenty products, under a managing body with only its head", async () => {
     const [counts] = await db.owner(
-      `SELECT (SELECT count(*) FROM units WHERE parent_id IS NULL)::int AS agencies,
+      `SELECT (SELECT count(*) FROM units WHERE parent_id IS NULL AND managed_by IS NOT NULL)::int AS agencies,
           (SELECT count(*) FROM units WHERE parent_id IS NOT NULL)::int AS departments,
-          (SELECT count(*) FROM officials)::int AS officials,
+          (SELECT count(*) FROM officials WHERE job_position_id IS NOT NULL)::int AS officials,
+          (SELECT string_agg(units.name || ': ' || officials.full_name || ', ' || officials.title, '; ') FROM officials
+           JOIN units ON units.id = officials.unit_id WHERE units.id IN (SELECT managed_by FROM units))::text AS managing,
           (SELECT count(DISTINCT peer_group) FROM job_positions)::int AS groups,
           (SELECT count(*) FROM supervision)::int AS supervised,
           (SELECT count(*) FROM catalog_products JOIN catalogs ON catalogs.id = catalog_id WHERE status = 'approved')::int AS approved,
           (SELECT count(*) FROM catalog_products JOIN catalogs ON catalogs.id = catalog_id WHERE status = 'draft')::int AS draft`,
     );
-    assert.deepEqual(counts, { agencies: 1, departments: 5, officials: 30, groups: 3, supervised: 12, approved: 20, draft: 22 });
+    assert.deepEqual(counts, {
+      agencies: 1,
+      departments: 5,
+      officials: 30,
+      managing: "Ủy ban nhân dân tỉnh X: Hoàng Minh Đạt, Chủ tịch",
+      groups: 3,
+      supervised: 12,
+      approved: 20,
+      draft: 22,
+    });
     assert.equal(PRODUCTS.length, 20);
   });
 
@@ -444,7 +457,7 @@ describe("sample data run on 10/12/2026", () => {
     const last = starts.filter((start) => start.task?.period === sample.pending);
     assert.deepEqual(
       last.map((start) => [start.activity, start.task, start.official, start.reviewer]),
-      [["review", sample.held, "lqthinh", "dtttam"]],
+      [["review", sample.held, "lqthinh", "hmdat"]],
     );
     for (const [activity, count] of Object.entries(counts!)) {
       assert.equal(steps.filter((step) => step === activity).length, count, activity);
@@ -464,7 +477,7 @@ describe("sample data run on 10/12/2026", () => {
     assert.deepEqual(closingLines(sample.pending, await leftToClose(db, 2026, 11)), [
       "- Tháng 11/2026 chưa tổng hợp và khóa được kết quả vì còn 2 việc chưa xong:",
       `  - Công việc số ${sample.held!.id} của Lê Quang Thịnh đang chờ duyệt.`,
-      "  - Phiếu của Lê Quang Thịnh đang chờ tổ chức cán bộ xác nhận.",
+      `  - ${WAITING}.`,
     ]);
     const many = Array.from({ length: 7 }, (_, index) => `Phiếu của người thứ ${index + 1} chưa được gửi`);
     assert.deepEqual(closingLines(sample.pending, many), [
@@ -474,19 +487,21 @@ describe("sample data run on 10/12/2026", () => {
     ]);
   });
 
-  test("personnel staff close last month once the task and the form of the director are done, and cannot close this month yet", async () => {
+  test("personnel staff close last month once the head of the managing body approves the task and confirms the form of the director", async () => {
     const november = await periodId(db, 2026, 11);
     await assert.rejects(
       db.as(PERSONNEL, "SELECT close_period($1)", [november]),
-      /vì còn 2 việc chưa xong: Công việc số \d+ của Lê Quang Thịnh đang chờ duyệt; Phiếu của Lê Quang Thịnh đang chờ tổ chức cán bộ xác nhận$/,
+      new RegExp(`vì còn 2 việc chưa xong: Công việc số \\d+ của Lê Quang Thịnh đang chờ duyệt; ${WAITING}$`),
     );
+    const [chair] = await db.owner("SELECT id FROM officials WHERE user_id = $1", [CHAIR.sub]);
+    const [held] = await db.owner("SELECT reviewer_id, assigned_by FROM assignments WHERE id = $1", [sample.held!.id]);
+    assert.deepEqual(held, { reviewer_id: chair!.id, assigned_by: chair!.id });
+    const [director] = await db.owner("SELECT id FROM officials WHERE user_id = 'u-lqthinh'");
+    assert.deepEqual(await db.as(CHAIR, "SELECT DISTINCT official_id FROM monthly_forms"), [{ official_id: director!.id }]);
     await db.flow("UPDATE assignments SET stage = 'approved', approved_at = now(), approved_by = reviewer_id WHERE id = $1", [sample.held!.id]);
-    const confirmed = await db.as(
-      PERSONNEL,
-      "UPDATE monthly_forms SET reviewer_comment = 'Đồng ý với kết quả tự đánh giá.', confirmed_at = now() WHERE period_id = $1 AND confirmed_at IS NULL RETURNING official_id",
-      [november],
-    );
-    assert.equal(confirmed.length, 1);
+    const confirm = "UPDATE monthly_forms SET reviewer_comment = 'Đồng ý với kết quả tự đánh giá.', confirmed_at = now() WHERE period_id = $1 AND confirmed_at IS NULL RETURNING confirmed_by";
+    assert.equal((await db.as(PERSONNEL, confirm, [november])).length, 0);
+    assert.deepEqual(await db.as(CHAIR, confirm, [november]), [{ confirmed_by: chair!.id }]);
     const [closed] = await db.as(PERSONNEL, "SELECT close_period($1) AS count", [november]);
     assert.equal(closed!.count, 30);
     await assert.rejects(db.as(PERSONNEL, "SELECT close_period($1)", [await periodId(db, 2026, 12)]), /Chưa tổng hợp và khóa được kết quả tháng 12\/2026/);
@@ -531,7 +546,7 @@ test("an empty app has no data for the check of the command", async () => {
 });
 
 function directorLeft(sample: Sample): string[] {
-  return [`Công việc số ${sample.held!.id} của Lê Quang Thịnh đang chờ duyệt`, "Phiếu của Lê Quang Thịnh đang chờ tổ chức cán bộ xác nhận"];
+  return [`Công việc số ${sample.held!.id} của Lê Quang Thịnh đang chờ duyệt`, WAITING];
 }
 
 test("sample data run in January spans two years and leaves only the task and the form of the director in December", async () => {

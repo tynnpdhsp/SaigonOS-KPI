@@ -42,7 +42,7 @@ Khi bước 1 đến bước 3 lỗi, lệnh xóa các tài khoản Keycloak v�
 Các tháng được chia theo ngày chạy lệnh:
 
 - Tháng hiện tại là tháng đang làm. Tháng này có công việc đã duyệt, chờ duyệt, phải làm lại, quá hạn, chưa tới hạn, một công việc có hạn vào ngày làm việc kế tiếp và một công việc mà người được giao báo không làm được. Tháng này có đề xuất công việc phát sinh và nhật ký công việc. Phiếu tháng chỉ gửi được từ ngày cuối của kỳ, nên phiếu của tháng này có ba trạng thái: chưa lập, đang soạn dở và đã ghi đủ 10 mục cùng hai phần tự nhận xét để chờ ngày gửi. Tài khoản `ltpthao` chưa lập phiếu.
-- Tháng trước còn hai việc trước khi tổng hợp và khóa kết quả: công việc báo xong gần nhất của Giám đốc chờ duyệt và phiếu tháng của Giám đốc chờ xác nhận. Giám đốc do cấp trên đánh giá, nên chuyên viên tổ chức cán bộ duyệt công việc và xác nhận phiếu này. Các công việc khác đã được duyệt, các phiếu khác đã được xác nhận và lãnh đạo đã có điểm đ, e. Do đó, tổ chức cán bộ thử được việc tổng hợp và khóa kết quả bị chặn, xử lý hai việc này rồi khóa kết quả.
+- Tháng trước còn hai việc trước khi tổng hợp và khóa kết quả: công việc báo xong gần nhất của Giám đốc chờ duyệt và phiếu tháng của Giám đốc chờ xác nhận. Chủ tịch Ủy ban nhân dân tỉnh X đánh giá Giám đốc, nên duyệt công việc và xác nhận phiếu này bằng tài khoản `hmdat`. Các công việc khác đã được duyệt, các phiếu khác đã được xác nhận và lãnh đạo đã có điểm đ, e. Do đó, tổ chức cán bộ thử được việc tổng hợp và khóa kết quả bị chặn, rồi khóa kết quả sau khi Chủ tịch xử lý xong hai việc này.
 - Các tháng từ tháng 1 đến trước tháng trước đã được tổng hợp và khóa kết quả.
 
 Ví dụ, chạy lệnh ngày 10/12/2026 thì tháng 1 đến tháng 10/2026 đã khóa kết quả, tháng 11/2026 chờ tổng hợp và khóa kết quả, tháng 12/2026 đang làm. Tháng được tính theo kỳ của ứng dụng. Do đó, chạy lệnh sau ngày 15/12 thì tháng đang làm là tháng 1 năm sau, như cách hiểu 7 ở trang [Căn cứ pháp lý](legal-basis.md).
@@ -51,7 +51,7 @@ Thời điểm khóa kết quả của các tháng đã khóa là lúc chạy l�
 
 ## Cơ quan
 
-Cơ quan giả định là Sở Khoa học và Công nghệ tỉnh X. Sở có Giám đốc, hai Phó Giám đốc, Văn phòng Sở và 4 phòng, tổng cộng 30 công chức. Mã đơn vị được ghi vào thuộc tính `unit` của tài khoản Keycloak.
+Cơ quan giả định là Sở Khoa học và Công nghệ tỉnh X. Sở có Giám đốc, hai Phó Giám đốc, Văn phòng Sở và 4 phòng, tổng cộng 30 công chức. Cơ quan quản lý của Sở là Ủy ban nhân dân tỉnh X, chỉ có Chủ tịch. Mã đơn vị được ghi vào thuộc tính `unit` của tài khoản Keycloak.
 
 | Mã đơn vị | Tên |
 |---|---|
@@ -61,8 +61,9 @@ Cơ quan giả định là Sở Khoa học và Công nghệ tỉnh X. Sở có G
 | `SKHCN-QLKH` | Phòng Quản lý khoa học |
 | `SKHCN-QLCN` | Phòng Quản lý công nghệ và đổi mới sáng tạo |
 | `SKHCN-CDS` | Phòng Chuyển đổi số |
+| `UBND` | Ủy ban nhân dân tỉnh X |
 
-Mỗi công chức có role `kpi.cong-chuc`. Người đứng đầu các phòng có thêm `kpi.truong-phong`, Giám đốc và Phó Giám đốc có thêm `kpi.lanh-dao`, chuyên viên tổ chức cán bộ có thêm `kpi.to-chuc-can-bo`. Người đánh giá được xác định theo Điều 10 Nghị định 335/2025/NĐ-CP. Giám đốc do cấp trên đánh giá, nên chuyên viên tổ chức cán bộ ghi thay. Mỗi cấp phó được phân công phụ trách hai người, và điểm d của cấp phó tính theo hai người này.
+Mỗi công chức có role `kpi.cong-chuc`. Người đứng đầu các phòng có thêm `kpi.truong-phong`, Giám đốc và Phó Giám đốc có thêm `kpi.lanh-dao`, chuyên viên tổ chức cán bộ có thêm `kpi.to-chuc-can-bo`. Người đánh giá được xác định theo Điều 10 Nghị định 335/2025/NĐ-CP. Giám đốc do Chủ tịch Ủy ban nhân dân tỉnh X đánh giá. Tài khoản của Chủ tịch chỉ có role `kpi.cap-tren`. Mỗi cấp phó được phân công phụ trách hai người, và điểm d của cấp phó tính theo hai người này.
 
 | Tài khoản | Họ và tên | Chức vụ | Đơn vị | Role |
 |---|---|---|---|---|
@@ -96,8 +97,9 @@ Mỗi công chức có role `kpi.cong-chuc`. Người đứng đầu các phòng
 | `pttxuan` | Phùng Thị Thanh Xuân | Chuyên viên | `SKHCN-CDS` | `kpi.cong-chuc` |
 | `dgbao` | Đinh Gia Bảo | Chuyên viên | `SKHCN-CDS` | `kpi.cong-chuc` |
 | `lthnhung` | Lại Thị Hồng Nhung | Chuyên viên | `SKHCN-CDS` | `kpi.cong-chuc` |
+| `hmdat` | Hoàng Minh Đạt | Chủ tịch | `UBND` | `kpi.cap-tren` |
 
-Để thử theo từng vai, có thể dùng `ltpthao` cho công chức, `cmtri` cho trưởng phòng, `dtttam` cho tổ chức cán bộ và `lqthinh` cho lãnh đạo.
+Để thử theo từng vai, có thể dùng `ltpthao` cho công chức, `cmtri` cho trưởng phòng, `dtttam` cho tổ chức cán bộ, `lqthinh` cho lãnh đạo và `hmdat` cho người đánh giá Giám đốc.
 
 ## Danh mục sản phẩm
 

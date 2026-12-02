@@ -409,12 +409,8 @@ body {
   white-space: nowrap;
 }
 
-.cell-total {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  white-space: nowrap;
+.score-total {
+  font-variant-numeric: tabular-nums;
 }
 
 .person {
@@ -1069,8 +1065,16 @@ body {
   white-space: nowrap;
 }
 
-.inline-tag {
-  margin-inline: 8px 0;
+.value-tag {
+  display: block;
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.value-tag .ant-tag {
+  margin-inline-end: 0;
 }
 
 @media (max-width: 768px) {
@@ -1130,8 +1134,9 @@ body {
 
 .fact-line {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 }
 
 .fact-line .ant-tag {

@@ -84,7 +84,7 @@ function overlap([left, top, width, height]: Box, [otherLeft, otherTop, otherWid
 test("the manifest installs the processes folder with one process per task", () => {
   assert.equal(MANIFEST.processes, "processes");
   assert.equal(process.attributes.id, "kpi.assignment");
-  assert.equal(process.attributes["operaton:candidateStarterGroups"], "kpi.cong-chuc,kpi.truong-phong,kpi.to-chuc-can-bo,kpi.lanh-dao");
+  assert.equal(process.attributes["operaton:candidateStarterGroups"], "kpi.cong-chuc,kpi.truong-phong,kpi.lanh-dao,kpi.cap-tren");
 });
 
 test("every step and flow of the process is drawn so that Cockpit shows it", () => {

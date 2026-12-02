@@ -170,6 +170,33 @@ test("annual decisions cite the signed decision, keep every version and nobody d
   );
 });
 
+test("the head of the managing body rates the agency head, the agency head rates everyone else (Article 10)", async () => {
+  const insert = `INSERT INTO annual_ratings (official_id, year, level, average, months, decision_number, decision_date)
+    VALUES ($1, $2, 'good', 80, 12, '18/QĐ-UBND', make_date($2, 12, 20)) RETURNING decided_by`;
+  const [director] = await db.as(org.superior.caller, insert, [org.director.id, year]);
+  assert.equal(director!.decided_by, org.superior.id);
+  for (const official of [org.deputyDirector, org.headA, org.deputyA, org.hr]) {
+    const [row] = await db.as(org.director.caller, insert, [official.id, year]);
+    assert.equal(row!.decided_by, org.director.id);
+  }
+  const refused = [
+    [org.superior, org.staffA1],
+    [org.superior, org.deputyDirector],
+    [org.deputyDirector, org.staffA1],
+    [org.deputyDirector, org.director],
+    [org.hr, org.staffA1],
+    [org.headA, org.deputyA],
+  ] as const;
+  for (const [person, official] of refused) {
+    await assert.rejects(db.as(person.caller, insert, [official.id, year]), /row-level security/, `${person.caller.sub} → ${official.id}`);
+  }
+  await assert.rejects(
+    db.as({ ...org.director.caller, roles: ["kpi.cong-chuc"] }, insert, [org.staffA1.id, year]),
+    /row-level security/,
+  );
+  assert.ok(!(await proposals()).has(org.superior.id));
+});
+
 test("appeals are due seven working days after they are received", async () => {
   const [row] = await db.as(
     org.staffA1.caller,

@@ -10,6 +10,7 @@ export interface Organization {
   agency: number;
   unitA: number;
   unitB: number;
+  managing: number;
   director: Person;
   deputyDirector: Person;
   headA: Person;
@@ -19,13 +20,14 @@ export interface Organization {
   headB: Person;
   staffB1: Person;
   hr: Person;
+  superior: Person;
 }
 
 interface Spec {
-  key: Exclude<keyof Organization, "agency" | "unitA" | "unitB">;
+  key: Exclude<keyof Organization, "agency" | "unitA" | "unitB" | "managing">;
   name: string;
-  unit: "agency" | "unitA" | "unitB";
-  position: "leader" | "manager" | "specialist";
+  unit: "agency" | "unitA" | "unitB" | "managing";
+  position: "leader" | "manager" | "specialist" | null;
   title: string;
   role: "head" | "deputy" | "staff";
   roles: string[];
@@ -41,6 +43,7 @@ const PEOPLE: Spec[] = [
   { key: "headB", name: "Trưởng phòng B", unit: "unitB", position: "manager", title: "Trưởng phòng", role: "head", roles: ["kpi.truong-phong"] },
   { key: "staffB1", name: "Chuyên viên B1", unit: "unitB", position: "specialist", title: "Chuyên viên", role: "staff", roles: ["kpi.cong-chuc"] },
   { key: "hr", name: "Chuyên viên tổ chức", unit: "agency", position: "specialist", title: "Chuyên viên", role: "staff", roles: ["kpi.to-chuc-can-bo"] },
+  { key: "superior", name: "Chủ tịch", unit: "managing", position: null, title: "Chủ tịch", role: "head", roles: ["kpi.cap-tren"] },
 ];
 
 export async function organization(db: TestDatabase): Promise<Organization> {
@@ -49,6 +52,7 @@ export async function organization(db: TestDatabase): Promise<Organization> {
     agency: Number(agency!.id),
     unitA: 0,
     unitB: 0,
+    managing: 0,
   };
   for (const [key, code] of [["unitA", "PA"], ["unitB", "PB"]] as const) {
     const [row] = await db.owner("INSERT INTO units (parent_id, code, name) VALUES ($1, $2, $3) RETURNING id", [
@@ -58,6 +62,9 @@ export async function organization(db: TestDatabase): Promise<Organization> {
     ]);
     units[key] = Number(row!.id);
   }
+  const [managing] = await db.owner("INSERT INTO units (code, name) VALUES ('UB', 'Ủy ban thử nghiệm') RETURNING id");
+  units.managing = Number(managing!.id);
+  await db.owner("UPDATE units SET managed_by = $1 WHERE id = $2", [units.managing, units.agency]);
   const positions: Record<string, number> = {};
   for (const [key, group] of [["leader", "lanh-dao"], ["manager", "quan-ly"], ["specialist", "chuyen-mon"]] as const) {
     const [row] = await db.owner(
@@ -72,7 +79,7 @@ export async function organization(db: TestDatabase): Promise<Organization> {
     const [row] = await db.owner(
       `INSERT INTO officials (user_id, full_name, unit_id, job_position_id, title, role, started_on)
        VALUES ($1, $2, $3, $4, $5, $6, '2026-01-01') RETURNING id`,
-      [sub, spec.name, units[spec.unit], positions[spec.position], spec.title, spec.role],
+      [sub, spec.name, units[spec.unit], spec.position && positions[spec.position], spec.title, spec.role],
     );
     people[spec.key] = { id: Number(row!.id), caller: { sub, roles: spec.roles } };
   }

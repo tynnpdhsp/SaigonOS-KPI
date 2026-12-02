@@ -14,6 +14,8 @@ const CLIENT = "kpi";
 const FORM = { "Content-Type": "application/x-www-form-urlencoded" };
 const FRESH = 45_000;
 const WORKERS = 4;
+const ATTEMPTS = 20;
+const RETRIED = [401, 429, 502, 503, 504];
 
 interface Tokens {
   access: string;
@@ -23,6 +25,34 @@ interface Tokens {
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export async function withRetry(
+  send: (attempt: number) => Promise<Response>,
+  renew: () => Promise<unknown>,
+  pause = 2000,
+): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    let reply: Response;
+    try {
+      reply = await send(attempt);
+    } catch (error) {
+      if (!(error instanceof TypeError) || attempt >= ATTEMPTS) {
+        throw error;
+      }
+      await sleep(pause);
+      continue;
+    }
+    if (!RETRIED.includes(reply.status) || attempt >= ATTEMPTS) {
+      return reply;
+    }
+    await reply.arrayBuffer();
+    if (reply.status === 401) {
+      await renew();
+    } else {
+      await sleep(pause);
+    }
+  }
 }
 
 function cookiesOf(response: Response): string {
@@ -105,24 +135,17 @@ export class Portal {
     return tokens.access;
   }
 
-  private async call(username: string, method: string, path: string, body?: BodyInit, type?: string): Promise<Response> {
-    for (let attempt = 0; ; attempt++) {
-      const headers: Record<string, string> = { Authorization: `Bearer ${await this.token(username, attempt > 0 && attempt % 5 === 0)}` };
-      if (type) {
-        headers["Content-Type"] = type;
-      }
-      const reply = await fetch(path.startsWith("http") ? path : `${this.base}${path}`, { method, headers, body });
-      if ([401, 429, 503].includes(reply.status) && attempt < 20) {
-        await reply.arrayBuffer();
-        if (reply.status === 401) {
-          await this.token(username, true);
-        } else {
-          await sleep(2000);
+  private call(username: string, method: string, path: string, body?: BodyInit, type?: string): Promise<Response> {
+    return withRetry(
+      async (attempt) => {
+        const headers: Record<string, string> = { Authorization: `Bearer ${await this.token(username, attempt > 0 && attempt % 5 === 0)}` };
+        if (type) {
+          headers["Content-Type"] = type;
         }
-        continue;
-      }
-      return reply;
-    }
+        return fetch(path.startsWith("http") ? path : `${this.base}${path}`, { method, headers, body });
+      },
+      () => this.token(username, true),
+    );
   }
 
   async send(upload: Upload, content: Blob, reviewer: string): Promise<string> {

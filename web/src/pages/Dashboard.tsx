@@ -25,7 +25,7 @@ import { get } from "../services/api";
 import { number, percent, points } from "../utils/format";
 
 export function Dashboard({ go }: PageProps) {
-  const { periods, current, officials, units, config } = useDirectory();
+  const { periods, current, officials, units, managing, config } = useDirectory();
   const version = useLiveVersion();
   const [periodParam, setPeriodParam] = useQueryParam("period");
   const [unitParam, setUnitParam] = useQueryParam("unit");
@@ -59,6 +59,7 @@ export function Dashboard({ go }: PageProps) {
   const state = summary?.closed ? "kết quả đã chốt" : "điểm tạm tính";
   const unscored = (summary?.officials ?? 0) - (summary?.scored ?? 0);
   const unitOptions = [...units.values()]
+    .filter((item) => !managing.has(item.id))
     .sort((a, b) => (a.parent_id === null ? -1 : b.parent_id === null ? 1 : a.name.localeCompare(b.name, "vi")))
     .map((item) => ({ value: item.id, label: item.parent_id === null ? `${item.name} (cả cơ quan)` : item.name }));
   const breakdown = resultColumns<DashboardPerson>(config);
@@ -191,7 +192,7 @@ export function Dashboard({ go }: PageProps) {
                 columns={columns}
                 pagination={pagination("công chức")}
                 locale={emptyText("Không có công chức nào khớp bộ lọc")}
-                scroll={{ x: 1765 }}
+                scroll={{ x: 1825 }}
                 rowClassName={() => "clickable"}
                 onRow={(row) => ({ onClick: () => setOpened(row.official_id) })}
               />

@@ -34,7 +34,12 @@ test("a civil servant registers an extra task for themselves with a reason", asy
     /phải ghi lý do dài ít nhất 50 ký tự/,
   );
   await assert.rejects(db.as(org.staffA1.caller, REQUEST, [november, org.staffA2.id, "Đăng ký hộ", REASON]), /row-level security/);
-  await assert.rejects(db.as(org.director.caller, REQUEST, [november, org.director.id, "Việc của giám đốc", REASON]), /do cấp trên đánh giá/);
+  await db.owner("UPDATE units SET managed_by = NULL WHERE id = $1", [org.agency]);
+  try {
+    await assert.rejects(db.as(org.director.caller, REQUEST, [november, org.director.id, "Việc của giám đốc", REASON]), /do cấp trên đánh giá/);
+  } finally {
+    await db.owner("UPDATE units SET managed_by = $1 WHERE id = $2", [org.managing, org.agency]);
+  }
   const [product] = await db.as(
     org.staffA1.caller,
     `INSERT INTO work_requests (period_id, official_id, product_id, title, quantity, due_on, reason)
@@ -123,4 +128,13 @@ test("the history of a task is written only by the workflow and never changes on
   const [seen] = await db.as(org.staffA1.caller, "SELECT count(*)::int AS n FROM work_actions");
   const [hidden] = await db.as(org.headB.caller, "SELECT count(*)::int AS n FROM work_actions");
   assert.deepEqual([seen!.n, hidden!.n], [1, 0]);
+});
+
+test("the agency head registers an extra task that only the head of the managing body sees among the evaluators", async () => {
+  const [row] = await db.as(org.director.caller, REQUEST, [november, org.director.id, "Chủ trì hội nghị tổng kết của ngành", REASON]);
+  assert.equal(row!.status, "pending");
+  const ids = async (caller: { sub: string; roles: string[] }) =>
+    (await db.as(caller, "SELECT official_id FROM work_requests ORDER BY id")).map((item) => Number(item.official_id));
+  assert.deepEqual(new Set(await ids(org.superior.caller)), new Set([org.director.id]));
+  assert.ok(!(await ids(org.headA.caller)).includes(org.director.id));
 });
