@@ -171,7 +171,7 @@ export function FormSheet({ period, official, mode, go }: Props) {
   const over = ended(period, day);
   const leader = official.role !== "staff";
   const evaluator = evaluatorOf(official, officials, units);
-  const evaluatorName = evaluator?.full_name ?? "tổ chức cán bộ";
+  const evaluatorName = evaluator?.full_name ?? "người đánh giá";
   const editingSelf = mode === "self" && open && (state === "none" || state === "draft");
   const reviewing = mode === "review" && open && state !== "confirmed";
   const confirming = reviewing && state === "sent";

@@ -21,7 +21,7 @@ export function StartProblem({ kind, message }: Props) {
         className="start-problem"
         icon={<LockOutlined />}
         title="Tài khoản chưa được cấp quyền dùng ứng dụng"
-        subTitle={`Tài khoản ${account} chưa có vai trò nào trong ứng dụng Đánh giá KPI. Hãy đề nghị người quản trị hệ thống cấp một trong các vai trò công chức, trưởng phòng, tổ chức cán bộ hoặc lãnh đạo, rồi đăng nhập lại.`}
+        subTitle={`Tài khoản ${account} chưa có vai trò nào trong ứng dụng Đánh giá KPI. Hãy đề nghị người quản trị hệ thống cấp một trong các vai trò công chức, trưởng phòng, tổ chức cán bộ, lãnh đạo hoặc cấp trên, rồi đăng nhập lại.`}
         extra={other}
       />
     );

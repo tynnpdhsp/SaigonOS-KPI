@@ -50,7 +50,7 @@ function cell(row: SummaryRow | undefined) {
 }
 
 export function Results(_: PageProps) {
-  const { me, officials, units, periods, current, config, heads, personnel, leader } = useDirectory();
+  const { me, officials, units, managing, periods, current, config, heads, personnel, leader } = useDirectory();
   const version = useLiveVersion();
   const years = [...new Set(periods.map((period) => period.year))].sort((a, b) => b - a);
   const [yearParam, setYearParam] = useQueryParam("year");
@@ -66,6 +66,7 @@ export function Results(_: PageProps) {
   }
   const everyone = personnel || leader;
   const people = [...officials.values()]
+    .filter((person) => !managing.has(person.unit_id))
     .filter((person) => everyone || (heads && inside(person.unit_id, me.unit_id, units)) || person.id === me.id)
     .filter((person) => unit === undefined || inside(person.unit_id, unit, units))
     .sort((a, b) => a.full_name.localeCompare(b.full_name, "vi"));
@@ -142,7 +143,7 @@ export function Results(_: PageProps) {
             placeholder="Cả cơ quan"
             value={unit}
             onChange={(id?: number) => setUnitParam(id === undefined ? null : String(id))}
-            options={[...units.values()].map((item) => ({ value: item.id, label: item.name }))}
+            options={[...units.values()].filter((item) => !managing.has(item.id)).map((item) => ({ value: item.id, label: item.name }))}
             style={{ width: 260 }}
             aria-label="Đơn vị"
           />

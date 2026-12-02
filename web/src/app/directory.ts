@@ -12,7 +12,7 @@ export async function loadDirectory(): Promise<Directory> {
   const [id, officials, units, periods, config] = await Promise.all([
     get<number | null>("rpc/me"),
     get<Official[]>("officials?select=id,user_id,full_name,unit_id,title,role&ended_on=is.null&order=full_name"),
-    get<Unit[]>("units?select=id,parent_id,code,name&order=id"),
+    get<Unit[]>("units?select=id,parent_id,managed_by,code,name&order=id"),
     get<Period[]>("periods?select=id,kind,year,number,due_from,due_to,status&order=year,number"),
     get<Config>("rpc/current_config"),
   ]);
@@ -23,6 +23,7 @@ export async function loadDirectory(): Promise<Directory> {
   }
   const day = today();
   const unitMap = new Map(units.map((unit) => [unit.id, unit]));
+  const managing = new Set(units.flatMap((unit) => (unit.managed_by === null ? [] : [unit.managed_by])));
   const granted = roles();
   return {
     me,
@@ -32,6 +33,8 @@ export async function loadDirectory(): Promise<Directory> {
     periods,
     current: periods.find((period) => period.due_from <= day && day <= period.due_to),
     config,
+    managing,
+    superior: managing.has(me.unit_id),
     heads: me.role === "head" && granted.includes("kpi.truong-phong"),
     evaluates: evaluableBy(me, byId, unitMap, granted),
     personnel: granted.includes("kpi.to-chuc-can-bo"),

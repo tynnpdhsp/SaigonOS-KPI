@@ -12,11 +12,12 @@ export function App() {
   const directory = useDirectory();
   const routes = routesFor(directory);
   const known = (path: string) => findRoute(routes, path) !== undefined;
+  const home = routes[0]!.path;
   const [path, setPath] = useState(() => {
     const start = currentPath();
     if (!known(start)) {
-      history.replaceState(null, "", BASE);
-      return "";
+      history.replaceState(null, "", `${BASE}${home}`);
+      return home;
     }
     return start;
   });
@@ -26,7 +27,7 @@ export function App() {
   useEffect(() => onExpired(() => setExpired(true)), []);
   useEffect(() => {
     const back = () => {
-      setPath(known(currentPath()) ? currentPath() : "");
+      setPath(known(currentPath()) ? currentPath() : home);
       setVisit((value) => value + 1);
     };
     window.addEventListener("popstate", back);
@@ -43,7 +44,7 @@ export function App() {
 
   function go(next: string) {
     const [target = "", query] = next.split("?");
-    const page = known(target) ? target : "";
+    const page = known(target) ? target : home;
     const url = `${BASE}${page}${query ? `?${query}` : ""}`;
     if (url !== `${location.pathname}${location.search}`) {
       history.pushState(null, "", url);

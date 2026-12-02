@@ -6,25 +6,20 @@ export function teamLabel(directory: Directory): string {
   return directory.heads && parent !== null && parent !== undefined ? "Công việc của phòng" : "Công việc đã giao";
 }
 
+const EVALUATOR_ROLES = ["kpi.truong-phong", "kpi.lanh-dao", "kpi.cap-tren"];
+
 export function evaluableBy(me: Official, officials: Map<number, Official>, units: Map<number, Unit>, roles: string[]): Official[] {
-  const evaluator = me.role === "head" && (roles.includes("kpi.truong-phong") || roles.includes("kpi.lanh-dao"));
-  const personnel = roles.includes("kpi.to-chuc-can-bo");
+  if (me.role !== "head" || !roles.some((role) => EVALUATOR_ROLES.includes(role))) {
+    return [];
+  }
   return [...officials.values()]
-    .filter((person) => {
-      if (person.id === me.id) {
-        return false;
-      }
-      const parent = units.get(person.unit_id)?.parent_id;
-      if (evaluator && (person.role === "head" ? parent === me.unit_id : person.unit_id === me.unit_id)) {
-        return true;
-      }
-      return personnel && person.role === "head" && parent === null;
-    })
+    .filter((person) => person.id !== me.id && evaluatorOf(person, officials, units)?.id === me.id)
     .sort((a, b) => a.full_name.localeCompare(b.full_name, "vi"));
 }
 
 export function evaluatorOf(person: Official, officials: Map<number, Official>, units: Map<number, Unit>): Official | undefined {
-  const unit = person.role === "head" ? units.get(person.unit_id)?.parent_id : person.unit_id;
+  const own = units.get(person.unit_id);
+  const unit = person.role === "head" ? (own?.parent_id ?? own?.managed_by) : person.unit_id;
   return [...officials.values()].find((item) => item.role === "head" && item.unit_id === unit && item.id !== person.id);
 }
 

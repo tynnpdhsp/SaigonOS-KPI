@@ -51,12 +51,13 @@ interface RouteSpec extends Omit<Route, "label"> {
 
 const evaluator = (directory: Directory) => directory.evaluates.length > 0;
 const overview = (directory: Directory) => directory.personnel || directory.leader;
+const personal = (directory: Directory) => !directory.superior;
 
 const ROUTES: RouteSpec[] = [
-  { path: "", label: "Tổng quan", icon: <DashboardOutlined />, group: "Cá nhân", page: Overview },
-  { path: "my-tasks", label: "Công việc của tôi", icon: <ProfileOutlined />, group: "Cá nhân", page: MyWork },
-  { path: "my-forms", label: "Phiếu của tôi", icon: <FileDoneOutlined />, group: "Cá nhân", page: MyForm },
-  { path: "my-scores", label: "Điểm của tôi", icon: <LineChartOutlined />, group: "Cá nhân", page: MyScores },
+  { path: "", label: "Tổng quan", icon: <DashboardOutlined />, group: "Cá nhân", page: Overview, visible: personal },
+  { path: "my-tasks", label: "Công việc của tôi", icon: <ProfileOutlined />, group: "Cá nhân", page: MyWork, visible: personal },
+  { path: "my-forms", label: "Phiếu của tôi", icon: <FileDoneOutlined />, group: "Cá nhân", page: MyForm, visible: personal },
+  { path: "my-scores", label: "Điểm của tôi", icon: <LineChartOutlined />, group: "Cá nhân", page: MyScores, visible: personal },
   { path: "team-tasks", label: teamLabel, icon: <TeamOutlined />, group: "Giao việc và đánh giá", page: UnitWork, visible: evaluator },
   { path: "team-forms", label: "Phiếu cần xác nhận", icon: <AuditOutlined />, group: "Giao việc và đánh giá", page: TeamForms, visible: evaluator },
   {

@@ -22,7 +22,7 @@ import { get } from "../services/api";
 import { points } from "../utils/format";
 
 export function Progress({ go }: PageProps) {
-  const { periods, current, officials, units, config, personnel, leader } = useDirectory();
+  const { periods, current, officials, units, managing, config, personnel, leader } = useDirectory();
   const version = useLiveVersion();
   const [periodParam, setPeriodParam] = useQueryParam("period");
   const [opened, setOpened] = useState<number>();
@@ -110,7 +110,7 @@ export function Progress({ go }: PageProps) {
             placeholder="Cả cơ quan"
             value={unit}
             onChange={(id?: number) => setUnitParam(id === undefined ? null : String(id))}
-            options={[...units.values()].map((item) => ({ value: item.id, label: item.name }))}
+            options={[...units.values()].filter((item) => !managing.has(item.id)).map((item) => ({ value: item.id, label: item.name }))}
             style={{ width: 260 }}
             aria-label="Đơn vị"
           />
