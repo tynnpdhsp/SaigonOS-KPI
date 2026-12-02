@@ -48,7 +48,7 @@
     {
       "methods": ["POST"],
       "paths": ["/annual_ratings"],
-      "roles": ["kpi.lanh-dao"]
+      "roles": ["kpi.lanh-dao", "kpi.cap-tren"]
     },
     {
       "methods": ["POST", "PATCH", "PUT", "DELETE"],

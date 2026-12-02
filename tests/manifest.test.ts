@@ -75,3 +75,8 @@ test("only evaluators write tasks or decide on submissions through the api", () 
     assert.ok(JSON.stringify(rule).length <= 256, JSON.stringify(rule));
   }
 });
+
+test("only the agency head and the head of the managing body post annual decisions", () => {
+  const decisions = manifest.access.find((rule) => rule.paths?.includes("/annual_ratings"));
+  assert.deepEqual(decisions, { methods: ["POST"], paths: ["/annual_ratings"], roles: ["kpi.lanh-dao", "kpi.cap-tren"] });
+});
