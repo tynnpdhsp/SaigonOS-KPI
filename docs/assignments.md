@@ -9,9 +9,11 @@ Người đánh giá của mỗi công chức được xác định theo Điều
 
 - Trưởng phòng đánh giá chuyên viên và phó trưởng phòng của phòng mình.
 - Giám đốc đánh giá trưởng phòng và phó giám đốc.
-- Giám đốc do cấp trên đánh giá, nên chuyên viên tổ chức cán bộ ghi thay trên ứng dụng.
+- Người đứng đầu cơ quan quản lý công chức đánh giá Giám đốc. Ví dụ, Chủ tịch Ủy ban nhân dân tỉnh đánh giá Giám đốc Sở.
 
-Người đánh giá giao công việc, duyệt sản phẩm và xử lý đề xuất của công chức mà mình đánh giá. Trên giao diện, trưởng phòng làm việc này ở trang Công việc của phòng. Giám đốc và chuyên viên tổ chức cán bộ, khi ghi thay cấp trên của Giám đốc, làm việc này ở trang Công việc đã giao.
+Đơn vị gốc của cơ quan ghi cơ quan quản lý ở cột `managed_by`. Cơ quan quản lý chỉ có người đứng đầu. Người này có role `kpi.cap-tren`, không có vị trí việc làm, không có phiếu và không được tính điểm trong ứng dụng. Khi chưa khai báo cơ quan quản lý, Giám đốc không có người đánh giá, nên phiếu của Giám đốc không xác nhận được và tháng đó không khóa được.
+
+Người đánh giá giao công việc, duyệt sản phẩm và xử lý đề xuất của công chức mà mình đánh giá. Trên giao diện, trưởng phòng làm việc này ở trang Công việc của phòng. Giám đốc và người đứng đầu cơ quan quản lý làm việc này ở trang Công việc đã giao. Người đứng đầu cơ quan quản lý không có các trang cá nhân.
 
 ## Công chức
 
@@ -31,7 +33,7 @@ Người đánh giá giao công việc, duyệt sản phẩm và xử lý đề 
 - Công việc đã lưu nhưng chưa gửi được cho người thực hiện có nút Gửi lại.
 - Nhật ký công việc của người trong phòng hiện trên trang chi tiết của từng công việc.
 
-Theo Row-Level Security (RLS), tổ chức cán bộ và lãnh đạo đọc được công việc của cả cơ quan qua API. Mỗi người chỉ giao và duyệt công việc của người mà mình đánh giá.
+Theo Row-Level Security (RLS), tổ chức cán bộ và lãnh đạo đọc được công việc của cả cơ quan qua API. Người đứng đầu cơ quan quản lý chỉ đọc được công việc của Giám đốc. Mỗi người chỉ giao và duyệt công việc của người mà mình đánh giá.
 
 ## Quy trình
 

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { PEOPLE, UNITS } from "../scripts/sample/data.ts";
+import { MANAGING_BODY, PEOPLE, SUPERIOR, UNITS } from "../scripts/sample/data.ts";
 import { TestDatabase } from "./support/database.ts";
 
 const ROOT = new URL("../", import.meta.url);
@@ -78,7 +78,7 @@ test("every default of the configuration has an article in the legal basis page"
 
 test("the sample data page lists every unit and every account of the command", () => {
   const rows = tableRows("docs/sample-data.md");
-  for (const unit of UNITS) {
+  for (const unit of [...UNITS, MANAGING_BODY]) {
     assert.ok(
       rows.some((cells) => cells[0] === `\`${unit.code}\`` && cells[1] === unit.name),
       unit.code,
@@ -87,7 +87,7 @@ test("the sample data page lists every unit and every account of the command", (
   const accounts = rows.filter((cells) => cells.length === 5 && cells[0] !== "Tài khoản");
   assert.deepEqual(
     accounts,
-    PEOPLE.map((person) => [
+    [...PEOPLE, SUPERIOR].map((person) => [
       `\`${person.username}\``,
       `${person.family} ${person.given}`,
       person.title,
