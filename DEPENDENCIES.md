@@ -24,6 +24,9 @@ Các thư viện này được đóng gói vào giao diện của ứng dụng. 
 | @babel/runtime | 8.1.4 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@babel/runtime/v/8.1.4 |
 | @emotion/hash | 0.8.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@emotion/hash/v/0.8.0 |
 | @emotion/unitless | 0.7.5 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@emotion/unitless/v/0.7.5 |
+| @noble/ciphers | 2.4.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@noble/ciphers/v/2.4.0 |
+| @noble/hashes | 2.4.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@noble/hashes/v/2.4.0 |
+| @pdfmake/svg-to-pdfkit | 0.2.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@pdfmake/svg-to-pdfkit/v/0.2.0 |
 | @protobufjs/aspromise | 1.1.2 | BSD-3-Clause | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@protobufjs/aspromise/v/1.1.2 |
 | @protobufjs/base64 | 1.1.2 | BSD-3-Clause | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@protobufjs/base64/v/1.1.2 |
 | @protobufjs/codegen | 2.0.5 | BSD-3-Clause | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@protobufjs/codegen/v/2.0.5 |
@@ -78,24 +81,33 @@ Các thư viện này được đóng gói vào giao diện của ứng dụng. 
 | @rc-component/virtual-list | 1.6.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@rc-component/virtual-list/v/1.6.0 |
 | @types/node | 24.19.4 | MIT | Khai báo kiểu cho các API của Node.js | https://www.npmjs.com/package/@types/node/v/24.19.4 |
 | antd | 6.7.2 | MIT | Thành phần giao diện như bảng, form, menu và hộp thoại | https://www.npmjs.com/package/antd/v/6.7.2 |
+| brotli | 2.2.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/brotli/v/2.2.0 |
 | centrifuge | 5.8.0 | MIT | Kết nối Centrifugo để nhận thông báo và cập nhật tức thời | https://www.npmjs.com/package/centrifuge/v/5.8.0 |
 | clsx | 2.1.1 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/clsx/v/2.1.1 |
 | compute-scroll-into-view | 3.2.2 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/compute-scroll-into-view/v/3.2.2 |
 | csstype | 3.2.4 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/csstype/v/3.2.4 |
 | dayjs | 1.11.23 | MIT | Định dạng ngày giờ theo tiếng Việt cho các thành phần của Ant Design | https://www.npmjs.com/package/dayjs/v/1.11.23 |
+| dfa | 2.0.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/dfa/v/2.0.0 |
 | events | 3.3.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/events/v/3.3.0 |
 | fflate | 0.8.3 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/fflate/v/0.8.3 |
+| fontkit | 3.0.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/fontkit/v/3.0.0 |
 | graceful-fs | 4.2.12 | BlueOak-1.0.0 | Phụ thuộc gián tiếp | https://www.npmjs.com/package/graceful-fs/v/4.2.12 |
 | is-mobile | 5.0.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/is-mobile/v/5.0.0 |
 | json2mq | 0.2.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/json2mq/v/0.2.0 |
 | keycloak-js | 26.2.5 | Apache-2.0 | Đăng nhập bằng Keycloak theo luồng Authorization Code với PKCE | https://www.npmjs.com/package/keycloak-js/v/26.2.5 |
+| linebreak | 2.1.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/linebreak/v/2.1.0 |
 | long | 5.3.2 | Apache-2.0 | Phụ thuộc gián tiếp | https://www.npmjs.com/package/long/v/5.3.2 |
 | node-int64 | 0.4.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/node-int64/v/0.4.0 |
+| pdfkit | 0.21.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/pdfkit/v/0.21.0 |
+| pdfmake | 0.3.15 | MIT | Tạo file PDF Mẫu 01 và Mẫu 02 ngay trong trình duyệt | https://www.npmjs.com/package/pdfmake/v/0.3.15 |
+| png-js | 3.0.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/png-js/v/3.0.0 |
 | protobufjs | 7.6.6 | BSD-3-Clause | Phụ thuộc gián tiếp | https://www.npmjs.com/package/protobufjs/v/7.6.6 |
 | react | 19.3.1 | MIT | Thư viện dựng giao diện | https://www.npmjs.com/package/react/v/19.3.1 |
 | react-dom | 19.3.1 | MIT | Hiển thị giao diện React trong trình duyệt | https://www.npmjs.com/package/react-dom/v/19.3.1 |
 | react-is | 19.3.1 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/react-is/v/19.3.1 |
 | read-excel-file | 9.3.20 | MIT | Đọc file Excel danh mục sản phẩm ngay trong trình duyệt | https://www.npmjs.com/package/read-excel-file/v/9.3.20 |
+| restructure | 3.0.2 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/restructure/v/3.0.2 |
+| sax | 1.6.1 | BlueOak-1.0.0 | Phụ thuộc gián tiếp | https://www.npmjs.com/package/sax/v/1.6.1 |
 | saxen | 11.2.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/saxen/v/11.2.0 |
 | scheduler | 0.28.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/scheduler/v/0.28.0 |
 | scroll-into-view-if-needed | 3.2.1 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/scroll-into-view-if-needed/v/3.2.1 |
@@ -103,9 +115,20 @@ Các thư viện này được đóng gói vào giao diện của ứng dụng. 
 | stylis | 4.4.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/stylis/v/4.4.0 |
 | throttle-debounce | 5.0.2 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/throttle-debounce/v/5.0.2 |
 | undici-types | 7.24.6 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/undici-types/v/7.24.6 |
+| unicode-properties | 2.0.2 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/unicode-properties/v/2.0.2 |
+| unicode-trie | 3.0.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/unicode-trie/v/3.0.0 |
 | unzipper-esm | 0.13.3 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/unzipper-esm/v/0.13.3 |
 | worker-f | 0.1.25 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/worker-f/v/0.1.25 |
 | write-excel-file | 4.1.1 | MIT | Tạo file Excel mẫu của danh mục sản phẩm để người dùng tải về | https://www.npmjs.com/package/write-excel-file/v/4.1.1 |
+| xmldoc | 2.0.3 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/xmldoc/v/2.0.3 |
+
+## Phông chữ đi kèm ứng dụng
+
+File phông nằm ở `web/public/fonts/` và được giữ nguyên như bản gốc. Giao diện tải phông khi tạo file PDF.
+
+| Phông chữ | Phiên bản | Giấy phép | File | Mô tả | Nguồn |
+|---|---|---|---|---|---|
+| Tinos | 1.33 | OFL-1.1 | Tinos-Regular.ttf, Tinos-Bold.ttf, Tinos-Italic.ttf | Phông chữ có chân của file PDF Mẫu 01 và Mẫu 02, đủ chữ tiếng Việt, cùng độ rộng chữ với Times New Roman | https://github.com/notofonts/noto-fonts/tree/main/hinted/ttf/Tinos |
 
 ## Công cụ phát triển
 
@@ -113,6 +136,7 @@ Các công cụ này chỉ dùng khi phát triển và khi chạy CI. Chúng kh�
 
 | Công cụ | Phiên bản | Giấy phép | Mô tả | Nguồn |
 |---|---|---|---|---|
+| @types/pdfmake | 0.3.5 | MIT | Khai báo kiểu cho thư viện pdfmake | https://www.npmjs.com/package/@types/pdfmake/v/0.3.5 |
 | @types/pg | 8.23.1 | MIT | Khai báo kiểu cho thư viện pg | https://www.npmjs.com/package/@types/pg/v/8.23.1 |
 | @types/react | 19.3.3 | MIT | Khai báo kiểu cho React | https://www.npmjs.com/package/@types/react/v/19.3.3 |
 | @types/react-dom | 19.3.0 | MIT | Khai báo kiểu cho React DOM | https://www.npmjs.com/package/@types/react-dom/v/19.3.0 |
@@ -126,5 +150,6 @@ Các công cụ này chỉ dùng khi phát triển và khi chạy CI. Chúng kh�
 - Mỗi thư viện và công cụ giữ nguyên giấy phép gốc.
 - Thư viện đi kèm ứng dụng chỉ được dùng các giấy phép 0BSD, Apache-2.0, BlueOak-1.0.0, BSD-2-Clause, BSD-3-Clause, ISC và MIT.
 - Công cụ phát triển được dùng thêm MPL-2.0. Các công cụ này không được phân phối cùng ứng dụng nên không ảnh hưởng đến giấy phép Apache-2.0 của ứng dụng.
+- Phông chữ đi kèm ứng dụng dùng giấy phép OFL-1.1, cho phép đóng gói cùng phần mềm. Toàn văn giấy phép nằm ở thư mục `LICENSES`.
 - Lệnh `npm run deps -- --check` báo lỗi khi gặp giấy phép khác, khi thư viện khai báo trực tiếp chưa có mô tả hoặc khi file này lệch với lock file.
 - Ứng dụng không sao chép và không sửa mã nguồn của dự án khác.

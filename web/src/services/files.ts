@@ -31,6 +31,10 @@ export function shareFile(id: string, user: string): Promise<void> {
   return coreCall(`files/${id}/shares/users/${user}`, { method: "PUT" });
 }
 
+export function shareFileWithRole(id: string, role: string): Promise<void> {
+  return coreCall(`files/${id}/shares/roles/${role}`, { method: "PUT" });
+}
+
 export async function fileInfo(id: string): Promise<StoredFile | undefined> {
   try {
     return await core<StoredFile>(`files/${id}`);

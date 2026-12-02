@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { after, before, test } from "node:test";
 import { TestDatabase } from "./support/database.ts";
 import { organization, type Organization, type Person } from "./support/fixtures.ts";
+import { annualForm, monthlyForm, type AnnualDocument, type MonthlyDocument } from "../web/src/utils/officialForms.ts";
 import { closeMonths, decideYear, openAppeal } from "./support/results.ts";
 import { general, period } from "./support/work.ts";
 
@@ -98,6 +99,7 @@ test("the monthly document carries every part of form 01 for the people who may 
   assert.equal(data.evaluator, "Trưởng phòng A");
   assert.deepEqual(data.share_with, ["u-headA", "u-staffA1"]);
   assert.equal(data.revision, null);
+  assert.equal(monthlyForm(data as unknown as MonthlyDocument).info?.title, "Phiếu theo dõi, đánh giá công chức tháng 10 năm 2025 - Chuyên viên A1");
   const [own] = await db.as(org.staffA1.caller, "SELECT monthly_document($1, $2) ->> 'total' AS total", [october, org.staffA1.id]);
   assert.equal(own!.total, "80");
   await assert.rejects(db.as(org.staffB1.caller, "SELECT monthly_document($1, $2)", [october, org.staffA1.id]), /Không có phiếu tháng/);
@@ -179,6 +181,7 @@ test("the annual document lists the closed months and the decision of the rater"
     [YEAR, 1, "good", "15/QĐ-SKHCN", `${YEAR}-12-10`, "Giám đốc", null],
   );
   assert.deepEqual(data.share_with, ["u-director", "u-staffA2"]);
+  assert.equal(annualForm(data as unknown as AnnualDocument).info?.title, `Phiếu xếp loại chất lượng công chức năm ${YEAR} - Chuyên viên A2`);
   assert.equal(Number(data.average), 80);
   const record = "SELECT record_annual_document($1, $2, $3, $4::uuid) AS id";
   await assert.rejects(db.as(org.headA.caller, record, [org.staffA2.id, YEAR, 1, (await upload("u-headA")).id]), /Chỉ người quyết định xếp loại/);

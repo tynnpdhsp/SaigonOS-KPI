@@ -14,3 +14,8 @@ SPDX-License-Identifier = "Apache-2.0"
 path = "scripts/sample/files/*.pdf"
 SPDX-FileCopyrightText = "2026 SaigonOS contributors"
 SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "web/public/fonts/*.ttf"
+SPDX-FileCopyrightText = "2010 Google Inc."
+SPDX-License-Identifier = "OFL-1.1"
