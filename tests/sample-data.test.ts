@@ -464,7 +464,7 @@ describe("sample data run on 10/12/2026", () => {
     assert.deepEqual(closingLines(sample.pending, await leftToClose(db, 2026, 11)), [
       "- Tháng 11/2026 chưa tổng hợp và khóa được kết quả vì còn 2 việc chưa xong:",
       `  - Công việc số ${sample.held!.id} của Lê Quang Thịnh đang chờ duyệt.`,
-      "  - Phiếu của Lê Quang Thịnh đang chờ tổ chức cán bộ xác nhận.",
+      "  - Phiếu của Lê Quang Thịnh chưa có người đánh giá để xác nhận.",
     ]);
     const many = Array.from({ length: 7 }, (_, index) => `Phiếu của người thứ ${index + 1} chưa được gửi`);
     assert.deepEqual(closingLines(sample.pending, many), [
@@ -478,15 +478,13 @@ describe("sample data run on 10/12/2026", () => {
     const november = await periodId(db, 2026, 11);
     await assert.rejects(
       db.as(PERSONNEL, "SELECT close_period($1)", [november]),
-      /vì còn 2 việc chưa xong: Công việc số \d+ của Lê Quang Thịnh đang chờ duyệt; Phiếu của Lê Quang Thịnh đang chờ tổ chức cán bộ xác nhận$/,
+      /vì còn 2 việc chưa xong: Công việc số \d+ của Lê Quang Thịnh đang chờ duyệt; Phiếu của Lê Quang Thịnh chưa có người đánh giá để xác nhận$/,
     );
     await db.flow("UPDATE assignments SET stage = 'approved', approved_at = now(), approved_by = reviewer_id WHERE id = $1", [sample.held!.id]);
-    const confirmed = await db.as(
-      PERSONNEL,
-      "UPDATE monthly_forms SET reviewer_comment = 'Đồng ý với kết quả tự đánh giá.', confirmed_at = now() WHERE period_id = $1 AND confirmed_at IS NULL RETURNING official_id",
-      [november],
-    );
-    assert.equal(confirmed.length, 1);
+    const confirm = "UPDATE monthly_forms SET reviewer_comment = 'Đồng ý với kết quả tự đánh giá.', confirmed_at = now() WHERE period_id = $1 AND confirmed_at IS NULL RETURNING official_id";
+    assert.equal((await db.as(PERSONNEL, confirm, [november])).length, 0);
+    const forced = confirm.replace("confirmed_at = now()", "confirmed_at = now(), confirmed_by = (SELECT id FROM officials WHERE user_id = 'u-dtttam')");
+    assert.equal((await db.owner(forced, [november])).length, 1);
     const [closed] = await db.as(PERSONNEL, "SELECT close_period($1) AS count", [november]);
     assert.equal(closed!.count, 30);
     await assert.rejects(db.as(PERSONNEL, "SELECT close_period($1)", [await periodId(db, 2026, 12)]), /Chưa tổng hợp và khóa được kết quả tháng 12\/2026/);
@@ -531,7 +529,7 @@ test("an empty app has no data for the check of the command", async () => {
 });
 
 function directorLeft(sample: Sample): string[] {
-  return [`Công việc số ${sample.held!.id} của Lê Quang Thịnh đang chờ duyệt`, "Phiếu của Lê Quang Thịnh đang chờ tổ chức cán bộ xác nhận"];
+  return [`Công việc số ${sample.held!.id} của Lê Quang Thịnh đang chờ duyệt`, "Phiếu của Lê Quang Thịnh chưa có người đánh giá để xác nhận"];
 }
 
 test("sample data run in January spans two years and leaves only the task and the form of the director in December", async () => {
