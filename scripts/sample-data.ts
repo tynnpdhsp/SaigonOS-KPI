@@ -15,7 +15,9 @@ import {
   fullName,
   HAS_DATA,
   label,
+  OPEN_APPEALS,
   type Period,
+  renderRevisions,
   renderSql,
   type Sample,
   type Start,
@@ -168,10 +170,15 @@ function flowStarts(starts: Start[], accounts: Map<string, string>, dates: Map<s
   return starts.map((start): FlowStart => {
     const reviewer = text(accounts.get(start.reviewer)!);
     if (!start.task) {
-      return { activity: start.activity, variables: { request_id: { value: start.proposal!.id, type: "Long" }, reviewer, started_at: text(now) } };
+      return {
+        process: "kpi.assignment",
+        activity: start.activity,
+        variables: { request_id: { value: start.proposal!.id, type: "Long" }, reviewer, started_at: text(now) },
+      };
     }
     const timer = dates.get(start.task.due)!;
     return {
+      process: "kpi.assignment",
       activity: start.activity,
       variables: {
         assignment_id: { value: start.task.id, type: "Long" },
@@ -186,12 +193,25 @@ function flowStarts(starts: Start[], accounts: Map<string, string>, dates: Map<s
   });
 }
 
+function appealStarts(home: string): FlowStart[] {
+  const now = `${new Date().toISOString().slice(0, 19)}Z`;
+  return psql(home, `${OPEN_APPEALS};`).map(([id, overdue]) => ({
+    process: "kpi.appeal",
+    activity: "deadline",
+    variables: {
+      appeal_id: { value: Number(id), type: "Long" },
+      overdue_at: { value: overdue!, type: "String" },
+      started_at: { value: now, type: "String" },
+    },
+  }));
+}
+
 function blockersOf(home: string, period: Period): string[] {
   const id = `(SELECT id FROM kpi.periods WHERE kind = 'month' AND year = ${period.year} AND number = ${period.number})`;
   return psql(home, `SELECT message FROM kpi.close_blockers(${id}) WHERE kind <> 'running';`).map(([message]) => message!);
 }
 
-function summary(sample: Sample, passwords: Map<string, string>, files: number, flows: number, blockers: string[]): string {
+function summary(sample: Sample, passwords: Map<string, string>, files: number, flows: number, appeals: number, blockers: string[]): string {
   const number = (value: number): string => value.toLocaleString("vi-VN");
   const agency = UNITS[0]!;
   const approved = sample.approvedYears.map((year) => `năm ${year}`).join(" và ");
@@ -212,6 +232,7 @@ function summary(sample: Sample, passwords: Map<string, string>, files: number, 
     `- Tháng ${label(sample.pending)} và tháng ${label(sample.current)} có ${number(files)} lần nộp kèm file PDF mẫu. File đã được quét mã độc và chia sẻ cho người duyệt.`,
     `- ${number(flows)} công việc và đề xuất chưa xong của tháng ${label(sample.pending)} và tháng ${label(sample.current)} có quy trình đang chờ ở đúng bước.`,
     `- Tháng ${label(sample.current)} có ${number(sample.logs.length)} dòng nhật ký công việc.`,
+    `- ${appeals} kiến nghị còn mở có quy trình hẹn giờ theo dõi hạn giải quyết.`,
     `- Tổng cộng ${number(sample.tasks.length)} công việc được giao, ${number(sample.forms.length)} phiếu tháng, ${sample.appeals.length} kiến nghị.`,
     "",
     "Các trường hợp có trong dữ liệu:",
@@ -308,6 +329,10 @@ async function main(): Promise<void> {
       }
     });
     psql(home, renderSql(sample, accounts, files));
+    const revisions = renderRevisions(sample, accounts);
+    if (revisions) {
+      psql(home, revisions);
+    }
   } catch (error) {
     for (const id of created) {
       await keycloak.call("DELETE", `/users/${id}`).catch(() => undefined);
@@ -316,7 +341,8 @@ async function main(): Promise<void> {
   }
   const starts = startsOf(sample);
   const flows = startFlows(home, env.CORE_OPERATON_PASSWORD ?? "", flowStarts(starts, accounts, timers(home, starts)));
-  console.log(summary(sample, passwords, files.size, flows, blockersOf(home, sample.pending)));
+  const appeals = startFlows(home, env.CORE_OPERATON_PASSWORD ?? "", appealStarts(home));
+  console.log(summary(sample, passwords, files.size, flows, appeals, blockersOf(home, sample.pending)));
 }
 
 main().catch((error: unknown) => {

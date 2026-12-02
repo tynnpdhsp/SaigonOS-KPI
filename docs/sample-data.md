@@ -120,7 +120,7 @@ Dữ liệu có các trường hợp sau. Những trường hợp gắn với th
 - Đinh Gia Bảo vào làm từ tháng thứ tư trước tháng đang làm, nên chưa đủ 06 tháng để xếp loại năm (khoản 1 Điều 11).
 - Lại Thị Hồng Nhung nghỉ thai sản từ tháng 1 đến tháng 3. La Văn Sang nghỉ ốm một tháng, Trịnh Văn Lộc nghỉ việc riêng không hưởng lương một tháng. Tháng nghỉ không có việc và không có điểm.
 - Ở tháng đã khóa thứ hai tính từ cuối và ở tháng đang làm, mỗi tháng có một việc được chuyển cho đồng nghiệp. Việc chuyển đi vẫn được tính vào tổng số việc được giao của người chuyển.
-- Có ba kiến nghị về kết quả các tháng đã khóa. Một kiến nghị đã được trả lời, một còn trong hạn 07 ngày làm việc, một đã quá hạn.
+- Có bốn kiến nghị về kết quả các tháng đã khóa. Kiến nghị của Châu Ngọc Hân không được chấp nhận. Kiến nghị của Lưu Thị Phương Thảo về tháng đã khóa thứ ba tính từ cuối được Trưởng phòng Cao Minh Trí chấp nhận: điểm tiêu chí kết quả tăng 4,5 điểm ở phiên bản 2, phiên bản 1 vẫn được giữ. Kiến nghị của Ông Văn Tài còn trong hạn 07 ngày làm việc. Kiến nghị của Quách Thị Mỹ Duyên đã quá hạn.
 - Trong tháng đang làm, Quách Thị Mỹ Duyên báo không làm được một công việc. Công việc này chờ Trưởng phòng Cao Minh Trí chuyển cho người khác hoặc giữ người làm.
 - Trong tháng đang làm, Thái Bảo Nam và Kiều Anh Tuấn có đề xuất công việc phát sinh chờ duyệt. Đề xuất của Hồ Đăng Khoa bị từ chối kèm lý do. Đề xuất của Châu Ngọc Hân được chấp nhận và trở thành công việc đột xuất.
 - Công chức có nhật ký công việc của tháng đang làm, ghi vào các ngày làm việc từ lúc được giao, mỗi người mỗi ngày không quá 8 giờ.
@@ -145,6 +145,8 @@ Công việc chưa xong của tháng trước và tháng đang làm, và đề x
 | Chờ duyệt | Duyệt sản phẩm | Người duyệt |
 | Báo không làm được | Xử lý công việc không làm được | Người duyệt |
 | Đề xuất chờ duyệt | Duyệt công việc phát sinh | Người duyệt |
+
+Kiến nghị còn mở có quy trình `kpi.appeal` chờ ở hẹn giờ hết hạn giải quyết. Hẹn giờ của kiến nghị đã quá hạn chạy ngay khi quy trình được mở, nên Trưởng phòng Cao Minh Trí và Giám đốc nhận thông báo kiến nghị quá hạn trong ứng dụng.
 
 Lệnh mở quy trình qua REST API của Operaton bằng tài khoản `core`, bắt đầu ngay tại bước đang chờ. Bước mở công việc không chạy lại, nên công chức không nhận hàng loạt thông báo công việc mới. Hẹn giờ nhắc trước hạn và báo quá hạn đã qua lúc chạy lệnh chỉ tạo thông báo trong ứng dụng, không gửi tin Telegram.
 

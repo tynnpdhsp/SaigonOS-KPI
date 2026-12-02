@@ -9,7 +9,9 @@ import {
   closingLines,
   currentForms,
   HAS_DATA,
+  OPEN_APPEALS,
   periodOf,
+  renderRevisions,
   renderSql,
   type Sample,
   startsOf,
@@ -34,6 +36,10 @@ async function load(today: string): Promise<{ db: TestDatabase; sample: Sample; 
   const sql = renderSql(sample, ACCOUNTS, files);
   try {
     await db.client.query(sql);
+    const revisions = renderRevisions(sample, ACCOUNTS);
+    if (revisions) {
+      await db.client.query(revisions);
+    }
   } catch (error) {
     await db.client.query("ROLLBACK");
     await db.drop();
@@ -334,6 +340,7 @@ describe("sample data run on 10/12/2026", () => {
       { status: "rejected", late: true },
       { status: "open", late: false },
       { status: "open", late: true },
+      { status: "accepted", late: true },
     ]);
     const [states] = await db.owner(
       `SELECT count(*) FILTER (WHERE approved_at IS NOT NULL)::int AS approved,
@@ -358,6 +365,42 @@ describe("sample data run on 10/12/2026", () => {
     for (const [kind, count] of Object.entries(mix!)) {
       assert.ok(Number(count) > 0, `không có việc loại ${kind}`);
     }
+  });
+
+  test("an accepted appeal of the demo official adds version 2 of an older month and keeps version 1", async () => {
+    const [row] = await db.owner(
+      `SELECT periods.number, revisions.version, (revisions.result_points - results.result_points)::float AS raise,
+          revisions.general_points = results.general_points AS same_general, resolver.user_id AS resolver,
+          revisions.reason = appeals.response AS reason, appeals.responded_by = revisions.decided_by AS same_person,
+          revisions.decided_at > appeals.received_on AS later,
+          (SELECT version FROM current_results AS c WHERE c.period_id = results.period_id AND c.official_id = results.official_id) AS current
+       FROM result_revisions AS revisions
+       JOIN period_results AS results USING (period_id, official_id)
+       JOIN appeals ON appeals.id = revisions.appeal_id
+       JOIN periods ON periods.id = revisions.period_id
+       JOIN officials ON officials.id = revisions.official_id
+       JOIN officials AS resolver ON resolver.id = revisions.decided_by
+       WHERE officials.user_id = 'u-ltpthao'`,
+    );
+    assert.deepEqual(row, {
+      number: 8,
+      version: 2,
+      raise: 4.5,
+      same_general: true,
+      resolver: "u-cmtri",
+      reason: true,
+      same_person: true,
+      later: true,
+      current: 2,
+    });
+  });
+
+  test("open appeals wait on the deadline timer, the late one fires at once", async () => {
+    const rows = await db.superuser(OPEN_APPEALS);
+    assert.equal(rows.length, 2);
+    const [inTime, late] = rows.map((item) => String(item.overdue_at));
+    assert.ok(inTime! > "2026-12-10T01:00:00Z", inTime);
+    assert.ok(late! < "2026-12-10T01:00:00Z", late);
   });
 
   test("forms of this month are not made yet, half written or complete and wait for the last day of the month", async () => {

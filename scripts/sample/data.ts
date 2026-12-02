@@ -667,6 +667,9 @@ export const TEXTS = {
     rejectedReply: "Bản nháp gửi qua thư điện tử chưa phải là sản phẩm hoàn thành. Giữ nguyên kết quả đánh giá.",
     weak: "Đề nghị xem xét lại kết quả của tháng vì hai sản phẩm phải làm lại do yêu cầu thay đổi sau khi giao việc.",
     overdue: "Đề nghị xem xét lại điểm chất lượng của báo cáo chuyên đề vì phần chỉnh sửa do phòng bạn bổ sung yêu cầu.",
+    accepted: "Đề nghị xem xét lại điểm tiến độ của báo cáo chuyên đề vì phòng bạn gửi số liệu chậm so với kế hoạch đã thống nhất.",
+    acceptedReply:
+      "Hồ sơ cho thấy phòng bạn gửi số liệu chậm 3 ngày so với kế hoạch. Không trừ điểm tiến độ của báo cáo này và tính lại điểm tiêu chí kết quả của tháng.",
   },
   reworks: [
     "Số liệu ở phần tổng hợp chưa khớp với báo cáo của các đơn vị, đề nghị rà soát lại và ghi rõ nguồn số liệu",

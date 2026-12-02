@@ -165,6 +165,8 @@ export interface Appeal {
   receivedOn: string;
   response?: string;
   responder?: string;
+  respondedAt?: string;
+  raise?: number;
 }
 
 export interface CatalogReview {
@@ -262,6 +264,9 @@ const RISKY = "ovtai";
 const PASS = 50;
 const NO_LIMIT = "9999-12-31";
 const PERSONNEL = PEOPLE.find((item) => item.roles.includes("kpi.to-chuc-can-bo"))!.username;
+const RAISE = 4.5;
+
+export const OPEN_APPEALS = `SELECT id, kpi.timer_variables(due_on) ->> 'overdue_at' AS overdue_at FROM kpi.appeals WHERE status = 'open' ORDER BY id`;
 
 export const HAS_DATA = [
   "units",
@@ -1351,18 +1356,34 @@ class Builder {
         inTime = overdue;
       }
     }
+    const rejected = this.workday(older.to, 3);
     sample.appeals.push(
       {
         official: "cnhan",
         period: older,
         content: TEXTS.appeals.rejected,
-        receivedOn: this.workday(older.to, 3),
+        receivedOn: rejected,
         response: TEXTS.appeals.rejectedReply,
         responder: evaluatorOf(person("cnhan")),
+        respondedAt: at(this.workday(rejected, 2), "15:00"),
       },
       { official: "ovtai", period: recent, content: TEXTS.appeals.weak, receivedOn: latest(inTime, addDays(recent.to, 1)) },
       { official: "qtmduyen", period: older, content: TEXTS.appeals.overdue, receivedOn: latest(overdue, addDays(older.to, 1)) },
     );
+    const earlier = this.fromEnd(3);
+    if (earlier) {
+      const received = this.workday(earlier.to, 4);
+      sample.appeals.push({
+        official: DEMO_STAFF,
+        period: earlier,
+        content: TEXTS.appeals.accepted,
+        receivedOn: received,
+        response: TEXTS.appeals.acceptedReply,
+        responder: evaluatorOf(person(DEMO_STAFF)),
+        respondedAt: at(this.workday(received, 3), "10:30"),
+        raise: RAISE,
+      });
+    }
   }
 
   private describe(year: number, sick: Period | undefined, unpaid: Period | undefined): void {
@@ -1412,7 +1433,12 @@ class Builder {
         `Đề xuất công việc phát sinh: ${waiting.join(" và ")} có đề xuất chờ duyệt, một đề xuất đã được chấp nhận và một đề xuất bị từ chối.`,
       );
     }
-    if (sample.appeals.length > 0) {
+    const accepted = sample.appeals.find((item) => item.raise);
+    if (accepted) {
+      cases.push(
+        `Có bốn kiến nghị về kết quả tháng. Kiến nghị của ${name("cnhan")} không được chấp nhận. Kiến nghị của ${name(accepted.official)} về tháng ${label(accepted.period)} được chấp nhận, điểm tiêu chí kết quả tăng ${String(RAISE).replace(".", ",")} điểm ở phiên bản 2 và phiên bản 1 vẫn được giữ. Kiến nghị của ${name("ovtai")} còn trong hạn giải quyết. Kiến nghị của ${name("qtmduyen")} đã quá hạn và đã được báo cho người giải quyết cùng lãnh đạo trực tiếp của người này.`,
+      );
+    } else if (sample.appeals.length > 0) {
       cases.push("Có ba kiến nghị: một đã được trả lời, một còn trong hạn giải quyết, một đã quá hạn.");
     }
   }
@@ -1837,12 +1863,13 @@ $$;`);
     statements.push(`INSERT INTO appeals (official_id, period_id, content, received_on, opened_at)
 SELECT officials.id, periods.id, v.content, v.received_on::date, (v.received_on::date + time '08:00')::timestamptz
 FROM (VALUES
-${values(sample.appeals.map((appeal) => [appeal.period.year, appeal.period.number, user(appeal.official), appeal.content, appeal.receivedOn]))}
-) AS v (year, number, official, content, received_on)
-${join("official")};`);
-    for (const appeal of sample.appeals.filter((item) => item.response)) {
+${values(sample.appeals.map((appeal, index) => [index, appeal.period.year, appeal.period.number, user(appeal.official), appeal.content, appeal.receivedOn]))}
+) AS v (n, year, number, official, content, received_on)
+${join("official")}
+ORDER BY v.n;`);
+    for (const appeal of sample.appeals.filter((item) => item.response && !item.raise)) {
       statements.push(`UPDATE appeals SET status = 'rejected', response = ${literal(appeal.response)}, responded_by = responder.id,
-    responded_at = (add_working_days(appeals.received_on, 2) + time '15:00')::timestamptz
+    responded_at = ${literal(appeal.respondedAt)}::timestamptz
 FROM officials AS responder, officials AS holder, periods
 WHERE responder.user_id = ${literal(user(appeal.responder))} AND holder.user_id = ${literal(user(appeal.official))}
     AND periods.kind = 'month' AND periods.year = ${appeal.period.year} AND periods.number = ${appeal.period.number}
@@ -1851,4 +1878,37 @@ WHERE responder.user_id = ${literal(user(appeal.responder))} AND holder.user_id 
   }
   statements.push("COMMIT;");
   return `${statements.join("\n\n")}\n`;
+}
+
+export function renderRevisions(sample: Sample, accounts: Map<string, string>): string {
+  const accepted = sample.appeals.filter((item) => item.raise);
+  if (accepted.length === 0) {
+    return "";
+  }
+  const blocks = accepted.map(
+    (appeal) => `DO $$
+DECLARE
+    item kpi.appeals;
+    resolver integer := (SELECT officials.id FROM kpi.officials WHERE officials.user_id = ${literal(accounts.get(appeal.responder!))});
+BEGIN
+    SELECT appeals.* INTO item FROM kpi.appeals
+    JOIN kpi.officials ON officials.id = appeals.official_id
+    JOIN kpi.periods ON periods.id = appeals.period_id
+    WHERE officials.user_id = ${literal(accounts.get(appeal.official))} AND periods.kind = 'month'
+        AND periods.year = ${appeal.period.year} AND periods.number = ${appeal.period.number};
+    UPDATE kpi.appeals SET status = 'accepted', response = ${literal(appeal.response)}, responded_by = resolver,
+        responded_at = ${literal(appeal.respondedAt)}::timestamptz
+    WHERE appeals.id = item.id;
+    EXECUTE format('SET LOCAL kpi.revising = %L', item.id);
+    INSERT INTO kpi.result_revisions (period_id, official_id, version, appeal_id, general_points, result_points, total, score_level, reason,
+        decided_by, decided_at)
+    SELECT results.period_id, results.official_id, 2, item.id, results.general_points, least(results.result_points + ${appeal.raise}, 70), 0,
+        'fail', ${literal(appeal.response)}, resolver, ${literal(appeal.respondedAt)}::timestamptz
+    FROM kpi.current_results AS results
+    WHERE results.period_id = item.period_id AND results.official_id = item.official_id;
+    SET LOCAL kpi.revising = '';
+END
+$$;`,
+  );
+  return ["BEGIN;", "SET LOCAL ROLE kpi;", "SET LOCAL search_path = kpi;", "SET LOCAL kpi.flow = 'on';", ...blocks, "COMMIT;"].join("\n\n") + "\n";
 }

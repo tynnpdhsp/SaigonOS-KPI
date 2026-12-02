@@ -215,16 +215,19 @@ function quoted(text: string): string {
 }
 
 export interface FlowStart {
+  process: "kpi.assignment" | "kpi.appeal";
   activity: string;
   variables: Record<string, { value: string | number; type: "String" | "Long" }>;
 }
 
 export function startFlows(home: string, password: string, starts: FlowStart[]): number {
-  const url = "http://127.0.0.1:8080/operaton/engine-rest/process-definition/key/kpi.assignment/tenant-id/kpi/start";
+  if (starts.length === 0) {
+    return 0;
+  }
   const config = starts
     .map((start) =>
       [
-        `url = ${quoted(url)}`,
+        `url = ${quoted(`http://127.0.0.1:8080/operaton/engine-rest/process-definition/key/${start.process}/tenant-id/kpi/start`)}`,
         `user = ${quoted(`core:${password}`)}`,
         `header = "Content-Type: application/json"`,
         `data = ${quoted(
