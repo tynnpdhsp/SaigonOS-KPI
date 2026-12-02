@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
   AGENCY,
+  ANNUAL,
   EXTRA_WORK,
   GROUPS,
   MANAGING_BODY,
@@ -177,6 +178,15 @@ export interface CatalogReview {
   reason?: string;
 }
 
+export interface AnnualPlan {
+  year: number;
+  forms: { official: string; at: string }[];
+  dossiers: { official: string; unit: string; proposal: "raw" | "good"; at: string }[];
+  decisions: string[];
+  decisionDate: string;
+  minutes: Upload[];
+}
+
 export interface Sample {
   today: string;
   history: Period[];
@@ -194,6 +204,7 @@ export interface Sample {
   conditions: { official: string; year: number; decidedOn: string; note: string }[];
   ratings: { unit: string; year: number; level: string }[];
   appeals: Appeal[];
+  annual?: AnnualPlan;
   actions: Action[];
   proposals: Proposal[];
   logs: Log[];
@@ -623,6 +634,7 @@ class Builder {
     this.history();
     this.diary(sample.current);
     this.appeals();
+    this.annual();
     this.describe(year, sick, unpaid);
     return sample;
   }
@@ -1386,6 +1398,48 @@ class Builder {
     }
   }
 
+  private annual(): void {
+    const sample = this.sample;
+    const year = sample.pending.year;
+    if (sample.closed.filter((period) => period.year === year).length < 6) {
+      return;
+    }
+    const days: string[] = [];
+    for (let day = sample.today; days.length < 4; ) {
+      day = previousWorkingDay(day, this.calendar);
+      days.push(day);
+    }
+    const random = new Random(`annual:${year}`);
+    const director = headOf(AGENCY).username;
+    const units = [...ANNUAL.decided, ...ANNUAL.proposed];
+    const minutes = new Map(ANNUAL.minutes);
+    const rated = sample.people.filter((item) => units.includes(item.unit) && item.username !== PERSONNEL);
+    sample.annual = {
+      year,
+      forms: sample.people
+        .filter((item) => !ANNUAL.withoutForm.includes(item.username))
+        .map((item) => ({
+          official: item.username,
+          at: at(random.pick([days[3]!, days[2]!]), `${pad(random.int(8, 16))}:${pad(random.int(0, 11) * 5)}`),
+        })),
+      dossiers: rated.map((item) => ({
+        official: item.username,
+        unit: item.unit,
+        proposal: ANNUAL.goodInstead.includes(item.username) ? "good" : "raw",
+        at: at(days[1]!, "16:30"),
+      })),
+      decisions: rated.filter((item) => ANNUAL.decided.includes(item.unit)).map((item) => item.username),
+      decisionDate: days[0]!,
+      minutes: units.map((unit) => ({
+        key: `minutes:${unit}`,
+        owner: PERSONNEL,
+        reviewer: director,
+        name: `${minutes.get(unit)!}.pdf`,
+        template: minutes.get(unit)!,
+      })),
+    };
+  }
+
   private describe(year: number, sick: Period | undefined, unpaid: Period | undefined): void {
     const sample = this.sample;
     const cases = sample.cases;
@@ -1433,6 +1487,12 @@ class Builder {
         `Đề xuất công việc phát sinh: ${waiting.join(" và ")} có đề xuất chờ duyệt, một đề xuất đã được chấp nhận và một đề xuất bị từ chối.`,
       );
     }
+    if (sample.annual) {
+      const unitName = (code: string): string => UNITS.find((unit) => unit.code === code)!.name;
+      cases.push(
+        `Xếp loại năm ${sample.annual.year}: ${ANNUAL.decided.map(unitName).join(" và ")} đã họp, tổ chức cán bộ đã đề xuất và Giám đốc đã ký Quyết định số ${ANNUAL.decision}. ${ANNUAL.proposed.map(unitName).join(" và ")} đã họp và đã có đề xuất, chờ Giám đốc quyết định. Trong đó ${name("katuan")} được đề xuất hoàn thành xuất sắc nhiệm vụ, nhưng nhóm chuyên viên đã đủ số người xuất sắc theo trần 20% (khoản 5 Điều 20), nên quyết định mức xuất sắc bị chặn. Các đơn vị khác mới có phiếu tự xếp loại. ${ANNUAL.withoutForm.map(name).join(", ")} chưa lập phiếu.`,
+      );
+    }
     const accepted = sample.appeals.find((item) => item.raise);
     if (accepted) {
       cases.push(
@@ -1449,7 +1509,7 @@ export function buildSample(options: Options): Sample {
 }
 
 export function uploadsOf(sample: Sample): Upload[] {
-  return sample.actions.flatMap((action) => (action.upload ? [action.upload] : []));
+  return [...sample.actions.flatMap((action) => (action.upload ? [action.upload] : [])), ...(sample.annual?.minutes ?? [])];
 }
 
 export function startsOf(sample: Sample): Start[] {
@@ -1876,8 +1936,77 @@ WHERE responder.user_id = ${literal(user(appeal.responder))} AND holder.user_id 
     AND appeals.official_id = holder.id AND appeals.period_id = periods.id;`);
     }
   }
-  statements.push("COMMIT;");
+  if (sample.annual) {
+    statements.push(annual(sample.annual, user, files));
+  }
+  statements.push("RESET ROLE;", "UPDATE core.notifications SET app = 'kpi' WHERE app IS NULL AND link LIKE '/apps/kpi/%';", "COMMIT;");
   return `${statements.join("\n\n")}\n`;
+}
+
+function annual(plan: AnnualPlan, user: (username?: string) => string | null, files: Map<string, string>): string {
+  const handling = Object.entries(TEXTS.handling)
+    .map(([level, text]) => `WHEN ${literal(level)} THEN ${literal(text)}`)
+    .join(" ");
+  return `DO $$
+DECLARE
+    personnel integer := (SELECT officials.id FROM kpi.officials WHERE officials.user_id = ${literal(user(PERSONNEL))});
+    person record;
+    standing kpi.annual_standing;
+    chosen text;
+    excellent integer;
+BEGIN
+    FOR person IN
+        SELECT officials.id, v.at FROM (VALUES
+${values(plan.forms.map((form) => [user(form.official), form.at]))}
+        ) AS v (official, at)
+        JOIN kpi.officials ON officials.user_id = v.official
+        ORDER BY v.at
+    LOOP
+        standing := kpi.rating_of(person.id, ${plan.year});
+        CONTINUE WHEN standing.official_id IS NULL OR NOT standing.eligible;
+        INSERT INTO kpi.annual_forms (official_id, year, self_level, submitted_at)
+        VALUES (person.id, ${plan.year}, CASE WHEN standing.forced_fail THEN 'good' ELSE standing.raw_level END, person.at::timestamptz);
+    END LOOP;
+    FOR person IN
+        SELECT officials.id, v.minutes::uuid AS minutes, v.proposal, v.at FROM (VALUES
+${values(plan.dossiers.map((dossier) => [user(dossier.official), files.get(`minutes:${dossier.unit}`), dossier.proposal, dossier.at]))}
+        ) AS v (official, minutes, proposal, at)
+        JOIN kpi.officials ON officials.user_id = v.official
+    LOOP
+        standing := kpi.rating_of(person.id, ${plan.year});
+        CONTINUE WHEN standing.official_id IS NULL OR NOT standing.eligible;
+        INSERT INTO kpi.annual_dossiers (official_id, year, minutes_file, proposed_level, proposed_by, proposed_at, updated_at)
+        VALUES (
+            person.id, ${plan.year}, person.minutes,
+            CASE WHEN person.proposal = 'good' AND standing.raw_level = 'excellent' THEN 'good' ELSE standing.raw_level END,
+            personnel, person.at::timestamptz, person.at::timestamptz
+        );
+    END LOOP;
+    FOR person IN
+        SELECT officials.id, annual_dossiers.proposed_level FROM (VALUES
+${values(plan.decisions.map((official) => [user(official)]))}
+        ) AS v (official)
+        JOIN kpi.officials ON officials.user_id = v.official
+        JOIN kpi.annual_dossiers ON annual_dossiers.official_id = officials.id AND annual_dossiers.year = ${plan.year}
+        ORDER BY (kpi.rating_of(officials.id, ${plan.year})).average DESC, officials.id
+    LOOP
+        standing := kpi.rating_of(person.id, ${plan.year});
+        chosen := person.proposed_level;
+        SELECT count(*) INTO excellent
+        FROM kpi.annual_ratings JOIN kpi.annual_levels(${plan.year}) AS levels ON levels.official_id = annual_ratings.official_id
+        WHERE annual_ratings.year = ${plan.year} AND annual_ratings.level = 'excellent'
+            AND levels.agency_id = standing.agency_id AND levels.peer_group = standing.peer_group;
+        IF chosen = 'excellent' AND excellent >= standing.allowed THEN
+            chosen := 'good';
+        END IF;
+        INSERT INTO kpi.annual_ratings (official_id, year, level, handling, decision_number, decision_date, decided_by)
+        VALUES (
+            person.id, ${plan.year}, chosen, CASE chosen ${handling} END, ${literal(ANNUAL.decision)}, ${literal(plan.decisionDate)}::date,
+            kpi.rater_of(person.id)
+        );
+    END LOOP;
+END
+$$;`;
 }
 
 export function renderRevisions(sample: Sample, accounts: Map<string, string>): string {

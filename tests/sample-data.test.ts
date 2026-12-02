@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { after, before, describe, test } from "node:test";
 import { PEOPLE, PRODUCTS, SUPERIOR } from "../scripts/sample/data.ts";
 import {
@@ -329,6 +330,51 @@ describe("sample data run on 10/12/2026", () => {
     assert.equal(proposal("ovtai").proposed_level, "pass");
   });
 
+  test("annual rating is decided in two units, proposed in one with an excellent case over the cap, and only self rated elsewhere", async () => {
+    const rows = await db.owner(
+      `SELECT substr(officials.user_id, 3) AS official, units.code AS unit, forms.self_level AS self, dossiers.minutes_file IS NOT NULL AS minutes,
+          dossiers.proposed_level AS proposed, ratings.level AS decided, ratings.decision_number AS number, ratings.decision_date::text AS day,
+          ratings.handling IS NOT NULL AS handling, rater.user_id AS rater
+       FROM officials JOIN units ON units.id = officials.unit_id
+       LEFT JOIN annual_forms AS forms ON forms.official_id = officials.id AND forms.year = 2026
+       LEFT JOIN annual_dossiers AS dossiers ON dossiers.official_id = officials.id AND dossiers.year = 2026
+       LEFT JOIN annual_ratings AS ratings ON ratings.official_id = officials.id AND ratings.year = 2026
+       LEFT JOIN officials AS rater ON rater.id = ratings.decided_by
+       WHERE officials.job_position_id IS NOT NULL`,
+    );
+    const of = (username: string): Record<string, unknown> => rows.find((row) => row.official === username)!;
+    const decided = rows.filter((row) => row.decided !== null);
+    assert.deepEqual([...new Set(decided.map((row) => row.unit))].sort(), ["SKHCN-KHTC", "SKHCN-VP"]);
+    assert.equal(decided.length, 10);
+    assert.ok(decided.every((row) => row.number === "125/QĐ-SKHCN" && row.day === "2026-12-09" && row.handling && row.rater === "u-lqthinh"));
+    assert.equal(rows.filter((row) => row.minutes).length, 15);
+    assert.deepEqual(
+      rows.filter((row) => row.proposed !== null && row.decided === null).map((row) => row.unit).filter((unit, index, all) => all.indexOf(unit) === index),
+      ["SKHCN-QLKH"],
+    );
+    assert.equal(rows.filter((row) => row.self !== null).length, 26);
+    assert.deepEqual(
+      ["ltpthao", "pttxuan", "lthnhung", "dgbao"].map((username) => of(username).self),
+      [null, null, null, null],
+    );
+    assert.deepEqual([of("bmquan").decided, of("tqhuy").decided, of("pqvinh").decided], ["excellent", "excellent", "good"]);
+    assert.deepEqual([of("katuan").proposed, of("tndlinh").proposed, of("dtlong").proposed, of("lvsang").proposed], ["excellent", "good", "excellent", "pass"]);
+    assert.equal(of("tbnam").self, "good");
+    const [katuan] = await db.owner("SELECT id FROM officials WHERE user_id = 'u-katuan'");
+    await assert.rejects(
+      db.flow(
+        `INSERT INTO annual_ratings (official_id, year, level, decision_number, decision_date, decided_by)
+         SELECT $1, 2026, 'excellent', '126/QĐ-SKHCN', DATE '2026-12-10', id FROM officials WHERE user_id = 'u-lqthinh'`,
+        [katuan!.id],
+      ),
+      /đã có 2 người xếp loại xuất sắc, trần là 2 người/,
+    );
+    const published = await db.as({ sub: "u-ltpthao", roles: ["kpi.cong-chuc"] }, "SELECT full_name FROM published_ratings(2026)");
+    assert.equal(published.length, 10);
+    const [notices] = await db.superuser("SELECT count(*)::int AS n FROM core.notifications WHERE dedup_key LIKE 'annual:2026:%' AND app = 'kpi'");
+    assert.equal(notices!.n, 10);
+  });
+
   test("tasks moved to a colleague, appeals and work of this month in every state", async () => {
     const [moved] = await db.owner(
       `SELECT string_agg(periods.number::text, ',' ORDER BY periods.number) AS months
@@ -478,12 +524,24 @@ describe("sample data run on 10/12/2026", () => {
       [...Array.from({ length: 10 }, (_, i) => [i + 1, "none"]), [11, "file"], [12, "file"]],
     );
     const uploads = uploadsOf(sample);
-    assert.ok(uploads.length > 150, `chỉ có ${uploads.length} file`);
+    const reports = uploads.filter((upload) => !upload.key.startsWith("minutes:"));
+    assert.ok(reports.length > 150, `chỉ có ${reports.length} file`);
     assert.equal(new Set(uploads.map((upload) => upload.name)).size, uploads.length);
-    for (const upload of uploads) {
+    for (const upload of reports) {
       assert.match(upload.name, /^[a-z0-9-]+-cong-viec-\d+(-lan-\d)?\.pdf$/);
       assert.notEqual(upload.owner, upload.reviewer);
       assert.ok(["bao-cao", "cong-van", "bien-ban"].includes(upload.template), upload.template);
+    }
+    assert.deepEqual(
+      uploads.filter((upload) => upload.key.startsWith("minutes:")).map((upload) => [upload.owner, upload.reviewer, upload.template]),
+      [
+        ["dtttam", "lqthinh", "bien-ban-xep-loai-van-phong"],
+        ["dtttam", "lqthinh", "bien-ban-xep-loai-ke-hoach-tai-chinh"],
+        ["dtttam", "lqthinh", "bien-ban-xep-loai-quan-ly-khoa-hoc"],
+      ],
+    );
+    for (const upload of uploads) {
+      assert.ok(existsSync(new URL(`../scripts/sample/files/${upload.template}.pdf`, import.meta.url)), upload.template);
     }
   });
 

@@ -125,6 +125,14 @@ td:first-child {
   text-align: center;
 }
 
+.people th:nth-child(2),
+.people td:nth-child(2),
+.people th:nth-child(3),
+.people td:nth-child(3) {
+  width: 1%;
+  white-space: nowrap;
+}
+
 .sign {
   display: flex;
   justify-content: space-between;

@@ -61,6 +61,19 @@ export interface ExtraWork {
 
 export const AGENCY = "SKHCN";
 export const PLACE = "X";
+
+export const ANNUAL = {
+  decided: ["SKHCN-VP", "SKHCN-KHTC"],
+  proposed: ["SKHCN-QLKH"],
+  minutes: [
+    ["SKHCN-VP", "bien-ban-xep-loai-van-phong"],
+    ["SKHCN-KHTC", "bien-ban-xep-loai-ke-hoach-tai-chinh"],
+    ["SKHCN-QLKH", "bien-ban-xep-loai-quan-ly-khoa-hoc"],
+  ] as [string, string][],
+  withoutForm: ["ltpthao", "pttxuan", "lthnhung"],
+  goodInstead: ["tndlinh"],
+  decision: "125/QĐ-SKHCN",
+};
 export const EMAIL_DOMAIN = "example.com";
 export const STANDARD_HOURS = 2;
 
@@ -659,6 +672,12 @@ export const TEXTS = {
     maternity: "Nghỉ chế độ thai sản",
     sick: "Nghỉ ốm có giấy xác nhận của cơ sở khám bệnh, chữa bệnh",
     unpaid: "Nghỉ việc riêng không hưởng lương theo đơn đã được duyệt",
+  },
+  handling: {
+    excellent: "Đề nghị xét khen thưởng cuối năm và đưa vào nguồn quy hoạch của Sở.",
+    good: "Tiếp tục bố trí ở vị trí việc làm hiện tại. Xét tiền thưởng cuối năm theo quy chế của Sở.",
+    pass: "Tiếp tục bố trí ở vị trí việc làm hiện tại. Lập kế hoạch khắc phục tiến độ thực hiện nhiệm vụ.",
+    fail: "Xem xét bố trí vào vị trí việc làm thấp hơn theo điểm đ khoản 3 Điều 23.",
   },
   catalogReturn:
     "Đề nghị bổ sung vào nhóm 2 sản phẩm vận hành nền tảng số dùng chung của tỉnh và sản phẩm hướng dẫn chuyển đổi số cho cơ quan, đơn vị rồi trình lại.",
