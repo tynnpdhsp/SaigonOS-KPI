@@ -119,7 +119,8 @@ describe("sample data run on 10/12/2026", () => {
           (SELECT count(DISTINCT peer_group) FROM job_positions)::int AS groups,
           (SELECT count(*) FROM supervision)::int AS supervised,
           (SELECT count(*) FROM catalog_products JOIN catalogs ON catalogs.id = catalog_id WHERE status = 'approved')::int AS approved,
-          (SELECT count(*) FROM catalog_products JOIN catalogs ON catalogs.id = catalog_id WHERE status = 'draft')::int AS draft`,
+          (SELECT count(*) FROM catalog_products JOIN catalogs ON catalogs.id = catalog_id WHERE status = 'submitted')::int AS submitted,
+          (SELECT place FROM units WHERE parent_id IS NULL AND managed_by IS NOT NULL) AS place`,
     );
     assert.deepEqual(counts, {
       agencies: 1,
@@ -129,7 +130,8 @@ describe("sample data run on 10/12/2026", () => {
       groups: 3,
       supervised: 12,
       approved: 20,
-      draft: 22,
+      submitted: 22,
+      place: "X",
     });
     assert.equal(PRODUCTS.length, 20);
   });
@@ -141,8 +143,40 @@ describe("sample data run on 10/12/2026", () => {
     );
     assert.deepEqual(rows, [
       { year: 2026, status: "approved", coefficient: 0.8 },
-      { year: 2027, status: "draft", coefficient: 0.6 },
+      { year: 2027, status: "submitted", coefficient: 0.6 },
     ]);
+  });
+
+  test("personnel submit each catalog, the head of the managing body approved this year and returned next year once", async () => {
+    const rows = await db.owner(
+      `SELECT catalogs.year, catalogs.status, catalogs.approved_by, submitter.user_id AS submitted_by,
+          string_agg(catalog_reviews.action || ' ' || actor.user_id || ' ' || to_char(catalog_reviews.acted_at, 'YYYY-MM-DD'), ', '
+              ORDER BY catalog_reviews.acted_at) AS reviews,
+          bool_and(catalog_reviews.action <> 'return' OR length(catalog_reviews.reason) >= 50) AS reasons
+       FROM catalogs JOIN officials AS submitter ON submitter.id = catalogs.submitted_by
+       JOIN catalog_reviews ON catalog_reviews.catalog_id = catalogs.id JOIN officials AS actor ON actor.id = catalog_reviews.acted_by
+       GROUP BY catalogs.id, submitter.user_id ORDER BY catalogs.year`,
+    );
+    assert.deepEqual(rows, [
+      {
+        year: 2026,
+        status: "approved",
+        approved_by: "u-hmdat",
+        submitted_by: "u-dtttam",
+        reviews: "submit u-dtttam 2025-12-01, approve u-hmdat 2025-12-04",
+        reasons: true,
+      },
+      {
+        year: 2027,
+        status: "submitted",
+        approved_by: null,
+        submitted_by: "u-dtttam",
+        reviews: "submit u-dtttam 2026-12-02, return u-hmdat 2026-12-04, submit u-dtttam 2026-12-09",
+        reasons: true,
+      },
+    ]);
+    const [approved] = await db.owner("SELECT min(approved_at) < min(periods.due_from) AS before FROM catalogs, periods WHERE catalogs.status = 'approved'");
+    assert.equal(approved!.before, true);
   });
 
   test("months before last month are closed, last month and this month are open", async () => {

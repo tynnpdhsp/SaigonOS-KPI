@@ -8,6 +8,7 @@ import {
   NEXT_YEAR_PRODUCTS,
   ORG_RATINGS,
   PEOPLE,
+  PLACE,
   POSITIONS,
   PRODUCTS,
   REQUESTS,
@@ -166,6 +167,14 @@ export interface Appeal {
   responder?: string;
 }
 
+export interface CatalogReview {
+  year: number;
+  action: "submit" | "return" | "approve";
+  actor: string;
+  at: string;
+  reason?: string;
+}
+
 export interface Sample {
   today: string;
   history: Period[];
@@ -174,6 +183,7 @@ export interface Sample {
   current: Period;
   approvedYears: number[];
   draftYear: number;
+  catalogReviews: CatalogReview[];
   people: Person[];
   tasks: Task[];
   forms: Form[];
@@ -251,6 +261,7 @@ const DEMO_STAFF = "ltpthao";
 const RISKY = "ovtai";
 const PASS = 50;
 const NO_LIMIT = "9999-12-31";
+const PERSONNEL = PEOPLE.find((item) => item.roles.includes("kpi.to-chuc-can-bo"))!.username;
 
 export const HAS_DATA = [
   "units",
@@ -554,6 +565,7 @@ class Builder {
       current,
       approvedYears: [...new Set([...history, current].map((period) => period.year))].sort((a, b) => a - b),
       draftYear: current.year + 1,
+      catalogReviews: [],
       people: PEOPLE.map((item) => ({ ...item, startedOn: item.startedOn || hired })),
       tasks: [],
       forms: [],
@@ -585,6 +597,7 @@ class Builder {
     for (const [unit, level] of ORG_RATINGS) {
       sample.ratings.push({ unit, year, level });
     }
+    this.catalogs();
     sample.conditions.push({
       official: "tbnam",
       year,
@@ -624,6 +637,27 @@ class Builder {
       day = addDays(day, 1);
     }
     return day;
+  }
+
+  private catalogs(): void {
+    const sample = this.sample;
+    for (const year of sample.approvedYears) {
+      const submitted = this.workday(`${year - 1}-12-01`, 0);
+      sample.catalogReviews.push(
+        { year, action: "submit", actor: PERSONNEL, at: at(submitted, "10:00") },
+        { year, action: "approve", actor: SUPERIOR.username, at: at(this.workday(submitted, 3), "09:00") },
+      );
+    }
+    const days: string[] = [];
+    for (let day = sample.today; days.length < 6; ) {
+      day = previousWorkingDay(day, this.calendar);
+      days.push(day);
+    }
+    sample.catalogReviews.push(
+      { year: sample.draftYear, action: "submit", actor: PERSONNEL, at: at(days[5]!, "10:00") },
+      { year: sample.draftYear, action: "return", actor: SUPERIOR.username, at: at(days[3]!, "15:30"), reason: TEXTS.catalogReturn },
+      { year: sample.draftYear, action: "submit", actor: PERSONNEL, at: at(days[0]!, "09:30") },
+    );
   }
 
   private absence(official: string, year: number, months: number[], reason: "maternity" | "sick" | "unpaid"): void {
@@ -1460,7 +1494,35 @@ function join(column: string): string {
 JOIN officials ON officials.user_id = v.${column}`;
 }
 
-function catalog(year: number, products: Product[], approver?: string): string {
+function catalogStates(sample: Sample, user: (username?: string) => string | null): string {
+  const submitted = new Map<number, CatalogReview>();
+  const approved = new Map<number, CatalogReview>();
+  for (const review of sample.catalogReviews) {
+    if (review.action === "submit") {
+      submitted.set(review.year, review);
+    } else if (review.action === "approve") {
+      approved.set(review.year, review);
+    }
+  }
+  return `UPDATE catalogs SET status = CASE WHEN v.approved_at IS NULL THEN 'submitted' ELSE 'approved' END,
+    submitted_by = submitter.id, submitted_at = v.submitted_at::timestamptz, approved_by = v.approver, approved_at = v.approved_at::timestamptz
+FROM (VALUES
+${values([...submitted.values()].map((review) => [review.year, user(review.actor), review.at, user(approved.get(review.year)?.actor), approved.get(review.year)?.at]))}
+) AS v (year, submitter, submitted_at, approver, approved_at)
+JOIN officials AS submitter ON submitter.user_id = v.submitter
+WHERE catalogs.year = v.year AND catalogs.status = 'draft';
+
+INSERT INTO catalog_reviews (catalog_id, action, reason, acted_by, acted_at)
+SELECT catalogs.id, v.action, v.reason, actor.id, v.acted_at::timestamptz
+FROM (VALUES
+${values(sample.catalogReviews.map((review) => [review.year, review.action, review.reason, user(review.actor), review.at]))}
+) AS v (year, action, reason, actor, acted_at)
+JOIN catalogs ON catalogs.year = v.year
+JOIN officials AS actor ON actor.user_id = v.actor
+ORDER BY v.acted_at::timestamptz;`;
+}
+
+function catalog(year: number, products: Product[]): string {
   const lines = [
     `INSERT INTO catalogs (year, name, standard_hours) VALUES (${year}, ${literal(`Danh mục sản phẩm năm ${year}`)}, ${STANDARD_HOURS});`,
     `INSERT INTO complexity_groups (catalog_id, level, max_points, description)
@@ -1476,12 +1538,6 @@ ${values(products.map((product) => [product.level, product.task, product.detail,
 ) AS v (level, task, detail, output, points, is_standard)
 WHERE catalogs.year = ${year} AND catalogs.status = 'draft';`,
   ];
-  if (approver) {
-    lines.push(
-      `UPDATE catalogs SET status = 'approved', approved_by = ${literal(approver)}, approved_at = '${year - 1}-12-20 09:00:00+07'
-WHERE year = ${year} AND status = 'draft';`,
-    );
-  }
   return lines.join("\n");
 }
 
@@ -1626,7 +1682,6 @@ export function renderSql(sample: Sample, accounts: Map<string, string>, files: 
     }
     return id;
   };
-  const director = PEOPLE.find((item) => item.unit === AGENCY && item.rank === "head")!;
   const nextYear = PRODUCTS.map((product) => ({ ...product, points: NEXT_YEAR_POINTS[product.key] ?? product.points })).concat(NEXT_YEAR_PRODUCTS);
   const forms = sample.forms;
   const statements = [
@@ -1641,7 +1696,7 @@ BEGIN
     END IF;
 END
 $$;`,
-    `INSERT INTO units (code, name) VALUES (${literal(UNITS[0]!.code)}, ${literal(UNITS[0]!.name)});`,
+    `INSERT INTO units (code, name, place) VALUES (${literal(UNITS[0]!.code)}, ${literal(UNITS[0]!.name)}, ${literal(PLACE)});`,
     `INSERT INTO units (parent_id, code, name)
 SELECT parent.id, v.code, v.name
 FROM (VALUES
@@ -1670,8 +1725,9 @@ ${values(SUPERVISION.flatMap(([deputy, members]) => members.map((member) => [use
 ) AS v (deputy, member)
 JOIN officials AS deputy ON deputy.user_id = v.deputy
 JOIN officials AS member ON member.user_id = v.member;`,
-    ...sample.approvedYears.map((year) => catalog(year, PRODUCTS, user(director.username)!)),
+    ...sample.approvedYears.map((year) => catalog(year, PRODUCTS)),
     catalog(sample.draftYear, nextYear),
+    catalogStates(sample, user),
     `INSERT INTO org_ratings (unit_id, year, level)
 SELECT units.id, v.year, v.level
 FROM (VALUES

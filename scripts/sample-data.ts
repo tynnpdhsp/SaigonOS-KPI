@@ -202,7 +202,7 @@ function summary(sample: Sample, passwords: Map<string, string>, files: number, 
     `Đã tạo dữ liệu mẫu theo ngày ${sample.today.split("-").reverse().join("/")}.`,
     `- Cơ quan: ${agency.name}, gồm ${UNITS.length - 1} đơn vị và ${PEOPLE.length} công chức.`,
     `- Cơ quan quản lý: ${MANAGING_BODY.name}. ${SUPERIOR.title} ${fullName(SUPERIOR)} theo dõi, đánh giá và xếp loại Giám đốc.`,
-    `- Danh mục sản phẩm ${approved} đã được phê duyệt. Danh mục năm ${sample.draftYear} là bản nháp.`,
+    `- Danh mục sản phẩm ${approved} đã được ${SUPERIOR.title} ${fullName(SUPERIOR)} phê duyệt. Danh mục năm ${sample.draftYear} bị trả lại một lần, đã được trình lại và đang chờ phê duyệt.`,
     closed.length > 0
       ? `- Tháng ${label(closed[0]!)} đến tháng ${label(closed.at(-1)!)} đã tổng hợp và khóa kết quả.`
       : "- Chưa có tháng nào đã tổng hợp và khóa kết quả.",

@@ -51,7 +51,7 @@ Thời điểm khóa kết quả của các tháng đã khóa là lúc chạy l�
 
 ## Cơ quan
 
-Cơ quan giả định là Sở Khoa học và Công nghệ tỉnh X. Sở có Giám đốc, hai Phó Giám đốc, Văn phòng Sở và 4 phòng, tổng cộng 30 công chức. Cơ quan quản lý của Sở là Ủy ban nhân dân tỉnh X, chỉ có Chủ tịch. Mã đơn vị được ghi vào thuộc tính `unit` của tài khoản Keycloak.
+Cơ quan giả định là Sở Khoa học và Công nghệ tỉnh X. Sở có Giám đốc, hai Phó Giám đốc, Văn phòng Sở và 4 phòng, tổng cộng 30 công chức. Cơ quan quản lý của Sở là Ủy ban nhân dân tỉnh X, chỉ có Chủ tịch. Mã đơn vị được ghi vào thuộc tính `unit` của tài khoản Keycloak. Địa danh của Sở là X, dùng ở dòng ngày tháng của phiếu PDF.
 
 | Mã đơn vị | Tên |
 |---|---|
@@ -103,9 +103,9 @@ Mỗi công chức có role `kpi.cong-chuc`. Người đứng đầu các phòng
 
 ## Danh mục sản phẩm
 
-- Danh mục của năm có kỳ đánh giá đã được Giám đốc phê duyệt. Danh mục có 20 sản phẩm thuộc nhóm 1 đến nhóm 4. Sản phẩm chuẩn là "Soạn thảo văn bản hành chính" với 5 điểm. Một sản phẩm chuẩn được tính là 2 giờ làm việc, dùng để quy đổi việc tính theo giờ.
+- Danh mục của năm có kỳ đánh giá do tổ chức cán bộ trình ngày làm việc đầu tháng 12 năm trước và được Chủ tịch Ủy ban nhân dân tỉnh X phê duyệt 3 ngày sau đó, trước kỳ tháng 1 (khoản 2 Điều 13). Danh mục có 20 sản phẩm thuộc nhóm 1 đến nhóm 4. Sản phẩm chuẩn là "Soạn thảo văn bản hành chính" với 5 điểm. Một sản phẩm chuẩn được tính là 2 giờ làm việc, dùng để quy đổi việc tính theo giờ.
 - 13 sản phẩm và điểm của chúng lấy từ bảng ví dụ ở mục 2 Phụ lục IV của sổ tay. Các sản phẩm chỉ có ở cơ quan trung ương, như dự thảo nghị định hay thông tư, không được đưa vào. 7 sản phẩm còn lại lấy từ ví dụ lập danh mục ở mục 1 Phụ lục IV. Sổ tay không chấm điểm các sản phẩm này, nên dữ liệu mẫu tự đặt điểm trong khung điểm của nhóm.
-- Danh mục của năm sau là bản nháp. Bản nháp có thêm 2 sản phẩm và chấm "Phát hành văn bản" 3 điểm, cho hệ số 0,6 như ví dụ ở Chương II của sổ tay.
+- Danh mục của năm sau đang chờ phê duyệt. Tổ chức cán bộ trình lần đầu, Chủ tịch trả lại kèm lý do còn thiếu hai sản phẩm của nhóm 2, tổ chức cán bộ bổ sung rồi trình lại vào ngày làm việc trước ngày chạy lệnh. Danh mục này có thêm 2 sản phẩm và chấm "Phát hành văn bản" 3 điểm, cho hệ số 0,6 như câu ví dụ ở Chương II của sổ tay.
 
 ## Các trường hợp có trong dữ liệu
 

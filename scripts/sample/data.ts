@@ -60,6 +60,7 @@ export interface ExtraWork {
 }
 
 export const AGENCY = "SKHCN";
+export const PLACE = "X";
 export const EMAIL_DOMAIN = "example.com";
 export const STANDARD_HOURS = 2;
 
@@ -659,6 +660,8 @@ export const TEXTS = {
     sick: "Nghỉ ốm có giấy xác nhận của cơ sở khám bệnh, chữa bệnh",
     unpaid: "Nghỉ việc riêng không hưởng lương theo đơn đã được duyệt",
   },
+  catalogReturn:
+    "Đề nghị bổ sung vào nhóm 2 sản phẩm vận hành nền tảng số dùng chung của tỉnh và sản phẩm hướng dẫn chuyển đổi số cho cơ quan, đơn vị rồi trình lại.",
   appeals: {
     rejected: "Đề nghị xem xét lại việc trừ điểm tiến độ của báo cáo số liệu vì đã gửi bản nháp đúng hạn qua thư điện tử.",
     rejectedReply: "Bản nháp gửi qua thư điện tử chưa phải là sản phẩm hoàn thành. Giữ nguyên kết quả đánh giá.",
