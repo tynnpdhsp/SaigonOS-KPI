@@ -37,9 +37,10 @@ Giao diện nằm ở địa chỉ `/apps/kpi/`. Để địa chỉ gốc của 
 
 ## Dữ liệu mẫu
 
-Lệnh sau tạo một sở giả định có 30 công chức, dữ liệu từ tháng 1 tới tháng hiện tại và tài khoản Keycloak cho từng người. Lệnh chạy trong thư mục của ứng dụng và in tài khoản kèm mật khẩu:
+Lệnh sau tạo một sở giả định có 30 công chức, dữ liệu từ tháng 1 tới tháng hiện tại và tài khoản Keycloak cho từng người. Các lệnh chạy trong thư mục của ứng dụng. Lệnh `npm ci` cài thư viện. Lệnh `npm run sample-data` tạo dữ liệu và in tài khoản kèm mật khẩu:
 
 ```bash
+npm ci
 npm run sample-data
 ```
 

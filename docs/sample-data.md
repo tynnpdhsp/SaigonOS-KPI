@@ -1,13 +1,14 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Dữ liệu mẫu
 
-Lệnh `npm run sample-data` tạo dữ liệu của một cơ quan giả định để dùng thử ứng dụng. Lệnh tạo cả tài khoản Keycloak cho từng công chức, tải lên file sản phẩm mẫu và mở quy trình cho các công việc chưa xong. Tên người, tên cơ quan và mọi con số trong dữ liệu đều là giả định.
+Lệnh `npm run sample-data` tạo dữ liệu của một cơ quan giả định để dùng thử ứng dụng. Lệnh tạo cả tài khoản Keycloak cho từng công chức và tải lên file sản phẩm mẫu. Lệnh cũng in phiếu Mẫu 01, Mẫu 02 ra file PDF và mở quy trình cho các công việc chưa xong. Tên người, tên cơ quan và mọi con số trong dữ liệu đều là giả định.
 
 ## Chạy lệnh
 
-Lệnh chạy trên máy chủ đang chạy SaigonOS, sau khi đã cài đặt ứng dụng bằng `saigonos apply`. Máy cần Node.js 24 trở lên, quyền chạy `docker compose` và gọi được địa chỉ `SAIGONOS_URL` trong file `.env`. Lệnh được chạy trong thư mục của ứng dụng:
+Lệnh chạy trên máy chủ đang chạy SaigonOS, sau khi đã cài đặt ứng dụng bằng `saigonos apply`. Máy cần Node.js 24 trở lên, quyền chạy `docker compose` và gọi được địa chỉ `SAIGONOS_URL` trong file `.env`. Lệnh được chạy trong thư mục của ứng dụng, sau khi cài thư viện bằng `npm ci`:
 
 ```bash
+npm ci
 npm run sample-data
 ```
 
@@ -31,11 +32,13 @@ Lệnh dừng và không thay đổi gì trong các trường hợp sau:
 Lệnh chạy theo thứ tự sau:
 
 1. Tạo tài khoản Keycloak và đặt mật khẩu mới cho từng công chức.
-2. Đăng nhập bằng tài khoản của từng công chức, tải lên file sản phẩm mẫu qua API file của lõi, chờ quét mã độc xong rồi chia sẻ file cho người duyệt. Bước này mất khoảng 1 đến 2 phút.
-3. Ghi toàn bộ dữ liệu trong một transaction.
-4. Mở quy trình `kpi.assignment` cho các công việc chưa xong của tháng trước và tháng đang làm, và cho các đề xuất chờ duyệt, như ở mục [Quy trình](#quy-trình).
+2. Đăng nhập bằng tài khoản của từng công chức, tải lên file sản phẩm mẫu và biên bản họp xếp loại năm qua API file của lõi, chờ quét mã độc xong rồi chia sẻ file cho người duyệt. Bước này mất khoảng 1 đến 2 phút.
+3. Ghi dữ liệu trong một transaction.
+4. In phiếu Mẫu 01 của các tháng đã khóa bằng tài khoản tổ chức cán bộ, như ở mục [Phiếu PDF](#phiếu-pdf).
+5. Ghi phiên bản kết quả mới của kiến nghị được chấp nhận. Người giải quyết kiến nghị in phiếu Mẫu 01 bản mới, người quyết định xếp loại năm in phiếu Mẫu 02.
+6. Mở quy trình `kpi.assignment` cho các công việc chưa xong của tháng trước và tháng đang làm, và cho các đề xuất chờ duyệt. Mở quy trình `kpi.appeal` cho các kiến nghị còn mở, như ở mục [Quy trình](#quy-trình).
 
-Khi bước 1 đến bước 3 lỗi, lệnh xóa các tài khoản Keycloak vừa tạo. Khi bước 4 lỗi, dữ liệu đã được ghi, nên cần [tạo lại dữ liệu mẫu](#tạo-lại-dữ-liệu-mẫu). Khi chạy xong, lệnh in tóm tắt dữ liệu, các việc còn phải xong trước khi tổng hợp và khóa kết quả tháng trước, các trường hợp có trong dữ liệu và bảng tài khoản. Mật khẩu được sinh ngẫu nhiên và chỉ hiện một lần trong bảng này.
+Khi bước 1 đến bước 3 lỗi, lệnh xóa các tài khoản Keycloak vừa tạo. Từ bước 4, dữ liệu đã được ghi, nên khi lỗi cần [tạo lại dữ liệu mẫu](#tạo-lại-dữ-liệu-mẫu). Khi chạy xong, lệnh in tóm tắt dữ liệu, các việc còn phải xong trước khi tổng hợp và khóa kết quả tháng trước, các trường hợp có trong dữ liệu và bảng tài khoản. Mật khẩu được sinh ngẫu nhiên và chỉ hiện một lần trong bảng này.
 
 ## Các tháng
 
@@ -125,6 +128,16 @@ Dữ liệu có các trường hợp sau. Những trường hợp gắn với th
 - Trong tháng đang làm, Thái Bảo Nam và Kiều Anh Tuấn có đề xuất công việc phát sinh chờ duyệt. Đề xuất của Hồ Đăng Khoa bị từ chối kèm lý do. Đề xuất của Châu Ngọc Hân được chấp nhận và trở thành công việc đột xuất.
 - Công chức có nhật ký công việc của tháng đang làm, ghi vào các ngày làm việc từ lúc được giao, mỗi người mỗi ngày không quá 8 giờ.
 
+## Xếp loại năm
+
+Dữ liệu có xếp loại năm khi năm của tháng trước đã có ít nhất 6 tháng đã khóa kết quả. Các bước diễn ra trong mấy ngày làm việc ngay trước ngày chạy lệnh:
+
+- Ngày làm việc thứ ba hoặc thứ tư trước ngày chạy lệnh, công chức lập phiếu tự xếp loại theo Mẫu 02. Lưu Thị Phương Thảo, Phùng Thị Thanh Xuân và Lại Thị Hồng Nhung chưa lập phiếu. Đinh Gia Bảo chưa đủ 06 tháng nên không có phiếu.
+- Ngày làm việc thứ hai trước ngày chạy lệnh, tổ chức cán bộ tải lên biên bản họp của Văn phòng Sở, Phòng Kế hoạch - Tài chính và Phòng Quản lý khoa học, rồi đề xuất mức cho từng người của ba đơn vị này. Tôn Nữ Diệu Linh đủ điểm xuất sắc nhưng được đề xuất hoàn thành tốt nhiệm vụ. Tổ chức cán bộ không tự lập hồ sơ của mình, nên Đỗ Thị Thanh Tâm chưa có hồ sơ.
+- Ngày làm việc trước ngày chạy lệnh, Giám đốc ký Quyết định số 125/QĐ-SKHCN xếp loại 10 người của Văn phòng Sở và Phòng Kế hoạch - Tài chính. Danh sách công khai có 10 người này.
+- Phòng Quản lý khoa học chờ Giám đốc quyết định. Kiều Anh Tuấn được đề xuất hoàn thành xuất sắc nhiệm vụ, nhưng nhóm chuyên viên đã đủ số người xuất sắc theo trần 20% (điểm a khoản 5 Điều 20). Do đó, quyết định mức xuất sắc cho Kiều Anh Tuấn bị chặn.
+- Các đơn vị khác mới có phiếu tự xếp loại.
+
 ## Lịch sử xử lý và file sản phẩm
 
 Mỗi công việc có lịch sử xử lý như khi làm trên giao diện: các lần báo xong, yêu cầu làm lại, duyệt đạt kèm lý do khách quan nếu có. Công việc đã chuyển cho người khác có lần báo không làm được và lần chuyển công việc. Ngày xong là ngày của lần báo xong được duyệt.
@@ -134,6 +147,18 @@ Mỗi lần báo xong ở tháng trước và tháng đang làm kèm một file 
 File PDF mẫu nằm trong thư mục `scripts/sample/files` và có ba loại: báo cáo, công văn và biên bản. Loại file được chọn theo sản phẩm đầu ra của công việc. Mỗi file PDF được in từ file HTML cùng tên bằng chức năng in ra PDF của trình duyệt.
 
 Ba file được trình bày theo Phụ lục III Nghị định 30/2020/NĐ-CP về công tác văn thư: báo cáo theo Mẫu 1.4 (văn bản có tên loại), công văn theo Mẫu 1.5 và biên bản theo Mẫu 1.9. Phông chữ, cỡ chữ, lề trang và vị trí các thành phần theo Phụ lục I của Nghị định này. Số văn bản và ngày ban hành để trống như bản dự thảo, vì mỗi file được dùng cho nhiều lần nộp.
+
+Thư mục này còn có biên bản họp nhận xét, đánh giá công chức của ba đơn vị ở mục [Xếp loại năm](#xếp-loại-năm), cũng theo Mẫu 1.9. Ngày họp để trống vì ngày chạy lệnh thay đổi. Tổ chức cán bộ tải các biên bản này lên và chia sẻ cho Giám đốc.
+
+## Phiếu PDF
+
+Lệnh in phiếu bằng bộ tạo PDF của giao diện, chạy trong Node.js với phông chữ Tinos trong thư mục `web/public/fonts`. Mỗi phiếu được tải lên bằng tài khoản của người in và được quét mã độc. Phiếu được chia sẻ cho công chức, cho người đánh giá hoặc người quyết định, cho role tổ chức cán bộ và role lãnh đạo. Sau đó phiếu được ghi vào bảng `result_documents` kèm mã băm do lõi tính.
+
+- Tổ chức cán bộ Đỗ Thị Thanh Tâm in phiếu Mẫu 01 của mọi công chức có kết quả ở các tháng đã khóa, như khi tổng hợp và khóa kết quả tháng.
+- Trưởng phòng Cao Minh Trí in phiếu Mẫu 01 bản 2 của Lưu Thị Phương Thảo sau khi chấp nhận kiến nghị. Phiếu bản 1 vẫn được giữ.
+- Giám đốc in phiếu Mẫu 02 của 10 người đã có quyết định xếp loại năm.
+
+Tháng trước chưa khóa kết quả nên chưa có phiếu. Khi tháng 1 đến tháng 10 đã khóa, lệnh in khoảng 300 phiếu trong khoảng 1 đến 2 phút.
 
 ## Quy trình
 
