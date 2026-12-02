@@ -72,6 +72,16 @@
       "methods": ["POST"],
       "paths": ["/rpc/review_assignment", "/rpc/handle_unable", "/rpc/decide_request"],
       "roles": ["kpi.truong-phong", "kpi.lanh-dao", "kpi.cap-tren"]
+    },
+    {
+      "methods": ["POST", "PATCH", "PUT", "DELETE"],
+      "paths": ["/catalogs", "/complexity_groups", "/products", "/rpc/import_catalog", "/rpc/choose_standard", "/rpc/submit_catalog"],
+      "roles": ["kpi.to-chuc-can-bo"]
+    },
+    {
+      "methods": ["POST"],
+      "paths": ["/rpc/approve_catalog", "/rpc/return_catalog"],
+      "roles": ["kpi.cap-tren"]
     }
   ]
 }

@@ -32,8 +32,8 @@ export const APPENDIX_IV: SampleProduct[] = [
 
 export async function approvedCatalog(db: TestDatabase, year = 2026): Promise<{ catalog: number; products: number[] }> {
   const sample = await sampleCatalog(db, year);
-  await db.owner(
-    "UPDATE catalogs SET standard_hours = 2, status = 'approved', approved_by = 'u-director', approved_at = now() WHERE id = $1",
+  await db.flow(
+    "UPDATE catalogs SET standard_hours = 2, status = 'approved', approved_by = 'u-superior', approved_at = now() WHERE id = $1",
     [sample.catalog],
   );
   return sample;

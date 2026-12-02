@@ -93,3 +93,12 @@ test("only evaluators and raters answer appeals, and decisions on appeals reach 
     ],
   );
 });
+
+test("only personnel change draft catalogs and only the head of the managing body approves them", () => {
+  const drafts = manifest.access.find((rule) => rule.paths?.includes("/catalogs"));
+  assert.deepEqual(drafts?.roles, ["kpi.to-chuc-can-bo"]);
+  assert.deepEqual(drafts?.methods, ["POST", "PATCH", "PUT", "DELETE"]);
+  assert.deepEqual(drafts?.paths, ["/catalogs", "/complexity_groups", "/products", "/rpc/import_catalog", "/rpc/choose_standard", "/rpc/submit_catalog"]);
+  const reviews = manifest.access.find((rule) => rule.paths?.includes("/rpc/approve_catalog"));
+  assert.deepEqual(reviews, { methods: ["POST"], paths: ["/rpc/approve_catalog", "/rpc/return_catalog"], roles: ["kpi.cap-tren"] });
+});

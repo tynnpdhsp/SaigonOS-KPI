@@ -54,10 +54,14 @@ test("a catalog has a single standard product", async () => {
 test("an approved catalog is locked", async () => {
   const [draft] = await db.owner("INSERT INTO catalogs (year, name) VALUES (2027, 'Không có sản phẩm chuẩn') RETURNING id");
   await assert.rejects(
-    db.owner("UPDATE catalogs SET status = 'approved', approved_at = now() WHERE id = $1", [draft!.id]),
+    db.flow("UPDATE catalogs SET status = 'approved', approved_at = now() WHERE id = $1", [draft!.id]),
     /đúng một sản phẩm chuẩn/,
   );
-  await db.owner("UPDATE catalogs SET status = 'approved', approved_by = 'u-director', approved_at = now() WHERE id = $1", [catalog]);
+  await assert.rejects(
+    db.owner("UPDATE catalogs SET status = 'approved', approved_by = 'u-superior', approved_at = now() WHERE id = $1", [catalog]),
+    /submit_catalog, return_catalog, approve_catalog/,
+  );
+  await db.flow("UPDATE catalogs SET status = 'approved', approved_by = 'u-superior', approved_at = now() WHERE id = $1", [catalog]);
   await assert.rejects(db.owner("UPDATE products SET points = 6 WHERE catalog_id = $1 AND is_standard", [catalog]), /đã được phê duyệt/);
   await assert.rejects(
     db.owner("INSERT INTO products (catalog_id, level, task, output, points) VALUES ($1, 1, 'Mới', 'Văn bản', 5)", [catalog]),
@@ -67,8 +71,12 @@ test("an approved catalog is locked", async () => {
   await assert.rejects(db.owner("DELETE FROM catalogs WHERE id = $1", [catalog]), /đã được phê duyệt/);
 });
 
-test("the api reads catalogs but cannot change them", async () => {
-  const rows = await db.as(org.staffB1.caller, "SELECT count(*)::int AS n FROM products WHERE catalog_id = $1", [catalog]);
-  assert.equal(rows[0]!.n, APPENDIX_IV.length);
-  await assert.rejects(db.as(org.hr.caller, "DELETE FROM products WHERE catalog_id = $1", [catalog]), /permission denied/);
+test("everyone reads catalogs and nobody changes an approved one through the api", async () => {
+  const count = "SELECT count(*)::int AS n FROM products WHERE catalog_id = $1";
+  const [before] = await db.as(org.staffB1.caller, count, [catalog]);
+  assert.equal(before!.n, APPENDIX_IV.length);
+  await db.as(org.staffB1.caller, "DELETE FROM products WHERE catalog_id = $1", [catalog]);
+  await assert.rejects(db.as(org.hr.caller, "DELETE FROM products WHERE catalog_id = $1", [catalog]), /đã được phê duyệt/);
+  const [after] = await db.as(org.staffB1.caller, count, [catalog]);
+  assert.equal(after!.n, APPENDIX_IV.length);
 });
