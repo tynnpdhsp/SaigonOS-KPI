@@ -146,53 +146,170 @@ test("a head is not rated above their organisation", async () => {
   assert.deepEqual([map.get(org.headB.id)!.proposed_level, map.get(org.headB.id)!.limited_by_org], ["good", false]);
 });
 
-test("annual decisions cite the signed decision, keep every version and nobody decides their own", async () => {
-  const insert = `INSERT INTO annual_ratings (official_id, year, level, average, months, decision_number, decision_date)
-    VALUES ($1, $2, $3, 80, 12, '125/QĐ-SNV', make_date($2, 12, 20)) RETURNING version, decided_by`;
-  const [first] = await db.as(org.director.caller, insert, [org.staffA1.id, year, "good"]);
-  const [second] = await db.as(org.director.caller, insert, [org.staffA1.id, year, "excellent"]);
-  assert.deepEqual([first, second], [
-    { version: 1, decided_by: org.director.id },
-    { version: 2, decided_by: org.director.id },
-  ]);
+async function file(name: string): Promise<string> {
+  const [row] = await db.superuser(
+    "INSERT INTO core.files (owner, name, type, size, status) VALUES ('u-hr', $1, 'application/pdf', 1000, 'clean') RETURNING id::text",
+    [name],
+  );
+  for (const role of ["kpi.lanh-dao", "kpi.cap-tren"]) {
+    await db.superuser("INSERT INTO core.file_shares (file_id, kind, target) VALUES ($1, 'role', $2)", [row!.id, role]);
+  }
+  return String(row!.id);
+}
+
+async function propose(official: number, level: string, party = false): Promise<void> {
+  const minutes = await file(`bien-ban-${official}.pdf`);
+  const opinion = party ? await file(`y-kien-cap-uy-${official}.pdf`) : null;
+  await db.as(
+    org.hr.caller,
+    "INSERT INTO annual_dossiers (official_id, year, minutes_file, party_file, proposed_level) VALUES ($1, $2, $3, $4, $5)",
+    [official, year, minutes, opinion, level],
+  );
+}
+
+const DECIDE = `INSERT INTO annual_ratings (official_id, year, level, average, months, decision_number, decision_date)
+  VALUES ($1, $2, $3, 100, 12, '125/QĐ-SKHCN', make_date($2, 12, 10)) RETURNING version, decided_by, average::float, months, self_level`;
+
+test("officials fill in their own form 02 for the year, dated by the server, until personnel staff propose a level", async () => {
+  await closedMonths(everyoneAt(80));
+  await assert.rejects(
+    db.as(org.staffA1.caller, "INSERT INTO annual_forms (official_id, year, self_level) VALUES ($1, $2, 'good')", [org.staffA2.id, year]),
+    /row-level security/,
+  );
+  const [row] = await db.as(
+    org.staffA1.caller,
+    "INSERT INTO annual_forms (official_id, year, self_level, submitted_at) VALUES ($1, $2, 'excellent', '2020-01-01') RETURNING submitted_at > now() - interval '1 minute' AS fresh",
+    [org.staffA1.id, year],
+  );
+  assert.equal(row!.fresh, true);
+  await db.as(org.staffA1.caller, "UPDATE annual_forms SET self_level = 'good' WHERE official_id = $1", [org.staffA1.id]);
+  await propose(org.staffA1.id, "good");
+  await assert.rejects(
+    db.as(org.staffA1.caller, "UPDATE annual_forms SET self_level = 'excellent' WHERE official_id = $1", [org.staffA1.id]),
+    /đã đề xuất mức xếp loại năm/,
+  );
+  const [decided] = await db.as(org.director.caller, DECIDE, [org.staffA1.id, year, "good"]);
+  assert.deepEqual(decided, { version: 1, decided_by: org.director.id, average: 80, months: 12, self_level: "good" });
+});
+
+test("a year with fewer than six months of results gives no form and no rating", async () => {
+  await closedMonths(everyoneAt(80), 5);
+  await assert.rejects(
+    db.as(org.staffA1.caller, "INSERT INTO annual_forms (official_id, year, self_level) VALUES ($1, $2, 'good')", [org.staffA1.id, year]),
+    /mới có 5 tháng có kết quả trong năm, chưa đủ 06 tháng/,
+  );
+  await assert.rejects(propose(org.staffA1.id, "good"), /chưa đủ 06 tháng/);
+});
+
+test("personnel staff propose only with the meeting minutes, the party opinion for the agency leaders and a level the score allows", async () => {
+  await closedMonths(new Map([...everyoneAt(80), [org.director.id, 85], [org.deputyDirector.id, 85]]));
+  await assert.rejects(
+    db.as(org.headA.caller, "INSERT INTO annual_dossiers (official_id, year, minutes_file) VALUES ($1, $2, $3)", [
+      org.staffA1.id,
+      year,
+      await file("bien-ban.pdf"),
+    ]),
+    /Chỉ tổ chức cán bộ lập hồ sơ/,
+  );
+  await assert.rejects(
+    db.as(org.hr.caller, "INSERT INTO annual_dossiers (official_id, year, proposed_level) VALUES ($1, $2, 'good')", [org.staffA1.id, year]),
+    /Phải tải lên biên bản họp/,
+  );
+  await assert.rejects(propose(org.deputyDirector.id, "good"), /cần ý kiến của cấp ủy/);
+  await assert.rejects(propose(org.staffA1.id, "excellent"), /mức xếp loại phải là Hoàn thành tốt nhiệm vụ/);
+  await assert.rejects(propose(org.hr.id, "good"), /Không tự lập hồ sơ/);
+  const [foreign] = await db.superuser(
+    "INSERT INTO core.files (owner, name, type, size, status) VALUES ('u-staffA1', 'tu-nop.pdf', 'application/pdf', 10, 'clean') RETURNING id::text",
+  );
+  await assert.rejects(
+    db.as(org.hr.caller, "INSERT INTO annual_dossiers (official_id, year, minutes_file) VALUES ($1, $2, $3)", [org.staffA2.id, year, foreign!.id]),
+    /Không tìm thấy file biên bản họp/,
+  );
+  await propose(org.deputyDirector.id, "good", true);
+  await propose(org.staffA2.id, "good");
+  const [row] = await db.as(org.staffA2.caller, "SELECT proposed_level, proposed_by FROM annual_dossiers WHERE year = $1", [year]);
+  assert.deepEqual(row, { proposed_level: "good", proposed_by: org.hr.id });
+});
+
+test("the rater decides after the proposal, at the level the score allows, and a decision over the 20 percent cap is refused", async () => {
+  const totals = everyoneAt(80);
+  totals.set(specialists[0]!, 99);
+  totals.set(specialists[1]!, 97);
+  totals.set(specialists[2]!, 95);
+  await closedMonths(totals);
+  await assert.rejects(db.as(org.director.caller, DECIDE, [specialists[0]!, year, "excellent"]), /chưa tổng hợp hồ sơ và đề xuất/);
+  for (const official of specialists.slice(0, 3)) {
+    await propose(official, "good");
+  }
+  await propose(specialists[4]!, "good");
+  const [first] = await db.as(org.director.caller, DECIDE, [specialists[0]!, year, "excellent"]);
+  assert.deepEqual([first!.version, first!.average, first!.months], [1, 99, 12]);
+  await assert.rejects(
+    db.as(org.director.caller, DECIDE, [specialists[1]!, year, "excellent"]),
+    /đã có 1 người xếp loại xuất sắc, trần là 1 người \(khoản 5 Điều 20\)/,
+  );
+  await db.as(org.director.caller, DECIDE, [specialists[1]!, year, "good"]);
+  await assert.rejects(db.as(org.director.caller, DECIDE, [specialists[2]!, year, "pass"]), /chỉ được là Hoàn thành xuất sắc nhiệm vụ hoặc Hoàn thành tốt nhiệm vụ/);
+  await assert.rejects(db.as(org.director.caller, DECIDE, [specialists[4]!, year, "excellent"]), /mức xếp loại phải là Hoàn thành tốt nhiệm vụ/);
+  await assert.rejects(db.as(org.director.caller, DECIDE, [specialists[0]!, year, "excellent"]), /chỉ thay quyết định cũ khi giải quyết kiến nghị/);
   await assert.rejects(db.as(org.director.caller, "UPDATE annual_ratings SET level = 'fail'"), /permission denied/);
   await assert.rejects(db.superuser("UPDATE kpi.annual_ratings SET level = 'fail'"), /chỉ cho phép thêm dòng/);
-  await assert.rejects(db.as(org.director.caller, insert, [org.director.id, year, "excellent"]), /Không tự quyết định/);
-  await assert.rejects(db.as(org.headA.caller, insert, [org.staffA1.id, year, "good"]), /row-level security/);
   await assert.rejects(
-    db.as(
-      org.director.caller,
-      `INSERT INTO annual_ratings (official_id, year, level, decision_number, decision_date)
-       VALUES ($1, $2, 'good', '7/QĐ-SNV', make_date($2 - 1, 12, 31))`,
-      [org.staffA2.id, year],
-    ),
-    /violates check constraint/,
+    db.as(org.hr.caller, "UPDATE annual_dossiers SET proposal_note = 'Sửa sau' WHERE official_id = $1", [specialists[0]!]),
+    /không sửa được nữa/,
   );
 });
 
+test("a decision is announced to the official and published to everyone in the agency", async () => {
+  await closedMonths(everyoneAt(80));
+  await propose(org.staffB1.id, "good");
+  await db.as(org.director.caller, DECIDE, [org.staffB1.id, year, "good"]);
+  const [notice] = await db.superuser("SELECT title, body FROM core.notifications WHERE recipient = 'u-staffB1' AND dedup_key = $1", [
+    `annual:${year}:1`,
+  ]);
+  assert.equal(notice!.title, `Đã có quyết định xếp loại chất lượng năm ${year}`);
+  assert.match(String(notice!.body), /là Hoàn thành tốt nhiệm vụ, theo Quyết định số 125\/QĐ-SKHCN ngày 10\/12\//);
+  const published = await db.as(org.staffA1.caller, "SELECT full_name, unit_name, level, decision_number FROM published_ratings($1)", [year]);
+  assert.deepEqual(published, [{ full_name: "Chuyên viên B1", unit_name: "Phòng PB", level: "good", decision_number: "125/QĐ-SKHCN" }]);
+  assert.deepEqual(await db.as({ sub: "u-outsider", roles: ["kpi.cong-chuc"] }, "SELECT * FROM published_ratings($1)", [year]), []);
+});
+
 test("the head of the managing body rates the agency head, the agency head rates everyone else (Article 10)", async () => {
-  const insert = `INSERT INTO annual_ratings (official_id, year, level, average, months, decision_number, decision_date)
-    VALUES ($1, $2, 'good', 80, 12, '18/QĐ-UBND', make_date($2, 12, 20)) RETURNING decided_by`;
-  const [director] = await db.as(org.superior.caller, insert, [org.director.id, year]);
+  await closedMonths(new Map([...everyoneAt(80), [org.director.id, 80], [org.deputyDirector.id, 80], [org.headA.id, 80], [org.deputyA.id, 80]]));
+  for (const official of [org.director, org.deputyDirector]) {
+    await propose(official.id, "good", true);
+  }
+  for (const official of [org.headA, org.deputyA]) {
+    await propose(official.id, "good");
+  }
+  await db.flow(
+    "INSERT INTO annual_dossiers (official_id, year, minutes_file, proposed_level, proposed_at) VALUES ($1, $2, $3, 'good', now())",
+    [org.hr.id, year, await file("bien-ban-to-chuc.pdf")],
+  );
+  const [director] = await db.as(org.superior.caller, DECIDE, [org.director.id, year, "good"]);
   assert.equal(director!.decided_by, org.superior.id);
   for (const official of [org.deputyDirector, org.headA, org.deputyA, org.hr]) {
-    const [row] = await db.as(org.director.caller, insert, [official.id, year]);
+    const [row] = await db.as(org.director.caller, DECIDE, [official.id, year, "good"]);
     assert.equal(row!.decided_by, org.director.id);
   }
+  await propose(org.staffA1.id, "good");
   const refused = [
     [org.superior, org.staffA1],
-    [org.superior, org.deputyDirector],
     [org.deputyDirector, org.staffA1],
-    [org.deputyDirector, org.director],
     [org.hr, org.staffA1],
-    [org.headA, org.deputyA],
+    [org.headA, org.staffA1],
   ] as const;
   for (const [person, official] of refused) {
-    await assert.rejects(db.as(person.caller, insert, [official.id, year]), /row-level security/, `${person.caller.sub} → ${official.id}`);
+    await assert.rejects(
+      db.as(person.caller, DECIDE, [official.id, year, "good"]),
+      /Chỉ Giám đốc quyết định xếp loại của công chức này/,
+      `${person.caller.sub} → ${official.id}`,
+    );
   }
+  await assert.rejects(db.as(org.director.caller, DECIDE, [org.director.id, year, "good"]), /Không tự quyết định/);
   await assert.rejects(
-    db.as({ ...org.director.caller, roles: ["kpi.cong-chuc"] }, insert, [org.staffA1.id, year]),
-    /row-level security/,
+    db.as({ ...org.director.caller, roles: ["kpi.cong-chuc"] }, DECIDE, [org.staffA1.id, year, "good"]),
+    /Chỉ Giám đốc quyết định xếp loại/,
   );
   assert.ok(!(await proposals()).has(org.superior.id));
 });

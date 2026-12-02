@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { type Row, TestDatabase } from "./support/database.ts";
 import { organization, type Organization } from "./support/fixtures.ts";
-import { closeMonth, openAppeal } from "./support/results.ts";
+import { closeMonths, decideYear, openAppeal } from "./support/results.ts";
 
 let db: TestDatabase;
 let org: Organization;
@@ -30,7 +30,7 @@ before(async () => {
   org = await organization(db);
   await db.owner("UPDATE officials SET started_on = '2020-01-01'");
   const everyone = [org.director, org.deputyDirector, org.headA, org.deputyA, org.staffA1, org.staffA2, org.headB, org.staffB1, org.hr];
-  october = await closeMonth(db, YEAR, 10, new Map(everyone.map((person) => [person.id, 80])));
+  october = (await closeMonths(db, YEAR, [5, 6, 7, 8, 9, 10], new Map(everyone.map((person) => [person.id, 80])))).at(-1)!;
   await db.superuser("GRANT USAGE ON SCHEMA kpi TO lake");
   await db.superuser("GRANT SELECT ON kpi.period_snapshot, kpi.revision_snapshot TO lake");
 });
@@ -65,14 +65,23 @@ test("an accepted appeal on a month adds a new version, keeps the old one and ev
   assert.deepEqual(current, { total: 88, version: 2 });
   const [score] = await db.as(org.staffA1.caller, "SELECT total::float FROM period_scores($1)", [october]);
   assert.equal(score!.total, 88);
-  const summary = await db.as(org.staffA1.caller, "SELECT part, average::float FROM results_summary($1) WHERE part IN ('month', 'year')", [YEAR]);
-  assert.deepEqual(summary.map((row) => [row.part, row.average]), [["month", 88], ["year", 88]]);
-  const [average] = await db.as(org.staffA1.caller, "SELECT average::float FROM average_results($1, 1, 12)", [YEAR]);
-  assert.equal(average!.average, 88);
+  const yearly = (80 * 5 + 88) / 6;
+  const summary = await db.as(
+    org.staffA1.caller,
+    "SELECT part, number, round(average, 4)::float AS average FROM results_summary($1) WHERE (part, number) IN (('month', 10), ('year', 1))",
+    [YEAR],
+  );
+  assert.deepEqual(summary.map((row) => [row.part, row.average]), [["month", 88], ["year", Number(yearly.toFixed(4))]]);
+  const [average] = await db.as(org.staffA1.caller, "SELECT round(average, 4)::float AS average FROM average_results($1, 1, 12)", [YEAR]);
+  assert.equal(average!.average, Number(yearly.toFixed(4)));
   const [dashboard] = await db.as(org.hr.caller, "SELECT total::float FROM dashboard_people($1) WHERE official_id = $2", [october, org.staffA1.id]);
   assert.equal(dashboard!.total, 88);
-  const [proposal] = await db.as(org.hr.caller, "SELECT average::float FROM annual_proposals($1) WHERE official_id = $2", [YEAR, org.staffA1.id]);
-  assert.equal(proposal!.average, 88);
+  const [proposal] = await db.as(
+    org.hr.caller,
+    "SELECT round(average, 4)::float AS average FROM annual_proposals($1) WHERE official_id = $2",
+    [YEAR, org.staffA1.id],
+  );
+  assert.equal(proposal!.average, Number(yearly.toFixed(4)));
 
   const [notice] = await db.superuser("SELECT title, body FROM core.notifications WHERE recipient = 'u-staffA1' AND dedup_key = $1", [`appeal:${id}:decided`]);
   assert.equal(notice!.title, `Kiến nghị số ${id} đã được giải quyết`);
@@ -129,9 +138,7 @@ test("a locked month changes only through an accepted appeal, and every version 
 });
 
 test("an accepted appeal on a year is decided by the rater as a new decision linked to the appeal", async () => {
-  const insert = `INSERT INTO annual_ratings (official_id, year, level, average, months, decision_number, decision_date)
-    VALUES ($1, $2, 'good', 80, 12, '15/QĐ-SKHCN', make_date($2, 12, 10))`;
-  await db.as(org.director.caller, insert, [org.staffB1.id, YEAR]);
+  await decideYear(db, org.staffB1.id, YEAR, "good", org.director.id);
   const id = await openAppeal(db, "u-staffB1", org.staffB1.id, { year: YEAR });
   await assert.rejects(
     db.as(org.headB.caller, "SELECT decide_appeal($1, true, $2, level => 'excellent', decision_number => '20/QĐ-SKHCN', decision_date => $3)", [
@@ -151,14 +158,22 @@ test("an accepted appeal on a year is decided by the rater as a new decision lin
     ),
     /chỉ được ghi khi giải quyết kiến nghị/,
   );
+  await assert.rejects(
+    db.as(
+      org.director.caller,
+      "SELECT decide_appeal($1, true, $2, level => 'pass', decision_number => '20/QĐ-SKHCN', decision_date => $3)",
+      [id, ANSWER, `${YEAR}-12-20`],
+    ),
+    /mức xếp loại phải là Hoàn thành tốt nhiệm vụ/,
+  );
   await db.as(
     org.director.caller,
-    "SELECT decide_appeal($1, true, $2, level => 'pass', decision_number => '20/QĐ-SKHCN', decision_date => $3)",
+    "SELECT decide_appeal($1, true, $2, level => 'good', decision_number => '20/QĐ-SKHCN', decision_date => $3)",
     [id, ANSWER, `${YEAR}-12-20`],
   );
   const versions = await db.as(org.staffB1.caller, "SELECT version, level, decision_number, appeal_id, note, decided_by FROM annual_ratings ORDER BY version");
   assert.deepEqual(versions, [
     { version: 1, level: "good", decision_number: "15/QĐ-SKHCN", appeal_id: null, note: null, decided_by: org.director.id },
-    { version: 2, level: "pass", decision_number: "20/QĐ-SKHCN", appeal_id: id, note: ANSWER, decided_by: org.director.id },
+    { version: 2, level: "good", decision_number: "20/QĐ-SKHCN", appeal_id: id, note: ANSWER, decided_by: org.director.id },
   ]);
 });

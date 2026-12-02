@@ -52,7 +52,7 @@ export async function api(user: Session, method: string, path: string, json?: un
   );
 }
 
-export async function core(user: Session, method: string, path: string, json?: unknown): Promise<Reply> {
+export async function core(user: Pick<Session, "token">, method: string, path: string, json?: unknown): Promise<Reply> {
   return read(await send(method, `${BASE}/core/${path}`, { token: await user.token(), json }));
 }
 
@@ -86,7 +86,7 @@ export async function rpc(user: Session, name: string, json: Record<string, unkn
   return reply;
 }
 
-export async function upload(owner: Session, name: string, type: string, content: string, wanted: string): Promise<string> {
+export async function upload(owner: Pick<Session, "token">, name: string, type: string, content: string, wanted: string): Promise<string> {
   const bytes = Buffer.from(content);
   const declared = await core(owner, "POST", "files", { name, type, size: bytes.length });
   assert.equal(declared.status, 201, declared.body);

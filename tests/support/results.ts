@@ -29,3 +29,28 @@ export async function openAppeal(db: TestDatabase, sub: string, official: number
   await db.step("begin_appeal", { appeal_id: id, initiator: sub });
   return id;
 }
+
+export async function closeMonths(db: TestDatabase, year: number, numbers: number[], totals: Map<number, number>): Promise<number[]> {
+  const ids: number[] = [];
+  for (const number of numbers) {
+    ids.push(await closeMonth(db, year, number, totals));
+  }
+  return ids;
+}
+
+export async function decideYear(db: TestDatabase, official: number, year: number, level: string, decidedBy: number): Promise<void> {
+  const [file] = await db.superuser(
+    "INSERT INTO core.files (owner, name, type, size, status) VALUES ('u-hr', 'bien-ban.pdf', 'application/pdf', 1000, 'clean') RETURNING id::text",
+  );
+  await db.flow(
+    `INSERT INTO annual_dossiers (official_id, year, minutes_file, party_file, proposed_level, proposed_at)
+     VALUES ($1, $2, $3, $3, $4, now())`,
+    [official, year, file!.id, level],
+  );
+  await db.flow(
+    `INSERT INTO annual_ratings (official_id, year, level, decision_number, decision_date, decided_by)
+     VALUES ($1, $2, $3, '15/QĐ-SKHCN', make_date($2, 12, 10), $4)`,
+    [official, year, level, decidedBy],
+  );
+}
+

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { TestDatabase } from "./support/database.ts";
 import { organization, type Organization } from "./support/fixtures.ts";
-import { closeMonth } from "./support/results.ts";
+import { closeMonths, decideYear } from "./support/results.ts";
 
 let db: TestDatabase;
 let org: Organization;
@@ -41,15 +41,10 @@ before(async () => {
   org = await organization(db);
   await db.owner("UPDATE officials SET started_on = '2020-01-01'");
   const everyone = [org.director, org.deputyDirector, org.headA, org.deputyA, org.staffA1, org.staffA2, org.headB, org.staffB1, org.hr];
-  closed = await closeMonth(db, YEAR, 10, new Map(everyone.map((person) => [person.id, 80])));
+  closed = (await closeMonths(db, YEAR, [5, 6, 7, 8, 9, 10], new Map(everyone.map((person) => [person.id, 80])))).at(-1)!;
   const [row] = await db.owner("INSERT INTO periods (year, number) VALUES ($1, 11) RETURNING id", [YEAR]);
   open = Number(row!.id);
-  await db.as(
-    org.director.caller,
-    `INSERT INTO annual_ratings (official_id, year, level, average, months, decision_number, decision_date)
-     VALUES ($1, $2, 'good', 80, 12, '15/QĐ-SKHCN', make_date($2, 12, 10))`,
-    [org.staffA2.id, YEAR],
-  );
+  await decideYear(db, org.staffA2.id, YEAR, "good", org.director.id);
 });
 
 after(async () => {

@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { before, test } from "node:test";
 import { PEOPLE, SUPERIOR } from "../../scripts/sample/data.ts";
+import { core, upload } from "./support/flow.ts";
 import { APP, BASE, HOME, login, pairs, psql, read, type Reply, send } from "./support/stack.ts";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -94,11 +95,41 @@ test("the head of the managing body sees only the agency head", async () => {
   assert.deepEqual(await visibleOfficials("hmdat"), [person("lqthinh").official]);
 });
 
+async function dossier(username: string): Promise<string> {
+  const personnel = person("dtttam");
+  const holder = { token: async () => personnel.token };
+  const files: string[] = [];
+  for (const name of ["bien-ban-hop.pdf", "y-kien-cap-uy.pdf"]) {
+    const id = await upload(holder, name, "application/pdf", `%PDF-1.4\n${name}\n`, "clean");
+    for (const role of ["kpi.lanh-dao", "kpi.cap-tren"]) {
+      const shared = await core(holder, "PUT", `files/${id}/shares/roles/${role}`);
+      assert.equal(shared.status, 201, shared.body);
+    }
+    files.push(id);
+  }
+  const proposals = await api(personnel, "GET", `rpc/annual_proposals?year=2026&official_id=eq.${person(username).official}`);
+  assert.equal(proposals.status, 200, proposals.body);
+  const [proposal] = proposals.json() as { proposed_level: string }[];
+  const created = await api(personnel, "POST", "annual_dossiers", {
+    official_id: person(username).official,
+    year: 2026,
+    minutes_file: files[0],
+    party_file: files[1],
+    proposed_level: proposal!.proposed_level,
+  });
+  assert.equal(created.status, 201, created.body);
+  return proposal!.proposed_level;
+}
+
 test("annual decisions follow Article 10: the managing body rates the agency head, the agency head rates the others", async () => {
+  const levels = new Map<string, string>();
+  for (const username of ["lqthinh", "vtmhanh"]) {
+    levels.set(username, await dossier(username));
+  }
   const decision = (username: string) => ({
     official_id: person(username).official,
     year: 2026,
-    level: "good",
+    level: levels.get(username) ?? "good",
     decision_number: "15/QĐ-UBND",
     decision_date: "2026-12-10",
   });
