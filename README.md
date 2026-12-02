@@ -52,6 +52,9 @@ Các tháng, tài khoản và các trường hợp có trong dữ liệu đượ
 - [Giao việc, nộp và duyệt sản phẩm](docs/assignments.md): việc của từng vai, quy trình, rào chắn và thông báo.
 - [Phiếu tháng](docs/monthly-forms.md): lập, gửi, trả lại và xác nhận phiếu theo Mẫu số 01.
 - [Tổng hợp kết quả và bảng điều khiển](docs/results.md): tổng hợp và khóa kết quả tháng, hồ dữ liệu, theo dõi tiến độ, bảng điều khiển, tổng hợp quý và năm.
+- [Kiến nghị](docs/appeals.md): gửi, giải quyết kiến nghị và các phiên bản kết quả.
+- [Xếp loại chất lượng năm](docs/annual-rating.md): phiếu Mẫu số 02, hồ sơ, quyết định và danh sách công khai.
+- [Danh mục sản phẩm](docs/catalog.md): lập, nhập từ file Excel, trình và phê duyệt danh mục.
 - [Dữ liệu mẫu](docs/sample-data.md): lệnh tạo dữ liệu mẫu và nội dung của dữ liệu.
 - [Phát hành phiên bản mới](docs/release.md): các bước phát hành dành cho maintainer.
 - [CHANGELOG.md](CHANGELOG.md): các thay đổi của từng phiên bản.
