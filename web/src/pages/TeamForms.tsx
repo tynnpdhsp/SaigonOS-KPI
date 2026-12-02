@@ -9,6 +9,7 @@ import { Panel } from "../components/Panel";
 import { PeriodSelect } from "../components/PeriodSelect";
 import { PersonCell } from "../components/PersonCell";
 import { Strip } from "../components/Strip";
+import { levelTag } from "../components/tableColumns";
 import { emptyText } from "../components/tablePresets";
 import { useLiveVersion } from "../hooks/useLiveVersion";
 import { useLoad } from "../hooks/useLoad";
@@ -76,35 +77,34 @@ export function TeamForms({ go }: PageProps) {
   const confirmed = count("confirmed");
 
   const columns: ColumnsType<Row> = [
-    { title: "Công chức", key: "person", width: 280, render: (_, row) => <PersonCell official={row.person} /> },
+    { title: "Công chức", key: "person", width: 250, render: (_, row) => <PersonCell official={row.person} /> },
     {
       title: "Phiếu",
       key: "state",
       align: "center",
-      width: 140,
+      width: 135,
       render: (_, row) => <Tag color={FORM_STATE[row.state].color}>{FORM_STATE[row.state].label}</Tag>,
     },
-    { title: "Tự chấm (30)", key: "self", align: "center", width: 140, render: (_, row) => number(row.self, 1) },
+    { title: "Tự chấm (30)", key: "self", align: "center", width: 130, render: (_, row) => number(row.self, 1) },
     {
       title: "Tổng (100)",
       key: "total",
       align: "center",
-      width: 260,
-      render: (_, row) => {
-        const level = row.score && shownLevel(row.score, config);
-        return (
-          <div className="cell-total">
-            <strong>{points(row.score?.total)}</strong>
-            {level && <Tag color={level.color}>{level.label}</Tag>}
-          </div>
-        );
-      },
+      width: 120,
+      render: (_, row) => <strong className="score-total">{points(row.score?.total)}</strong>,
+    },
+    {
+      title: "Mức theo điểm",
+      key: "level",
+      align: "center",
+      width: 190,
+      render: (_, row) => levelTag(row.score && shownLevel(row.score, config)),
     },
     {
       title: "Chờ quyết định",
       key: "waiting",
       align: "center",
-      width: 160,
+      width: 145,
       render: (_, row) => (row.waiting > 0 ? <Tag color="orange">{row.waiting} việc</Tag> : <span className="muted">–</span>),
     },
     {
@@ -157,7 +157,7 @@ export function TeamForms({ go }: PageProps) {
             columns={columns}
             pagination={false}
             locale={emptyText("Không có phiếu ở trạng thái này")}
-            scroll={{ x: 1100 }}
+            scroll={{ x: 1090 }}
             rowClassName={(row) => (row.state === "sent" ? "clickable needs-me" : "clickable")}
             onRow={(row) => ({ onClick: () => go(`forms/${periodId}/${row.person.id}`) })}
           />

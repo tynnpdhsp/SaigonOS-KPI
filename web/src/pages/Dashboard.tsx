@@ -192,7 +192,7 @@ export function Dashboard({ go }: PageProps) {
                 columns={columns}
                 pagination={pagination("công chức")}
                 locale={emptyText("Không có công chức nào khớp bộ lọc")}
-                scroll={{ x: 1765 }}
+                scroll={{ x: 1825 }}
                 rowClassName={() => "clickable"}
                 onRow={(row) => ({ onClick: () => setOpened(row.official_id) })}
               />

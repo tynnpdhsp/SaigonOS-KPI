@@ -229,7 +229,7 @@ export function Overview({ go }: PageProps) {
                   columns={[...people, ...resultColumns<Score>(config)]}
                   pagination={false}
                   locale={emptyText("Phòng chưa có công chức nào có điểm trong kỳ này")}
-                  scroll={{ x: 1410 }}
+                  scroll={{ x: 1470 }}
                 />
               </Panel>
             </Col>

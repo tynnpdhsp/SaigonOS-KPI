@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { KIND, shownLevel, STATUS, STATUS_ORDER, statusOf } from "../model/status";
+import { KIND, type Level, shownLevel, STATUS, STATUS_ORDER, statusOf } from "../model/status";
 import type { Assignment, Config, Official, Score } from "../model/types";
 import { date, dueNote, number, percent, points } from "../utils/format";
 import { PersonCell } from "./PersonCell";
@@ -105,6 +105,10 @@ export function taskColumns({ day, officials }: TaskOptions): ColumnsType<Assign
   ];
 }
 
+export function levelTag(level: Level | undefined) {
+  return level ? <Tag color={level.color}>{level.label}</Tag> : <span className="muted">–</span>;
+}
+
 function byScore<T extends Score>(field: keyof Score) {
   return (a: T, b: T) => ((a[field] as number | null) ?? -1) - ((b[field] as number | null) ?? -1);
 }
@@ -115,17 +119,16 @@ export function resultColumns<T extends Score>(config: Config): ColumnsType<T> {
       title: "Tổng (100)",
       key: "total",
       align: "center",
-      width: 270,
+      width: 130,
       sorter: byScore<T>("total"),
-      render: (_, row) => {
-        const level = shownLevel(row, config);
-        return (
-          <div className="cell-total">
-            <strong>{points(row.total)}</strong>
-            {level && <Tag color={level.color}>{level.label}</Tag>}
-          </div>
-        );
-      },
+      render: (_, row) => <strong className="score-total">{points(row.total)}</strong>,
+    },
+    {
+      title: "Mức theo điểm",
+      key: "level",
+      align: "center",
+      width: 210,
+      render: (_, row) => levelTag(shownLevel(row, config)),
     },
     { title: "Số lượng (a)", dataIndex: "a", align: "center", width: 165, render: percent, sorter: byScore<T>("a") },
     { title: "Chất lượng (b)", dataIndex: "b", align: "center", width: 180, render: percent, sorter: byScore<T>("b") },

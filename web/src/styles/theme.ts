@@ -18,8 +18,25 @@ export const COLORS = {
   page: "#f5f7fa",
 };
 
-function tagText(colors: Record<string, string>): Record<string, string> {
-  return Object.fromEntries(Object.entries(colors).flatMap(([name, value]) => [[`${name}7`, value], [`${name}-7`, value]]));
+const TAGS: Record<string, [string, string]> = {
+  green: ["#d9f7be", "#237804"],
+  cyan: ["#b5f5ec", "#006d75"],
+  gold: ["#fff1b8", "#874d00"],
+  orange: ["#ffe7ba", "#873800"],
+  volcano: ["#ffd8bf", "#ad2102"],
+  red: ["#ffccc7", "#a8071a"],
+  blue: ["#bae0ff", "#003eb3"],
+};
+
+function tagColors(colors: Record<string, [string, string]>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(colors).flatMap(([name, [background, text]]) => [
+      [`${name}1`, background],
+      [`${name}-1`, background],
+      [`${name}7`, text],
+      [`${name}-7`, text],
+    ]),
+  );
 }
 
 export const theme: ThemeConfig = {
@@ -34,7 +51,7 @@ export const theme: ThemeConfig = {
     colorTextSecondary: COLORS.soft,
     colorTextTertiary: COLORS.soft,
     colorTextPlaceholder: "#64748b",
-    ...tagText({ green: "#237804", cyan: "#006d75", gold: "#874d00", orange: "#ad4e00", volcano: "#ad2102" }),
+    ...tagColors(TAGS),
     colorBorderSecondary: "#eef0f3",
     colorBgLayout: COLORS.page,
     borderRadius: 6,
@@ -77,6 +94,10 @@ export const theme: ThemeConfig = {
     },
     Segmented: {
       itemSelectedColor: COLORS.primary,
+    },
+    Tag: {
+      defaultBg: "#e2e8f0",
+      defaultColor: "#334155",
     },
   },
 };

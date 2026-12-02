@@ -478,7 +478,7 @@ export function FormSheet({ period, official, mode, go }: Props) {
           ]}
         />
         <p className="muted form-note">
-          Mức ghi cạnh tổng điểm là mức tương ứng với điểm của kỳ theo Điều 20, chưa phải kết quả xếp loại. Xếp loại chất lượng chỉ thực
+          Mức ghi dưới tổng điểm là mức tương ứng với điểm của kỳ theo Điều 20, chưa phải kết quả xếp loại. Xếp loại chất lượng chỉ thực
           hiện theo năm.
         </p>
         <div className="form-texts">

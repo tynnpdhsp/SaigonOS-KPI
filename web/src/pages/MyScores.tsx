@@ -114,13 +114,18 @@ export function MyScores({ go }: PageProps) {
             tone="primary"
             icon={<LineChartOutlined />}
             label="Trung bình các kỳ đã chốt"
-            value={points(average)}
-            loading={loading}
-            footer={
-              <span className="nowrap">
-                {final.length} kỳ đã chốt{level && <Tag color={level.color} className="inline-tag">{level.label}</Tag>}
-              </span>
+            value={
+              <>
+                {points(average)}
+                {level && (
+                  <span className="value-tag">
+                    <Tag color={level.color}>{level.label}</Tag>
+                  </span>
+                )}
+              </>
             }
+            loading={loading}
+            footer={`${final.length} kỳ đã chốt`}
           />
         </Col>
         <Col xs={12} xl={8}>
@@ -155,7 +160,7 @@ export function MyScores({ go }: PageProps) {
               columns={columns}
               pagination={false}
               locale={emptyText("Chưa có điểm của kỳ nào trong năm")}
-              scroll={{ x: 1440 }}
+              scroll={{ x: 1500 }}
             />
           </Panel>
         </Col>
