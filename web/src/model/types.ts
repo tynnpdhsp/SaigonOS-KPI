@@ -161,6 +161,76 @@ export interface Score {
   general_points: number | null;
   total: number | null;
   score_level?: LevelCode | null;
+  version?: number;
+}
+
+export interface AppealCase {
+  id: number;
+  official_id: number;
+  period_id: number | null;
+  period_kind: Period["kind"] | null;
+  period_number: number | null;
+  year: number;
+  content: string;
+  received_on: string;
+  due_on: string;
+  opened_at: string | null;
+  status: "open" | "accepted" | "rejected";
+  response: string | null;
+  responded_by: number | null;
+  responded_at: string | null;
+  resolver_id: number | null;
+}
+
+export interface ResultRevision {
+  id: number;
+  period_id: number;
+  official_id: number;
+  version: number;
+  appeal_id: number;
+  general_points: number;
+  result_points: number;
+  total: number;
+  score_level: LevelCode;
+  reason: string;
+  decided_by: number | null;
+  decided_at: string;
+}
+
+export interface AnnualRating {
+  official_id: number;
+  year: number;
+  version: number;
+  average: number | null;
+  months: number | null;
+  self_level: LevelCode | null;
+  level: LevelCode;
+  handling: string | null;
+  note: string | null;
+  decision_number: string;
+  decision_date: string;
+  decided_by: number | null;
+  decided_at: string;
+  appeal_id: number | null;
+}
+
+export interface AnnualProposal {
+  official_id: number;
+  eligible: boolean;
+  proposed_level: LevelCode | null;
+  capped: boolean;
+}
+
+export interface ResultDocument {
+  id: number;
+  kind: "monthly" | "annual";
+  official_id: number;
+  period_id: number | null;
+  year: number | null;
+  version: number;
+  file_id: string;
+  created_by: number | null;
+  created_at: string;
 }
 
 export interface Config {
@@ -174,6 +244,7 @@ export interface Config {
   pass_from: number;
   leader_reduced: number;
   min_months: number;
+  appeal_days: number;
 }
 
 export interface JobPosition {

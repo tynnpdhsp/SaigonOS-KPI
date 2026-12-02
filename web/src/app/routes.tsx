@@ -2,10 +2,12 @@
 import {
   AuditOutlined,
   BarChartOutlined,
+  CommentOutlined,
   DashboardOutlined,
   FileDoneOutlined,
   LineChartOutlined,
   LockOutlined,
+  MessageOutlined,
   ProfileOutlined,
   RiseOutlined,
   TableOutlined,
@@ -13,9 +15,11 @@ import {
 } from "@ant-design/icons";
 import type { ComponentType, ReactNode } from "react";
 import type { Directory } from "../model/types";
+import { AppealDetail } from "../pages/AppealDetail";
 import { Closing } from "../pages/Closing";
 import { Dashboard } from "../pages/Dashboard";
 import { FormDetail } from "../pages/FormDetail";
+import { MyAppeals } from "../pages/MyAppeals";
 import { MyForm } from "../pages/MyForm";
 import { MyScores } from "../pages/MyScores";
 import { MyWork } from "../pages/MyWork";
@@ -24,6 +28,7 @@ import { Progress } from "../pages/Progress";
 import { RequestDetail } from "../pages/RequestDetail";
 import { Results } from "../pages/Results";
 import { TaskDetail } from "../pages/TaskDetail";
+import { TeamAppeals } from "../pages/TeamAppeals";
 import { TeamForms } from "../pages/TeamForms";
 import { UnitWork } from "../pages/UnitWork";
 import { teamLabel } from "./people";
@@ -58,8 +63,17 @@ const ROUTES: RouteSpec[] = [
   { path: "my-tasks", label: "Công việc của tôi", icon: <ProfileOutlined />, group: "Cá nhân", page: MyWork, visible: personal },
   { path: "my-forms", label: "Phiếu của tôi", icon: <FileDoneOutlined />, group: "Cá nhân", page: MyForm, visible: personal },
   { path: "my-scores", label: "Điểm của tôi", icon: <LineChartOutlined />, group: "Cá nhân", page: MyScores, visible: personal },
+  { path: "my-appeals", label: "Kiến nghị của tôi", icon: <CommentOutlined />, group: "Cá nhân", page: MyAppeals, visible: personal },
   { path: "team-tasks", label: teamLabel, icon: <TeamOutlined />, group: "Giao việc và đánh giá", page: UnitWork, visible: evaluator },
   { path: "team-forms", label: "Phiếu cần xác nhận", icon: <AuditOutlined />, group: "Giao việc và đánh giá", page: TeamForms, visible: evaluator },
+  {
+    path: "team-appeals",
+    label: "Giải quyết kiến nghị",
+    icon: <MessageOutlined />,
+    group: "Giao việc và đánh giá",
+    page: TeamAppeals,
+    visible: evaluator,
+  },
   {
     path: "progress",
     label: "Theo dõi tiến độ",
@@ -88,6 +102,7 @@ const ROUTES: RouteSpec[] = [
   { path: "tasks", label: "Chi tiết công việc", page: TaskDetail, pattern: /^tasks\/\d+$/ },
   { path: "requests", label: "Đề xuất công việc phát sinh", page: RequestDetail, pattern: /^requests\/\d+$/ },
   { path: "forms", label: "Phiếu theo dõi, đánh giá", page: FormDetail, pattern: /^forms\/\d+\/\d+$/ },
+  { path: "appeals", label: "Kiến nghị", page: AppealDetail, pattern: /^appeals\/\d+$/ },
 ];
 
 export function currentPath(): string {

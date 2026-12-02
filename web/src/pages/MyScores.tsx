@@ -18,11 +18,11 @@ import { useLiveVersion } from "../hooks/useLiveVersion";
 import { useLoad } from "../hooks/useLoad";
 import { useQueryParam } from "../hooks/useQueryParam";
 import { periodName, yearLevel } from "../model/status";
-import type { Period, Score, SummaryRow, TaskScore } from "../model/types";
+import type { Period, ResultRevision, Score, SummaryRow, TaskScore } from "../model/types";
 import { get } from "../services/api";
 import { points } from "../utils/format";
 
-type Row = Score & { period: Period };
+type Row = Score & { period: Period; appeal?: number };
 
 const PARTS = [
   { key: "q1", part: "quarter", number: 1, label: "Quý I" },
@@ -54,7 +54,13 @@ export function MyScores({ go }: PageProps) {
   const year = current?.year ?? periods.at(-1)?.year;
   const shown = periods.filter((period) => period.year === year && (!current || period.due_from <= current.due_to));
   const loaded = useLoad(async () => {
-    const closed = await get<Score[]>(`period_results?official_id=eq.${me.id}`);
+    const [closed, revisions] = await Promise.all([
+      get<Score[]>(`current_results?official_id=eq.${me.id}`),
+      get<Pick<ResultRevision, "period_id" | "version" | "appeal_id">[]>(
+        `result_revisions?official_id=eq.${me.id}&select=period_id,version,appeal_id&order=version`,
+      ),
+    ]);
+    const appeals = new Map(revisions.map((revision) => [revision.period_id, revision.appeal_id]));
     const open = await Promise.all(
       shown
         .filter((period) => period.status === "open")
@@ -72,7 +78,7 @@ export function MyScores({ go }: PageProps) {
     }
     return shown.flatMap((period): Row[] => {
       const row = byPeriod.get(period.id);
-      return row ? [{ ...row, period }] : [];
+      return row ? [{ ...row, period, appeal: appeals.get(period.id) }] : [];
     });
   }, [version]);
 
@@ -94,7 +100,23 @@ export function MyScores({ go }: PageProps) {
   const kind = shown[0]?.kind ?? "month";
   const level = average === null ? undefined : yearLevel({ average, months: final.length }, kind, config);
   const columns: ColumnsType<Row> = [
-    { title: "Kỳ", key: "period", width: 170, fixed: "left", render: (_, row) => <strong className="nowrap">{periodName(row.period)}</strong> },
+    {
+      title: "Kỳ",
+      key: "period",
+      width: 190,
+      fixed: "left",
+      render: (_, row) =>
+        row.appeal ? (
+          <div className="cell-stack left-stack">
+            <strong className="nowrap">{periodName(row.period)}</strong>
+            <a className="nowrap" onClick={() => go(`appeals/${row.appeal}`)}>
+              Bản {row.version} theo kiến nghị
+            </a>
+          </div>
+        ) : (
+          <strong className="nowrap">{periodName(row.period)}</strong>
+        ),
+    },
     {
       title: "Trạng thái",
       key: "status",

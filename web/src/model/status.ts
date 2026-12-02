@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { COLORS } from "../styles/theme";
 import { today } from "../utils/format";
-import type { Assignment, Config, LevelCode, MonthlyForm, Period, WorkRequest } from "./types";
+import type { AppealCase, Assignment, Config, LevelCode, MonthlyForm, Period, WorkRequest } from "./types";
 
 export type Status = "draft" | "open" | "rework" | "overdue" | "waiting" | "unable" | "approved" | "transferred";
 
@@ -157,3 +157,39 @@ export function requestStatusOf(request: WorkRequest): RequestStatus {
   }
   return request.opened_at ? "pending" : "unsent";
 }
+
+export type AppealState = "unsent" | "waiting" | "overdue" | "accepted" | "rejected";
+
+export const APPEAL_STATE: Record<AppealState, { label: string; color: string }> = {
+  unsent: { label: "Chưa gửi", color: "default" },
+  waiting: { label: "Chờ giải quyết", color: "gold" },
+  overdue: { label: "Quá hạn", color: "red" },
+  accepted: { label: "Được chấp nhận", color: "green" },
+  rejected: { label: "Không chấp nhận", color: "default" },
+};
+
+export const APPEAL_ORDER: AppealState[] = ["overdue", "waiting", "unsent", "accepted", "rejected"];
+
+export function appealStateOf(appeal: AppealCase, day = today()): AppealState {
+  if (appeal.status !== "open") {
+    return appeal.status;
+  }
+  if (!appeal.opened_at) {
+    return "unsent";
+  }
+  return appeal.due_on < day ? "overdue" : "waiting";
+}
+
+export function appealSubject(appeal: Pick<AppealCase, "period_kind" | "period_number" | "year">): string {
+  if (appeal.period_kind) {
+    return `Kết quả ${appeal.period_kind === "month" ? "tháng" : "quý"} ${appeal.period_number}/${appeal.year}`;
+  }
+  return `Xếp loại chất lượng năm ${appeal.year}`;
+}
+
+export const RATING_LEVELS: Record<LevelCode, string> = {
+  excellent: "Hoàn thành xuất sắc nhiệm vụ",
+  good: "Hoàn thành tốt nhiệm vụ",
+  pass: "Hoàn thành nhiệm vụ",
+  fail: "Không hoàn thành nhiệm vụ",
+};

@@ -23,6 +23,15 @@ export function evaluatorOf(person: Official, officials: Map<number, Official>, 
   return [...officials.values()].find((item) => item.role === "head" && item.unit_id === unit && item.id !== person.id);
 }
 
+export function raterOf(person: Official, officials: Map<number, Official>, units: Map<number, Unit>): Official | undefined {
+  let root = units.get(person.unit_id);
+  while (root?.parent_id !== null && root?.parent_id !== undefined) {
+    root = units.get(root.parent_id);
+  }
+  const head = [...officials.values()].find((item) => item.role === "head" && item.unit_id === root?.id);
+  return head && head.id !== person.id ? head : evaluatorOf(person, officials, units);
+}
+
 export function nameOf(officials: Map<number, Official>, id: number | null | undefined): string {
   return (id !== null && id !== undefined && officials.get(id)?.full_name) || "–";
 }
