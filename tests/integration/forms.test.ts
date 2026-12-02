@@ -6,7 +6,7 @@ import { Centrifuge } from "centrifuge";
 import { api, complete, core, reaches, review, rpc, type Session, sessions, task } from "./support/flow.ts";
 import { BASE, eventually, HOME, KeycloakAdmin, psql } from "./support/stack.ts";
 
-const NAMES = ["ltpthao", "cmtri", "dtttam", "lqthinh"];
+const NAMES = ["ltpthao", "cmtri", "dtttam", "lqthinh", "hmdat"];
 const REASON = "Còn để một báo cáo của Sở gửi Ủy ban nhân dân tỉnh chậm so với yêu cầu, cần rút kinh nghiệm";
 const UNITY = "Trong tháng còn để xảy ra ý kiến trái chiều kéo dài giữa hai phòng khi phân công nhiệm vụ";
 const SERVER_TIME = "2026-01-01T00:00:00Z";
@@ -135,17 +135,44 @@ test("a head approves a task and the dashboard of the leaders gets the new score
   }
 });
 
-test("last month closes once the form of the director comes back, is sent again and is confirmed after the task is approved", async () => {
+test("personnel staff no longer stand in for the evaluator of the director, and the head of the managing body evaluates nobody else", async () => {
   const hr = who("dtttam");
+  const chair = who("hmdat");
+  const director = who("lqthinh");
+  const filter = `period_id=eq.${november}&official_id=eq.${director.official}`;
+  const held = Number(psql(`SELECT id FROM kpi.assignments WHERE period_id = ${november} AND stage = 'submitted'`));
+  assert.equal(await patch(hr, `monthly_forms?${filter}`, { submitted_at: null }), "[]");
+  assert.equal(await patch(hr, `leader_assessments?${filter}`, { organizing: "full", unity: "full" }), "[]");
+  const review = await api(hr, "POST", "rpc/review_assignment", { task: held, outcome: "approve" });
+  assert.equal(review.status, 403, review.body);
+  assert.equal(psql(`SELECT (submitted_at IS NOT NULL)::text FROM kpi.monthly_forms WHERE period_id = ${november} AND official_id = ${director.official}`), "true");
+
+  const head = who("cmtri");
+  assert.equal(await patch(chair, `monthly_forms?period_id=eq.${november}&official_id=eq.${head.official}`, { reviewer_comment: "Thử ghi nhận xét" }), "[]");
+  const product = Number(psql("SELECT products.id FROM kpi.products JOIN kpi.catalogs ON catalogs.id = products.catalog_id WHERE catalogs.status = 'approved' AND catalogs.year = 2026 ORDER BY products.id LIMIT 1"));
+  const assigned = await api(chair, "POST", "assignments", {
+    period_id: december,
+    official_id: head.official,
+    product_id: product,
+    title: "Báo cáo nhanh gửi Ủy ban nhân dân tỉnh",
+    quantity: 1,
+    due_on: "2026-12-14",
+  });
+  assert.equal(assigned.status, 403, assigned.body);
+});
+
+test("last month closes once the head of the managing body returns, receives and confirms the form of the director after approving the task", async () => {
+  const hr = who("dtttam");
+  const chair = who("hmdat");
   const director = who("lqthinh");
   const filter = `period_id=eq.${november}&official_id=eq.${director.official}`;
   const where = `period_id = ${november} AND official_id = ${director.official}`;
   const held = Number(psql(`SELECT id FROM kpi.assignments WHERE period_id = ${november} AND stage = 'submitted'`));
   const blocked = await api(hr, "POST", "rpc/close_period", { period: november });
   assert.equal(blocked.status, 400, blocked.body);
-  assert.match(blocked.body, new RegExp(`Công việc số ${held} của Lê Quang Thịnh đang chờ duyệt`));
+  assert.match(blocked.body, new RegExp(`Công việc số ${held} của Lê Quang Thịnh đang chờ duyệt; Phiếu của Lê Quang Thịnh đang chờ Hoàng Minh Đạt xác nhận`));
 
-  await patch(hr, `monthly_forms?${filter}`, { submitted_at: null });
+  await patch(chair, `monthly_forms?${filter}`, { submitted_at: null });
   const [score] = (await api(director, "GET", `general_scores?${filter}&criterion=eq.III.1`)).json() as { self_score: number }[];
   await patch(director, `general_scores?${filter}&criterion=eq.III.1`, { self_score: Number(score!.self_score) - 0.5 });
   await patch(director, `monthly_forms?${filter}`, {
@@ -154,29 +181,33 @@ test("last month closes once the form of the director comes back, is sent again 
   });
   await patch(director, `monthly_forms?${filter}`, { submitted_at: SERVER_TIME });
   assert.equal(psql(`SELECT (submitted_at::date = current_date)::text FROM kpi.monthly_forms WHERE ${where}`), "true");
+  assert.equal(
+    psql(`SELECT count(*) FROM core.notifications WHERE recipient = '${chair.sub}' AND dedup_key LIKE 'form:${november}:${director.official}:sent:%'`),
+    "1",
+  );
 
-  const early = await patch(hr, `monthly_forms?${filter}`, { reviewer_comment: "Đồng ý với kết quả tự đánh giá.", confirmed_at: SERVER_TIME }, 400);
+  const early = await patch(chair, `monthly_forms?${filter}`, { reviewer_comment: "Đồng ý với kết quả tự đánh giá.", confirmed_at: SERVER_TIME }, 400);
   assert.match(early, new RegExp(`vì công việc số ${held} đang chờ duyệt`));
-  await review(hr, held, "approve");
+  await review(chair, held, "approve");
 
   const reduced = { organizing: "full", organizing_reason: null, unity: "reduced" };
-  assert.match(await patch(hr, `leader_assessments?${filter}`, { ...reduced, unity_reason: "Chưa đoàn kết" }, 400), /ít nhất 50 ký tự/);
-  await patch(hr, `leader_assessments?${filter}`, { ...reduced, unity_reason: UNITY });
+  assert.match(await patch(chair, `leader_assessments?${filter}`, { ...reduced, unity_reason: "Chưa đoàn kết" }, 400), /ít nhất 50 ký tự/);
+  await patch(chair, `leader_assessments?${filter}`, { ...reduced, unity_reason: UNITY });
 
-  const stored = (await api(hr, "GET", `general_scores?${filter}&order=criterion`)).json() as { criterion: string; self_score: number }[];
+  const stored = (await api(chair, "GET", `general_scores?${filter}&order=criterion`)).json() as { criterion: string; self_score: number }[];
   assert.equal(stored.length, 10);
   const lowered = Number(stored.find((row) => row.criterion === "II.4")!.self_score) - 0.5;
-  const bare = await patch(hr, `general_scores?${filter}&criterion=eq.II.4`, { confirmed_score: lowered, adjust_reason: null }, 400);
+  const bare = await patch(chair, `general_scores?${filter}&criterion=eq.II.4`, { confirmed_score: lowered, adjust_reason: null }, 400);
   assert.match(bare, /Sửa điểm tự chấm phải ghi lý do dài ít nhất 50 ký tự/);
   for (const row of stored) {
     const changed = row.criterion === "II.4";
-    await patch(hr, `general_scores?${filter}&criterion=eq.${row.criterion}`, {
+    await patch(chair, `general_scores?${filter}&criterion=eq.${row.criterion}`, {
       confirmed_score: changed ? lowered : Number(row.self_score),
       adjust_reason: changed ? REASON : null,
     });
   }
-  await patch(hr, `monthly_forms?${filter}`, { reviewer_comment: "Đồng ý với kết quả tự đánh giá, trừ mục II.4.", confirmed_at: SERVER_TIME });
-  assert.equal(psql(`SELECT confirmed_by || '|' || (confirmed_at::date = current_date) FROM kpi.monthly_forms WHERE ${where}`), `${hr.official}|true`);
+  await patch(chair, `monthly_forms?${filter}`, { reviewer_comment: "Đồng ý với kết quả tự đánh giá, trừ mục II.4.", confirmed_at: SERVER_TIME });
+  assert.equal(psql(`SELECT confirmed_by || '|' || (confirmed_at::date = current_date) FROM kpi.monthly_forms WHERE ${where}`), `${chair.official}|true`);
 
   const closed = await api(hr, "POST", "rpc/close_period", { period: november });
   assert.equal(closed.status, 200, closed.body);

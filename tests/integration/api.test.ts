@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { before, test } from "node:test";
-import { PEOPLE } from "../../scripts/sample/data.ts";
+import { PEOPLE, SUPERIOR } from "../../scripts/sample/data.ts";
 import { APP, BASE, HOME, login, pairs, psql, read, type Reply, send } from "./support/stack.ts";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const TODAY = "2026-12-10";
-const LOGINS = ["ltpthao", "cmtri", "dtttam", "lqthinh"];
+const LOGINS = ["ltpthao", "cmtri", "dtttam", "lqthinh", "vtmhanh", "hmdat"];
+const ACCOUNTS = [...PEOPLE, SUPERIOR];
 
 interface User {
   token: string;
@@ -37,11 +38,11 @@ before(async () => {
   const passwords = new Map<string, string>();
   for (const line of result.stdout.split("\n")) {
     const [username, password] = line.split(/\s+/);
-    if (username && password && PEOPLE.some((item) => item.username === username)) {
+    if (username && password && ACCOUNTS.some((item) => item.username === username)) {
       passwords.set(username, password);
     }
   }
-  assert.equal(passwords.size, PEOPLE.length, result.stdout);
+  assert.equal(passwords.size, ACCOUNTS.length, result.stdout);
   for (const [number, id] of pairs("SELECT number || '=' || id FROM kpi.periods WHERE year = 2026")) {
     months.set(Number(number), Number(id));
   }
@@ -67,7 +68,7 @@ function officialsOf(where: string): number[] {
 
 test("sample accounts carry the roles and the unit of each official", () => {
   for (const username of LOGINS) {
-    const spec = PEOPLE.find((item) => item.username === username)!;
+    const spec = ACCOUNTS.find((item) => item.username === username)!;
     const { claims } = person(username);
     assert.equal(claims.unit, spec.unit);
     assert.deepEqual(claims.realm_access.roles.filter((role) => role.startsWith("kpi.")).sort(), [...spec.roles].sort());
@@ -83,10 +84,38 @@ test("a department head sees their department and not the other ones", async () 
 });
 
 test("personnel staff and leaders see the whole agency", async () => {
-  const everyone = officialsOf("");
+  const everyone = officialsOf("WHERE NOT EXISTS (SELECT FROM kpi.units AS agency WHERE agency.managed_by = units.id)");
   assert.equal(everyone.length, PEOPLE.length);
   assert.deepEqual(await visibleOfficials("dtttam"), everyone);
   assert.deepEqual(await visibleOfficials("lqthinh"), everyone);
+});
+
+test("the head of the managing body sees only the agency head", async () => {
+  assert.deepEqual(await visibleOfficials("hmdat"), [person("lqthinh").official]);
+});
+
+test("annual decisions follow Article 10: the managing body rates the agency head, the agency head rates the others", async () => {
+  const decision = (username: string) => ({
+    official_id: person(username).official,
+    year: 2026,
+    level: "good",
+    decision_number: "15/QĐ-UBND",
+    decision_date: "2026-12-10",
+  });
+  const deputy = await api(person("vtmhanh"), "POST", "annual_ratings", decision("ltpthao"));
+  assert.equal(deputy.status, 403, deputy.body);
+  const personnel = await api(person("dtttam"), "POST", "annual_ratings", decision("ltpthao"));
+  assert.equal(personnel.status, 403, personnel.body);
+  const own = await api(person("lqthinh"), "POST", "annual_ratings", decision("lqthinh"));
+  assert.equal(own.status, 400, own.body);
+  assert.match(own.body, /Không tự quyết định xếp loại của mình/);
+  const chair = await api(person("hmdat"), "POST", "annual_ratings", decision("lqthinh"));
+  assert.equal(chair.status, 201, chair.body);
+  const director = await api(person("lqthinh"), "POST", "annual_ratings", decision("vtmhanh"));
+  assert.equal(director.status, 201, director.body);
+  const decider = (username: string) => Number(psql(`SELECT decided_by FROM kpi.annual_ratings WHERE year = 2026 AND official_id = ${person(username).official}`));
+  assert.equal(decider("lqthinh"), person("hmdat").official);
+  assert.equal(decider("vtmhanh"), person("lqthinh").official);
 });
 
 test("a closed month cannot be changed through the api", async () => {
@@ -114,7 +143,7 @@ test("last month of the sample data cannot be closed while a task and the form o
   assert.equal(reply.status, 400, reply.body);
   assert.match(
     reply.body,
-    /vì còn 2 việc chưa xong: Công việc số \d+ của Lê Quang Thịnh đang chờ duyệt; Phiếu của Lê Quang Thịnh đang chờ tổ chức cán bộ xác nhận/,
+    /vì còn 2 việc chưa xong: Công việc số \d+ của Lê Quang Thịnh đang chờ duyệt; Phiếu của Lê Quang Thịnh đang chờ Hoàng Minh Đạt xác nhận/,
   );
 });
 
