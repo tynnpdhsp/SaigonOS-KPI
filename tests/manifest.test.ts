@@ -56,7 +56,7 @@ test("rules for single endpoints name only declared roles", () => {
   }
   const closing = manifest.access.find((rule) => rule.paths?.includes("/rpc/close_period"));
   assert.deepEqual(closing?.roles, ["kpi.to-chuc-can-bo"]);
-  assert.deepEqual(closing?.paths, ["/rpc/close_period", "/rpc/close_blockers"]);
+  assert.deepEqual(closing?.paths, ["/rpc/close_period", "/rpc/close_blockers", "/rpc/missing_documents"]);
   const dashboard = manifest.access.find((rule) => rule.paths?.includes("/rpc/dashboard_*"));
   assert.deepEqual(dashboard?.roles, ["kpi.to-chuc-can-bo", "kpi.lanh-dao"]);
   const progress = manifest.access.find((rule) => rule.paths?.includes("/rpc/leading_indicators"));

@@ -37,7 +37,7 @@
       "roles": ["kpi.cong-chuc", "kpi.truong-phong", "kpi.to-chuc-can-bo", "kpi.lanh-dao", "kpi.cap-tren"]
     },
     {
-      "paths": ["/rpc/close_period", "/rpc/close_blockers"],
+      "paths": ["/rpc/close_period", "/rpc/close_blockers", "/rpc/missing_documents"],
       "roles": ["kpi.to-chuc-can-bo"]
     },
     {
