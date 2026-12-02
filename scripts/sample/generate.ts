@@ -1778,14 +1778,15 @@ END
 $$;`);
   }
   if (sample.appeals.length > 0) {
-    statements.push(`INSERT INTO appeals (official_id, period_id, content, received_on)
-SELECT officials.id, periods.id, v.content, v.received_on::date
+    statements.push(`INSERT INTO appeals (official_id, period_id, content, received_on, opened_at)
+SELECT officials.id, periods.id, v.content, v.received_on::date, (v.received_on::date + time '08:00')::timestamptz
 FROM (VALUES
 ${values(sample.appeals.map((appeal) => [appeal.period.year, appeal.period.number, user(appeal.official), appeal.content, appeal.receivedOn]))}
 ) AS v (year, number, official, content, received_on)
 ${join("official")};`);
     for (const appeal of sample.appeals.filter((item) => item.response)) {
-      statements.push(`UPDATE appeals SET status = 'rejected', response = ${literal(appeal.response)}, responded_by = responder.id
+      statements.push(`UPDATE appeals SET status = 'rejected', response = ${literal(appeal.response)}, responded_by = responder.id,
+    responded_at = (add_working_days(appeals.received_on, 2) + time '15:00')::timestamptz
 FROM officials AS responder, officials AS holder, periods
 WHERE responder.user_id = ${literal(user(appeal.responder))} AND holder.user_id = ${literal(user(appeal.official))}
     AND periods.kind = 'month' AND periods.year = ${appeal.period.year} AND periods.number = ${appeal.period.number}

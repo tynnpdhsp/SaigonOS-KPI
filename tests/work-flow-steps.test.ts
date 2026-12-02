@@ -305,6 +305,16 @@ test("only the workflow role runs the steps", async () => {
   );
   assert.deepEqual(
     rows.map((row) => row.name),
-    ["begin_flow", "commit_handling", "commit_report", "commit_request", "commit_review", "remind_assignment", "report_overdue"],
+    [
+      "begin_appeal",
+      "begin_flow",
+      "commit_handling",
+      "commit_report",
+      "commit_request",
+      "commit_review",
+      "remind_assignment",
+      "report_appeal_overdue",
+      "report_overdue",
+    ],
   );
 });

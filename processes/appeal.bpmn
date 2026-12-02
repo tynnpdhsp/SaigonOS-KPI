@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xmlns:operaton="http://operaton.org/schema/1.0/bpmn"
+                  id="appeal_definitions" targetNamespace="https://saigonos.example/kpi">
+  <bpmn:process id="kpi.appeal" name="Theo dõi hạn giải quyết kiến nghị" isExecutable="true"
+                operaton:historyTimeToLive="P400D"
+                operaton:candidateStarterGroups="kpi.cong-chuc,kpi.truong-phong,kpi.to-chuc-can-bo,kpi.lanh-dao">
+    <bpmn:startEvent id="start" name="Gửi kiến nghị">
+      <bpmn:extensionElements>
+        <operaton:formData>
+          <operaton:formField id="appeal_id" label="Mã kiến nghị" type="long">
+            <operaton:validation>
+              <operaton:constraint name="required" />
+              <operaton:constraint name="min" config="1" />
+            </operaton:validation>
+          </operaton:formField>
+        </operaton:formData>
+      </bpmn:extensionElements>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="to_begin" sourceRef="start" targetRef="begin" />
+    <bpmn:serviceTask id="begin" name="Kiểm tra và gửi kiến nghị" operaton:type="external"
+                      operaton:topic="saigonos-function">
+      <bpmn:extensionElements>
+        <operaton:properties>
+          <operaton:property name="function" value="kpi.begin_appeal" />
+        </operaton:properties>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="to_begin_check" sourceRef="begin" targetRef="begin_check" />
+    <bpmn:exclusiveGateway id="begin_check" name="Hợp lệ?" />
+    <bpmn:sequenceFlow id="invalid_flow" name="Không" sourceRef="begin_check" targetRef="invalid">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!valid}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:endEvent id="invalid" name="Không hợp lệ" />
+    <bpmn:sequenceFlow id="valid_flow" name="Có" sourceRef="begin_check" targetRef="deadline">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${valid}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:intermediateCatchEvent id="deadline" name="Hết hạn giải quyết">
+      <bpmn:timerEventDefinition id="deadline_timer">
+        <bpmn:timeDate>${overdue_at}</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sequenceFlow id="to_send_overdue" sourceRef="deadline" targetRef="send_overdue" />
+    <bpmn:serviceTask id="send_overdue" name="Báo kiến nghị quá hạn" operaton:type="external"
+                      operaton:topic="saigonos-function">
+      <bpmn:extensionElements>
+        <operaton:properties>
+          <operaton:property name="function" value="kpi.report_appeal_overdue" />
+        </operaton:properties>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="to_done" sourceRef="send_overdue" targetRef="done" />
+    <bpmn:endEvent id="done" name="Đã theo dõi hạn" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="appeal_diagram">
+    <bpmndi:BPMNPlane id="appeal_plane" bpmnElement="kpi.appeal">
+      <bpmndi:BPMNShape id="start_shape" bpmnElement="start">
+        <dc:Bounds x="152" y="282" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="134" y="325" width="72" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="begin_shape" bpmnElement="begin">
+        <dc:Bounds x="230" y="260" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="begin_check_shape" bpmnElement="begin_check" isMarkerVisible="true">
+        <dc:Bounds x="380" y="275" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="383" y="252" width="44" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="invalid_shape" bpmnElement="invalid">
+        <dc:Bounds x="387" y="402" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="370" y="445" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="deadline_shape" bpmnElement="deadline">
+        <dc:Bounds x="502" y="282" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="474" y="325" width="92" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="send_overdue_shape" bpmnElement="send_overdue">
+        <dc:Bounds x="610" y="260" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="done_shape" bpmnElement="done">
+        <dc:Bounds x="782" y="282" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="758" y="325" width="84" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="to_begin_edge" bpmnElement="to_begin">
+        <di:waypoint x="188" y="300" />
+        <di:waypoint x="230" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_begin_check_edge" bpmnElement="to_begin_check">
+        <di:waypoint x="330" y="300" />
+        <di:waypoint x="380" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="invalid_flow_edge" bpmnElement="invalid_flow">
+        <di:waypoint x="405" y="325" />
+        <di:waypoint x="405" y="402" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="412" y="356" width="34" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="valid_flow_edge" bpmnElement="valid_flow">
+        <di:waypoint x="430" y="300" />
+        <di:waypoint x="502" y="300" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="456" y="282" width="16" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_send_overdue_edge" bpmnElement="to_send_overdue">
+        <di:waypoint x="538" y="300" />
+        <di:waypoint x="610" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_done_edge" bpmnElement="to_done">
+        <di:waypoint x="710" y="300" />
+        <di:waypoint x="782" y="300" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

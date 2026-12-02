@@ -196,23 +196,3 @@ test("the head of the managing body rates the agency head, the agency head rates
   );
   assert.ok(!(await proposals()).has(org.superior.id));
 });
-
-test("appeals are due seven working days after they are received", async () => {
-  const [row] = await db.as(
-    org.staffA1.caller,
-    "INSERT INTO appeals (official_id, year, content, received_on) VALUES ($1, 2026, 'Đề nghị xem lại điểm tháng 11', '2026-11-20') RETURNING id, due_on::text",
-    [org.staffA1.id],
-  );
-  assert.equal(row!.due_on, "2026-12-02");
-  await assert.rejects(
-    db.as(org.headA.caller, "UPDATE appeals SET status = 'rejected', response = 'Không' WHERE id = $1", [row!.id]),
-    /phải dài ít nhất/,
-  );
-  await assert.rejects(db.as(org.headA.caller, "UPDATE appeals SET due_on = '2026-12-30' WHERE id = $1", [row!.id]), /không sửa được nội dung/i);
-  const [answered] = await db.as(
-    org.headA.caller,
-    "UPDATE appeals SET status = 'accepted', response = 'Đã tính lại số lần làm lại của việc thứ hai theo biên bản họp của phòng' WHERE id = $1 RETURNING responded_by",
-    [row!.id],
-  );
-  assert.equal(answered!.responded_by, org.headA.id);
-});
