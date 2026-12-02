@@ -369,7 +369,7 @@ describe("sample data run on 10/12/2026", () => {
          SELECT $1, 2026, 'excellent', '126/QĐ-SKHCN', DATE '2026-12-10', id FROM officials WHERE user_id = 'u-lqthinh'`,
         [katuan!.id],
       ),
-      /đã có 2 người xếp loại xuất sắc, trần là 2 người/,
+      /đã có 2 người hoàn thành xuất sắc nhiệm vụ, tối đa là 2 người/,
     );
     const published = await db.as({ sub: "u-ltpthao", roles: ["kpi.cong-chuc"] }, "SELECT full_name FROM published_ratings(2026)");
     assert.equal(published.length, 10);

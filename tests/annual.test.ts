@@ -246,7 +246,7 @@ test("the rater decides after the proposal, at the level the score allows, and a
   assert.deepEqual([first!.version, first!.average, first!.months], [1, 99, 12]);
   await assert.rejects(
     db.as(org.director.caller, DECIDE, [specialists[1]!, year, "excellent"]),
-    /đã có 1 người xếp loại xuất sắc, trần là 1 người \(khoản 5 Điều 20\)/,
+    /đã có 1 người hoàn thành xuất sắc nhiệm vụ, tối đa là 1 người theo tỷ lệ ở khoản 5 Điều 20/,
   );
   await db.as(org.director.caller, DECIDE, [specialists[1]!, year, "good"]);
   await assert.rejects(db.as(org.director.caller, DECIDE, [specialists[2]!, year, "pass"]), /chỉ được là Hoàn thành xuất sắc nhiệm vụ hoặc Hoàn thành tốt nhiệm vụ/);
