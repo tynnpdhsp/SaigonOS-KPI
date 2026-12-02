@@ -7,6 +7,8 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 
 ## [Chưa phát hành]
 
+## [0.3.0] - 2026-12-02
+
 ### Thêm
 
 - Cơ quan quản lý công chức và role `kpi.cap-tren`, theo điểm a khoản 1 và điểm a khoản 2 Điều 10 Nghị định 335/2025/NĐ-CP. Đơn vị gốc ghi cơ quan quản lý ở cột `managed_by`. Người đứng đầu cơ quan quản lý giao, duyệt công việc, chấm điểm đ, e, trả lại và xác nhận phiếu của người đứng đầu cơ quan. Người này không có phiếu, không được tính điểm và không có trong số liệu của cơ quan. Giao diện của tài khoản này chỉ có trang Công việc đã giao và Phiếu cần xác nhận.
@@ -70,6 +72,7 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 - Quyết định xếp loại năm ghi số và ngày ký của quyết định công nhận, giữ mọi phiên bản. Kiến nghị có hạn giải quyết 07 ngày làm việc.
 - Lệnh `npm run sample-data` tạo dữ liệu mẫu của một sở giả định có 30 công chức và tài khoản Keycloak có role và thuộc tính `unit` cho từng người. Các tháng được chia theo ngày chạy lệnh: tháng trước chờ tổng hợp và khóa kết quả, các tháng trước nữa đã khóa, tháng này đang làm. Lệnh dừng khi ứng dụng đã có dữ liệu.
 
-[Chưa phát hành]: https://github.com/tynnpdhsp/SaigonOS-KPI/compare/v0.2.0...HEAD
+[Chưa phát hành]: https://github.com/tynnpdhsp/SaigonOS-KPI/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v0.3.0
 [0.2.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v0.2.0
 [0.1.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v0.1.0
