@@ -27,7 +27,7 @@ Kỳ đã khóa thì không thêm, sửa hay xóa được dữ liệu của k�
 
 Bản khai báo của ứng dụng khai view `period_snapshot` trong mục `snapshots`. Mỗi dòng của view là kết quả của một công chức trong một kỳ, kèm cột `tasks` liệt kê các công việc, lần báo xong được duyệt và file của lần đó. Lõi SaigonOS chốt số liệu của từng tháng đã hết vào hồ dữ liệu, như ở trang [Lưu trữ và chốt số liệu](https://github.com/tynnpdhsp/SaigonOS/blob/main/docs/apps/archive.md) của lõi.
 
-Luật `not_null` trên cột `closed_at` giữ tháng chưa khóa ở ngoài hồ. Khi một tháng đã hết mà kết quả chưa được khóa, lõi báo cho quản trị một lần. Sau khi tổ chức cán bộ khóa kết quả, lần chạy kế tiếp của lõi đưa tháng đó vào hồ.
+Luật `not_null` trên cột `closed_at` giữ tháng chưa khóa ở ngoài hồ dữ liệu. Khi một tháng đã hết mà kết quả chưa được khóa, lõi báo cho quản trị một lần. Sau khi tổ chức cán bộ khóa kết quả, lần chạy kế tiếp của lõi đưa tháng đó vào hồ dữ liệu.
 
 ## Theo dõi tiến độ
 

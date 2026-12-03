@@ -1503,7 +1503,7 @@ class Builder {
     if (sample.annual) {
       const unitName = (code: string): string => UNITS.find((unit) => unit.code === code)!.name;
       cases.push(
-        `Xếp loại năm ${sample.annual.year}: ${ANNUAL.decided.map(unitName).join(" và ")} đã họp, tổ chức cán bộ đã đề xuất và Giám đốc đã ký Quyết định số ${ANNUAL.decision}. ${ANNUAL.proposed.map(unitName).join(" và ")} đã họp và đã có đề xuất, chờ Giám đốc quyết định. Trong đó ${name("katuan")} được đề xuất hoàn thành xuất sắc nhiệm vụ, nhưng nhóm chuyên viên đã đủ số người xuất sắc theo trần 20% (khoản 5 Điều 20), nên quyết định mức xuất sắc bị chặn. Các đơn vị khác mới có phiếu tự xếp loại. ${ANNUAL.withoutForm.map(name).join(", ")} chưa lập phiếu.`,
+        `Xếp loại năm ${sample.annual.year}: ${ANNUAL.decided.map(unitName).join(" và ")} đã họp, tổ chức cán bộ đã đề xuất và Giám đốc đã ký Quyết định số ${ANNUAL.decision}. ${ANNUAL.proposed.map(unitName).join(" và ")} đã họp và đã có đề xuất, chờ Giám đốc quyết định. Trong đó ${name("katuan")} được đề xuất hoàn thành xuất sắc nhiệm vụ, nhưng nhóm chuyên viên đã đủ số người xuất sắc tối đa theo tỷ lệ 20% ở khoản 5 Điều 20, nên quyết định mức xuất sắc bị chặn. Các đơn vị khác mới có phiếu tự xếp loại. ${ANNUAL.withoutForm.map(name).join(", ")} chưa lập phiếu.`,
       );
     }
     const accepted = sample.appeals.find((item) => item.raise);

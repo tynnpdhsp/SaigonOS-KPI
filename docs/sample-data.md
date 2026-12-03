@@ -102,7 +102,7 @@ Mỗi công chức có role `kpi.cong-chuc`. Người đứng đầu các phòng
 | `lthnhung` | Lại Thị Hồng Nhung | Chuyên viên | `SKHCN-CDS` | `kpi.cong-chuc` |
 | `hmdat` | Hoàng Minh Đạt | Chủ tịch | `UBND` | `kpi.cap-tren` |
 
-Để thử theo từng vai, có thể dùng `ltpthao` cho công chức, `cmtri` cho trưởng phòng, `dtttam` cho tổ chức cán bộ, `lqthinh` cho lãnh đạo và `hmdat` cho người đánh giá Giám đốc.
+Để thử theo từng vai trò, có thể dùng `ltpthao` cho công chức, `cmtri` cho trưởng phòng, `dtttam` cho tổ chức cán bộ, `lqthinh` cho lãnh đạo và `hmdat` cho người đánh giá Giám đốc.
 
 ## Danh mục sản phẩm
 
@@ -116,7 +116,7 @@ Mỗi công chức được giao các việc phù hợp với vị trí việc l
 
 Dữ liệu có các trường hợp sau. Những trường hợp gắn với tháng chỉ có khi các tháng đó đã có dữ liệu.
 
-- Năm chuyên viên đạt từ 93 điểm trở lên ở mọi tháng: Bùi Minh Quân, Tạ Quang Huy, Kiều Anh Tuấn, Tôn Nữ Diệu Linh và Hồ Đăng Khoa. Số người này nhiều hơn trần 20% số người xếp loại xuất sắc của nhóm chuyên viên (điểm a khoản 5 Điều 20).
+- Năm chuyên viên đạt từ 93 điểm trở lên ở mọi tháng: Bùi Minh Quân, Tạ Quang Huy, Kiều Anh Tuấn, Tôn Nữ Diệu Linh và Hồ Đăng Khoa. Số người này nhiều hơn số người hoàn thành xuất sắc nhiệm vụ tối đa của nhóm chuyên viên theo tỷ lệ 20% ở điểm a khoản 5 Điều 20.
 - Chánh Văn phòng Phan Quốc Vinh có điểm cao, nhưng mức xếp loại năm của Văn phòng Sở chỉ là hoàn thành tốt nhiệm vụ. Theo khoản 6 Điều 20, người đứng đầu không được xếp loại cao hơn mức của tổ chức. Sở và các phòng còn lại có mức hoàn thành xuất sắc nhiệm vụ, trừ Phòng Quản lý công nghệ và đổi mới sáng tạo có mức hoàn thành tốt nhiệm vụ.
 - Ông Văn Tài có tháng đã khóa gần nhất dưới 50 điểm. Trong tháng đó, điểm d của Trưởng phòng Cao Minh Trí và của Giám đốc còn 50%, và Trưởng phòng Cao Minh Trí bị chấm 50% ở điểm đ. Ông Văn Tài cũng gửi một kiến nghị về kết quả của tháng này. Trong tháng đang làm, Ông Văn Tài có công việc quá hạn mà chưa có công việc nào được duyệt, nên là người duy nhất có điểm dự báo dưới 50. Hẹn giờ báo quá hạn của quy trình chạy lúc 8 giờ ngày sau hạn và báo nguy cơ này cho Ông Văn Tài và Trưởng phòng Cao Minh Trí trong ứng dụng. Chạy lệnh vào ngày đầu của kỳ thì chưa có công việc nào quá hạn nên chưa có ai có nguy cơ. Chạy lệnh vào ngày thứ hai của kỳ thì thông báo này có từ 8 giờ sáng.
 - Thái Bảo Nam bị kỷ luật khiển trách trong năm, nên được đề xuất xếp loại năm là không hoàn thành nhiệm vụ (khoản 4 Điều 20).
@@ -135,7 +135,7 @@ Dữ liệu có xếp loại năm khi năm của tháng trước đã có ít nh
 - Ngày làm việc thứ ba hoặc thứ tư trước ngày chạy lệnh, công chức lập phiếu tự xếp loại theo Mẫu 02. Lưu Thị Phương Thảo, Phùng Thị Thanh Xuân và Lại Thị Hồng Nhung chưa lập phiếu. Đinh Gia Bảo chưa đủ 06 tháng nên không có phiếu.
 - Ngày làm việc thứ hai trước ngày chạy lệnh, tổ chức cán bộ tải lên biên bản họp của Văn phòng Sở, Phòng Kế hoạch - Tài chính và Phòng Quản lý khoa học, rồi đề xuất mức cho từng người của ba đơn vị này. Tôn Nữ Diệu Linh đủ điểm xuất sắc nhưng được đề xuất hoàn thành tốt nhiệm vụ. Tổ chức cán bộ không tự lập hồ sơ của mình, nên Đỗ Thị Thanh Tâm chưa có hồ sơ.
 - Ngày làm việc trước ngày chạy lệnh, Giám đốc ký Quyết định số 125/QĐ-SKHCN xếp loại 10 người của Văn phòng Sở và Phòng Kế hoạch - Tài chính. Danh sách công khai có 10 người này.
-- Phòng Quản lý khoa học chờ Giám đốc quyết định. Kiều Anh Tuấn được đề xuất hoàn thành xuất sắc nhiệm vụ, nhưng nhóm chuyên viên đã đủ số người xuất sắc theo trần 20% (điểm a khoản 5 Điều 20). Do đó, quyết định mức xuất sắc cho Kiều Anh Tuấn bị chặn.
+- Phòng Quản lý khoa học chờ Giám đốc quyết định. Kiều Anh Tuấn được đề xuất hoàn thành xuất sắc nhiệm vụ, nhưng nhóm chuyên viên đã đủ số người xuất sắc tối đa theo tỷ lệ 20% ở điểm a khoản 5 Điều 20. Do đó, quyết định mức xuất sắc cho Kiều Anh Tuấn bị chặn.
 - Các đơn vị khác mới có phiếu tự xếp loại.
 
 ## Lịch sử xử lý và file sản phẩm
