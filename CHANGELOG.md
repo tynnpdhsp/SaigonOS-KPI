@@ -7,6 +7,25 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 
 ## [Chưa phát hành]
 
+### Thêm
+
+- Kiến nghị theo Điều 22 Nghị định 335/2025/NĐ-CP. Công chức kiến nghị về kết quả tháng đã khóa và về xếp loại năm đã có quyết định ở trang Kiến nghị của tôi. Người đánh giá giải quyết kiến nghị về tháng, người có thẩm quyền xếp loại giải quyết kiến nghị về năm ở trang Giải quyết kiến nghị. Hạn giải quyết là 07 ngày làm việc kể từ ngày nhận theo giờ máy chủ. Quy trình `kpi.appeal` báo người giải quyết và người đánh giá của họ khi kiến nghị quá hạn.
+- Phiên bản kết quả. Kiến nghị được chấp nhận tạo một phiên bản mới kèm lý do, người quyết định và thời điểm quyết định, còn kết quả cũ vẫn được giữ. Mọi số liệu tổng hợp và xếp loại năm dùng phiên bản mới nhất. View `revision_snapshot` đưa phiên bản mới vào hồ dữ liệu theo thời điểm quyết định.
+- Xếp loại chất lượng năm theo Điều 21 và Mẫu số 02. Công chức lập phiếu và tự xếp loại ở trang Xếp loại năm của tôi. Tổ chức cán bộ gắn biên bản họp, ý kiến của cấp ủy và đề xuất mức cho nhiều người cùng lúc. Người có thẩm quyền quyết định cho nhiều người hoặc từng người. Mức quyết định phải đúng mức theo điểm, và quyết định xuất sắc vượt tỷ lệ ở khoản 5 Điều 20 bị chặn. Mọi công chức xem được danh sách công khai, danh sách này không có điểm.
+- Trang Danh mục sản phẩm. Tổ chức cán bộ lập danh mục, sửa hoặc nhập từ file Excel theo 9 cột của Phụ lục III sổ tay rồi trình. Người đứng đầu cơ quan quản lý phê duyệt hoặc trả lại kèm lý do, theo khoản 2 Điều 13. Trang có file mẫu để tải về.
+- Phiếu Mẫu số 01 và Mẫu số 02 dạng PDF, tạo trong trình duyệt bằng `pdfmake` với phông Tinos. Phiếu Mẫu số 01 được in ngay sau khi tổng hợp và khóa kết quả tháng. Phiếu Mẫu số 02 được in khi có quyết định xếp loại. Phiếu được lưu vào kho file của SaigonOS, chỉ công chức và những người có thẩm quyền mở được. Mã băm của file được ghi vào audit log.
+- Lệnh `npm run sample-data` tạo thêm kiến nghị ở đủ trạng thái, hồ sơ xếp loại năm ở đủ bước kèm biên bản họp và danh mục năm sau chờ phê duyệt. Lệnh in phiếu PDF của các tháng đã khóa, nên cần chạy `npm ci` trước.
+
+### Thay đổi
+
+- Trang Tổng hợp và khóa kỳ đổi tên thành Tổng hợp và khóa kết quả tháng.
+- `ROADMAP.md` thêm quyết định thay thế theo khoản 3 Điều 21 khi phát hiện kết quả xếp loại không chính xác.
+
+### Sửa lỗi
+
+- Chỉ người có thẩm quyền đánh giá, xếp loại giải quyết được kiến nghị, theo Điều 22. Trước đây mọi người có role `kpi.lanh-dao` đều trả lời được.
+- Quyết định xếp loại năm cần hồ sơ có biên bản họp và đề xuất của tổ chức cán bộ, theo Điều 21. Trước đây người có thẩm quyền ghi được quyết định khi chưa có đề xuất.
+
 ## [0.3.0] - 2026-12-02
 
 ### Thêm
