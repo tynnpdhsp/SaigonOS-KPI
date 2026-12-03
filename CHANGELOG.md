@@ -7,6 +7,8 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 
 ## [Chưa phát hành]
 
+## [0.4.0] - 2026-12-03
+
 ### Thêm
 
 - Kiến nghị theo Điều 22 Nghị định 335/2025/NĐ-CP. Công chức kiến nghị về kết quả tháng đã khóa và về xếp loại năm đã có quyết định ở trang Kiến nghị của tôi. Người đánh giá giải quyết kiến nghị về tháng, người có thẩm quyền xếp loại giải quyết kiến nghị về năm ở trang Giải quyết kiến nghị. Hạn giải quyết là 07 ngày làm việc kể từ ngày nhận theo giờ máy chủ. Quy trình `kpi.appeal` báo người giải quyết và người đánh giá của họ khi kiến nghị quá hạn.
@@ -91,7 +93,8 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 - Quyết định xếp loại năm ghi số và ngày ký của quyết định công nhận, giữ mọi phiên bản. Kiến nghị có hạn giải quyết 07 ngày làm việc.
 - Lệnh `npm run sample-data` tạo dữ liệu mẫu của một sở giả định có 30 công chức và tài khoản Keycloak có role và thuộc tính `unit` cho từng người. Các tháng được chia theo ngày chạy lệnh: tháng trước chờ tổng hợp và khóa kết quả, các tháng trước nữa đã khóa, tháng này đang làm. Lệnh dừng khi ứng dụng đã có dữ liệu.
 
-[Chưa phát hành]: https://github.com/tynnpdhsp/SaigonOS-KPI/compare/v0.3.0...HEAD
+[Chưa phát hành]: https://github.com/tynnpdhsp/SaigonOS-KPI/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v0.4.0
 [0.3.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v0.3.0
 [0.2.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v0.2.0
 [0.1.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v0.1.0
