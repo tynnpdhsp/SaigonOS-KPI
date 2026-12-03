@@ -16,6 +16,7 @@ const FRESH = 45_000;
 const WORKERS = 4;
 const ATTEMPTS = 20;
 const RETRIED = [401, 429, 502, 503, 504];
+export const CORE_RETRIED = [...RETRIED, 500];
 
 interface Tokens {
   access: string;
@@ -31,6 +32,7 @@ export async function withRetry(
   send: (attempt: number) => Promise<Response>,
   renew: () => Promise<unknown>,
   pause = 2000,
+  retried = RETRIED,
 ): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
     let reply: Response;
@@ -43,7 +45,7 @@ export async function withRetry(
       await sleep(pause);
       continue;
     }
-    if (!RETRIED.includes(reply.status) || attempt >= ATTEMPTS) {
+    if (!retried.includes(reply.status) || attempt >= ATTEMPTS) {
       return reply;
     }
     await reply.arrayBuffer();
@@ -135,7 +137,7 @@ export class Portal {
     return tokens.access;
   }
 
-  private call(username: string, method: string, path: string, body?: BodyInit, type?: string): Promise<Response> {
+  private call(username: string, method: string, path: string, body?: BodyInit, type?: string, retried = RETRIED): Promise<Response> {
     return withRetry(
       async (attempt) => {
         const headers: Record<string, string> = { Authorization: `Bearer ${await this.token(username, attempt > 0 && attempt % 5 === 0)}` };
@@ -145,6 +147,8 @@ export class Portal {
         return fetch(path.startsWith("http") ? path : `${this.base}${path}`, { method, headers, body });
       },
       () => this.token(username, true),
+      undefined,
+      retried,
     );
   }
 
@@ -157,17 +161,24 @@ export class Portal {
   }
 
   async store(owner: string, name: string, content: Blob, users: string[], roles: string[]): Promise<string> {
-    const declared = await this.call(owner, "POST", "/core/files", JSON.stringify({ name, type: "application/pdf", size: content.size }), "application/json");
+    const declared = await this.call(
+      owner,
+      "POST",
+      "/core/files",
+      JSON.stringify({ name, type: "application/pdf", size: content.size }),
+      "application/json",
+      CORE_RETRIED,
+    );
     if (declared.status !== 201) {
       fail(`Không khai báo được file ${name}, mã ${declared.status}: ${(await declared.text()).slice(0, 300)}`);
     }
     const { id, upload_url: url } = (await declared.json()) as { id: string; upload_url: string };
-    const sent = await this.call(owner, "PUT", new URL(url, this.base).toString(), content, "application/pdf");
+    const sent = await this.call(owner, "PUT", new URL(url, this.base).toString(), content, "application/pdf", CORE_RETRIED);
     if (!sent.ok) {
       fail(`Không gửi được nội dung file ${name}, mã ${sent.status}: ${(await sent.text()).slice(0, 300)}`);
     }
     for (let waited = 0; ; waited += 500) {
-      const reply = await this.call(owner, "GET", `/core/files/${id}`);
+      const reply = await this.call(owner, "GET", `/core/files/${id}`, undefined, undefined, CORE_RETRIED);
       const { status } = (await reply.json()) as { status: string };
       if (status === "clean") {
         break;
@@ -182,7 +193,7 @@ export class Portal {
     }
     const targets = [...new Set(users)].map((user) => `users/${user}`).concat(roles.map((role) => `roles/${role}`));
     for (const target of targets) {
-      const shared = await this.call(owner, "PUT", `/core/files/${id}/shares/${target}`);
+      const shared = await this.call(owner, "PUT", `/core/files/${id}/shares/${target}`, undefined, undefined, CORE_RETRIED);
       if (!shared.ok) {
         fail(`Không chia sẻ được file ${name} cho ${target}, mã ${shared.status}.`);
       }

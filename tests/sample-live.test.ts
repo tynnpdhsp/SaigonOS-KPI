@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { eachInParallel, Failure, withRetry } from "../scripts/sample/live.ts";
+import { CORE_RETRIED, eachInParallel, Failure, withRetry } from "../scripts/sample/live.ts";
 
 function replies(...steps: (number | Error)[]): { send: (attempt: number) => Promise<Response>; sent: () => number } {
   let count = 0;
@@ -40,6 +40,12 @@ test("other errors are returned or thrown at once, and retries stop after twenty
   const down = replies(502);
   assert.equal((await withRetry(down.send, async () => undefined, 0)).status, 502);
   assert.equal(down.sent(), 21);
+});
+
+test("file calls to the core are also retried after a 500, which the core returns when it cannot open a database connection in time", async () => {
+  const calls = replies(500, 500, 201);
+  const reply = await withRetry(calls.send, async () => undefined, 0, CORE_RETRIED);
+  assert.deepEqual([reply.status, calls.sent()], [201, 3]);
 });
 
 test("parallel work runs at most four items at a time and reports each finished item", async () => {
