@@ -13,11 +13,11 @@ SaigonOS KPI là ứng dụng theo dõi, đánh giá kết quả thực hiện n
 Các lệnh sau tải file release, kiểm tra mã băm rồi cài đặt ứng dụng. Các lệnh chạy trong môi trường conda `saigonos`:
 
 ```bash
-curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v0.3.0/saigonos-kpi-0.3.0.tar.gz
-curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v0.3.0/SHA256SUMS
+curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v0.4.0/saigonos-kpi-0.4.0.tar.gz
+curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v0.4.0/SHA256SUMS
 sha256sum --check SHA256SUMS
-tar -xzf saigonos-kpi-0.3.0.tar.gz
-cd saigonos-kpi-0.3.0
+tar -xzf saigonos-kpi-0.4.0.tar.gz
+cd saigonos-kpi-0.4.0
 saigonos apply .
 ```
 
