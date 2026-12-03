@@ -7,6 +7,10 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 
 ## [Chưa phát hành]
 
+### Sửa lỗi
+
+- Lệnh `npm run sample-data` thử lại lời gọi API file của SaigonOS khi nhận mã 500. Trên máy chủ ít CPU, lõi trả mã này khi không mở kịp kết nối cơ sở dữ liệu trong lúc lệnh in phiếu PDF.
+
 ## [0.4.0] - 2026-12-03
 
 ### Thêm
