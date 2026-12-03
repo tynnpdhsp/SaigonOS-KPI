@@ -120,6 +120,26 @@ export function pairs(sql: string): Map<string, string> {
   return new Map(psql(sql).split("\n").map((line) => line.split("=") as [string, string]));
 }
 
+function quoted(text: string): string {
+  return `"${text.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
+}
+
+export function operaton(method: string, path: string, json?: unknown): unknown {
+  const config = [
+    `url = ${quoted(`http://127.0.0.1:8080/operaton/engine-rest/${path}`)}`,
+    `user = ${quoted(`core:${ENV.CORE_OPERATON_PASSWORD}`)}`,
+    `request = ${quoted(method)}`,
+    ...(json === undefined ? [] : ['header = "Content-Type: application/json"', `data = ${quoted(JSON.stringify(json))}`]),
+  ];
+  const result = spawnSync("docker", ["compose", "exec", "-T", "operaton", "curl", "--silent", "--show-error", "--fail-with-body", "--config", "-"], {
+    cwd: HOME,
+    input: `${config.join("\n")}\n`,
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, `${result.stderr}${result.stdout}`);
+  return result.stdout === "" ? null : JSON.parse(result.stdout);
+}
+
 export class KeycloakAdmin {
   private token = "";
   private expires = 0;

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import { Centrifuge } from "centrifuge";
-import { api, complete, core, reaches, review, rpc, type Session, sessions, share, stage, submit, task, upload } from "./support/flow.ts";
+import { api, complete, core, PDF, reaches, review, rpc, type Session, sessions, share, stage, submit, task, upload } from "./support/flow.ts";
 import { APP, BASE, eventually, KeycloakAdmin, psql, refresh } from "./support/stack.ts";
 
 const NAMES = ["cmtri", "ltpthao", "tbnam", "nhphuc"];
@@ -10,7 +10,6 @@ const DUE = "2026-12-14";
 const LONG = "Sản phẩm còn thiếu số liệu của hai doanh nghiệp, cần bổ sung trước khi trình lãnh đạo Sở";
 const EXCUSE = "Lãnh đạo Sở đổi đề cương báo cáo sau khi phòng đã nộp bản đầu tiên đúng yêu cầu";
 const EICAR = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*";
-const PDF = "%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n";
 
 const admin = new KeycloakAdmin();
 let people = new Map<string, Session>();
@@ -270,11 +269,15 @@ test("telegram messages in the queue carry no name, task title, score or comment
   const words = [
     ...psql("SELECT full_name FROM kpi.officials").split("\n"),
     ...psql("SELECT title FROM kpi.assignments WHERE opened_at IS NOT NULL UNION SELECT title FROM kpi.work_requests").split("\n"),
+    ...psql("SELECT content FROM kpi.appeals UNION SELECT reason FROM kpi.catalog_reviews WHERE reason IS NOT NULL").split("\n"),
     LONG,
     EXCUSE,
-  ];
+  ].filter((word) => word !== "");
   for (const message of messages) {
-    assert.match(message, /^((Công việc|Đề xuất công việc phát sinh) số \d+|(Có phiếu|Phiếu) (tháng|quý) \d+\/\d{4}) [^|]*\|$/);
+    assert.match(
+      message,
+      /^((Công việc|Đề xuất công việc phát sinh|Kiến nghị) số \d+|(Có phiếu|Phiếu) (tháng|quý) \d+\/\d{4}|Danh mục sản phẩm năm \d{4}) [^|]*\|$/,
+    );
     for (const word of words) {
       assert.ok(!message.includes(word), `${message} chứa ${word}`);
     }
