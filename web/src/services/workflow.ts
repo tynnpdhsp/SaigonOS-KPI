@@ -17,6 +17,10 @@ export async function startFlow(variables: { assignment_id?: number; request_id?
   await core(`processes/${PROCESS}/start`, { method: "POST", body: JSON.stringify({ variables }) });
 }
 
+export async function startAppeal(appeal_id: number): Promise<void> {
+  await core("processes/kpi.appeal/start", { method: "POST", body: JSON.stringify({ variables: { appeal_id } }) });
+}
+
 export function flowTasks(): Promise<FlowTask[]> {
   return core<FlowTask[]>("tasks?limit=200");
 }

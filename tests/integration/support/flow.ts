@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
+import { FORM_READERS } from "../../../web/src/utils/officialForms.ts";
 import { APP, BASE, eventually, KeycloakAdmin, pairs, psql, read, refresh, type Reply, send, signIn, type Tokens } from "./stack.ts";
+
+export const PDF = "%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n";
 
 export class Session {
   readonly name: string;
@@ -52,7 +55,7 @@ export async function api(user: Session, method: string, path: string, json?: un
   );
 }
 
-export async function core(user: Session, method: string, path: string, json?: unknown): Promise<Reply> {
+export async function core(user: Pick<Session, "token">, method: string, path: string, json?: unknown): Promise<Reply> {
   return read(await send(method, `${BASE}/core/${path}`, { token: await user.token(), json }));
 }
 
@@ -86,7 +89,7 @@ export async function rpc(user: Session, name: string, json: Record<string, unkn
   return reply;
 }
 
-export async function upload(owner: Session, name: string, type: string, content: string, wanted: string): Promise<string> {
+export async function upload(owner: Pick<Session, "token">, name: string, type: string, content: string, wanted: string): Promise<string> {
   const bytes = Buffer.from(content);
   const declared = await core(owner, "POST", "files", { name, type, size: bytes.length });
   assert.equal(declared.status, 201, declared.body);
@@ -111,6 +114,30 @@ export async function upload(owner: Session, name: string, type: string, content
 export async function share(owner: Session, file: string, reviewer: Session): Promise<void> {
   const reply = await core(owner, "PUT", `files/${file}/shares/users/${reviewer.sub}`);
   assert.equal(reply.status, 201, reply.body);
+}
+
+export async function storeForm(owner: Session, name: string, users: string[]): Promise<string> {
+  const file = await upload(owner, name, "application/pdf", `${PDF}% ${name}\n`, "clean");
+  const targets = [...new Set(users)].map((user) => `users/${user}`).concat(FORM_READERS.map((role) => `roles/${role}`));
+  for (const target of targets) {
+    const reply = await core(owner, "PUT", `files/${file}/shares/${target}`);
+    assert.ok(reply.status < 300, `${target}: ${reply.status} ${reply.body}`);
+  }
+  return file;
+}
+
+export async function fileHash(user: Session, file: string): Promise<string> {
+  const reply = await core(user, "POST", `files/${file}/download-url`);
+  assert.equal(reply.status, 200, reply.body);
+  const response = await fetch(new URL((reply.json() as { download_url: string }).download_url, BASE));
+  assert.equal(response.status, 200);
+  return createHash("sha256")
+    .update(Buffer.from(await response.arrayBuffer()))
+    .digest("hex");
+}
+
+export function notices(user: Session, key: string): number {
+  return Number(psql(`SELECT count(*) FROM core.notifications WHERE recipient = '${user.sub}' AND dedup_key LIKE '${key}'`));
 }
 
 export async function submit(staff: Session, id: number, file: string): Promise<void> {

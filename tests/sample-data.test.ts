@@ -1,15 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { after, before, describe, test } from "node:test";
 import { PEOPLE, PRODUCTS, SUPERIOR } from "../scripts/sample/data.ts";
 import {
   bounds,
   buildSample,
   type Calendar,
+  CLOSED_PERIODS,
   closingLines,
   currentForms,
+  DECIDED_FORMS,
   HAS_DATA,
+  OPEN_APPEALS,
   periodOf,
+  renderRevisions,
   renderSql,
   type Sample,
   startsOf,
@@ -34,6 +39,10 @@ async function load(today: string): Promise<{ db: TestDatabase; sample: Sample; 
   const sql = renderSql(sample, ACCOUNTS, files);
   try {
     await db.client.query(sql);
+    const revisions = renderRevisions(sample, ACCOUNTS);
+    if (revisions) {
+      await db.client.query(revisions);
+    }
   } catch (error) {
     await db.client.query("ROLLBACK");
     await db.drop();
@@ -119,7 +128,8 @@ describe("sample data run on 10/12/2026", () => {
           (SELECT count(DISTINCT peer_group) FROM job_positions)::int AS groups,
           (SELECT count(*) FROM supervision)::int AS supervised,
           (SELECT count(*) FROM catalog_products JOIN catalogs ON catalogs.id = catalog_id WHERE status = 'approved')::int AS approved,
-          (SELECT count(*) FROM catalog_products JOIN catalogs ON catalogs.id = catalog_id WHERE status = 'draft')::int AS draft`,
+          (SELECT count(*) FROM catalog_products JOIN catalogs ON catalogs.id = catalog_id WHERE status = 'submitted')::int AS submitted,
+          (SELECT place FROM units WHERE parent_id IS NULL AND managed_by IS NOT NULL) AS place`,
     );
     assert.deepEqual(counts, {
       agencies: 1,
@@ -129,7 +139,8 @@ describe("sample data run on 10/12/2026", () => {
       groups: 3,
       supervised: 12,
       approved: 20,
-      draft: 22,
+      submitted: 22,
+      place: "X",
     });
     assert.equal(PRODUCTS.length, 20);
   });
@@ -141,8 +152,40 @@ describe("sample data run on 10/12/2026", () => {
     );
     assert.deepEqual(rows, [
       { year: 2026, status: "approved", coefficient: 0.8 },
-      { year: 2027, status: "draft", coefficient: 0.6 },
+      { year: 2027, status: "submitted", coefficient: 0.6 },
     ]);
+  });
+
+  test("personnel submit each catalog, the head of the managing body approved this year and returned next year once", async () => {
+    const rows = await db.owner(
+      `SELECT catalogs.year, catalogs.status, catalogs.approved_by, submitter.user_id AS submitted_by,
+          string_agg(catalog_reviews.action || ' ' || actor.user_id || ' ' || to_char(catalog_reviews.acted_at, 'YYYY-MM-DD'), ', '
+              ORDER BY catalog_reviews.acted_at) AS reviews,
+          bool_and(catalog_reviews.action <> 'return' OR length(catalog_reviews.reason) >= 50) AS reasons
+       FROM catalogs JOIN officials AS submitter ON submitter.id = catalogs.submitted_by
+       JOIN catalog_reviews ON catalog_reviews.catalog_id = catalogs.id JOIN officials AS actor ON actor.id = catalog_reviews.acted_by
+       GROUP BY catalogs.id, submitter.user_id ORDER BY catalogs.year`,
+    );
+    assert.deepEqual(rows, [
+      {
+        year: 2026,
+        status: "approved",
+        approved_by: "u-hmdat",
+        submitted_by: "u-dtttam",
+        reviews: "submit u-dtttam 2025-12-01, approve u-hmdat 2025-12-04",
+        reasons: true,
+      },
+      {
+        year: 2027,
+        status: "submitted",
+        approved_by: null,
+        submitted_by: "u-dtttam",
+        reviews: "submit u-dtttam 2026-12-02, return u-hmdat 2026-12-04, submit u-dtttam 2026-12-09",
+        reasons: true,
+      },
+    ]);
+    const [approved] = await db.owner("SELECT min(approved_at) < min(periods.due_from) AS before FROM catalogs, periods WHERE catalogs.status = 'approved'");
+    assert.equal(approved!.before, true);
   });
 
   test("months before last month are closed, last month and this month are open", async () => {
@@ -289,6 +332,51 @@ describe("sample data run on 10/12/2026", () => {
     assert.equal(proposal("ovtai").proposed_level, "pass");
   });
 
+  test("annual rating is decided in two units, proposed in one with an excellent case over the cap, and only self rated elsewhere", async () => {
+    const rows = await db.owner(
+      `SELECT substr(officials.user_id, 3) AS official, units.code AS unit, forms.self_level AS self, dossiers.minutes_file IS NOT NULL AS minutes,
+          dossiers.proposed_level AS proposed, ratings.level AS decided, ratings.decision_number AS number, ratings.decision_date::text AS day,
+          ratings.handling IS NOT NULL AS handling, rater.user_id AS rater
+       FROM officials JOIN units ON units.id = officials.unit_id
+       LEFT JOIN annual_forms AS forms ON forms.official_id = officials.id AND forms.year = 2026
+       LEFT JOIN annual_dossiers AS dossiers ON dossiers.official_id = officials.id AND dossiers.year = 2026
+       LEFT JOIN annual_ratings AS ratings ON ratings.official_id = officials.id AND ratings.year = 2026
+       LEFT JOIN officials AS rater ON rater.id = ratings.decided_by
+       WHERE officials.job_position_id IS NOT NULL`,
+    );
+    const of = (username: string): Record<string, unknown> => rows.find((row) => row.official === username)!;
+    const decided = rows.filter((row) => row.decided !== null);
+    assert.deepEqual([...new Set(decided.map((row) => row.unit))].sort(), ["SKHCN-KHTC", "SKHCN-VP"]);
+    assert.equal(decided.length, 10);
+    assert.ok(decided.every((row) => row.number === "125/QĐ-SKHCN" && row.day === "2026-12-09" && row.handling && row.rater === "u-lqthinh"));
+    assert.equal(rows.filter((row) => row.minutes).length, 15);
+    assert.deepEqual(
+      rows.filter((row) => row.proposed !== null && row.decided === null).map((row) => row.unit).filter((unit, index, all) => all.indexOf(unit) === index),
+      ["SKHCN-QLKH"],
+    );
+    assert.equal(rows.filter((row) => row.self !== null).length, 26);
+    assert.deepEqual(
+      ["ltpthao", "pttxuan", "lthnhung", "dgbao"].map((username) => of(username).self),
+      [null, null, null, null],
+    );
+    assert.deepEqual([of("bmquan").decided, of("tqhuy").decided, of("pqvinh").decided], ["excellent", "excellent", "good"]);
+    assert.deepEqual([of("katuan").proposed, of("tndlinh").proposed, of("dtlong").proposed, of("lvsang").proposed], ["excellent", "good", "excellent", "pass"]);
+    assert.equal(of("tbnam").self, "good");
+    const [katuan] = await db.owner("SELECT id FROM officials WHERE user_id = 'u-katuan'");
+    await assert.rejects(
+      db.flow(
+        `INSERT INTO annual_ratings (official_id, year, level, decision_number, decision_date, decided_by)
+         SELECT $1, 2026, 'excellent', '126/QĐ-SKHCN', DATE '2026-12-10', id FROM officials WHERE user_id = 'u-lqthinh'`,
+        [katuan!.id],
+      ),
+      /đã có 2 người hoàn thành xuất sắc nhiệm vụ, tối đa là 2 người/,
+    );
+    const published = await db.as({ sub: "u-ltpthao", roles: ["kpi.cong-chuc"] }, "SELECT full_name FROM published_ratings(2026)");
+    assert.equal(published.length, 10);
+    const [notices] = await db.superuser("SELECT count(*)::int AS n FROM core.notifications WHERE dedup_key LIKE 'annual:2026:%' AND app = 'kpi'");
+    assert.equal(notices!.n, 10);
+  });
+
   test("tasks moved to a colleague, appeals and work of this month in every state", async () => {
     const [moved] = await db.owner(
       `SELECT string_agg(periods.number::text, ',' ORDER BY periods.number) AS months
@@ -300,6 +388,7 @@ describe("sample data run on 10/12/2026", () => {
       { status: "rejected", late: true },
       { status: "open", late: false },
       { status: "open", late: true },
+      { status: "accepted", late: true },
     ]);
     const [states] = await db.owner(
       `SELECT count(*) FILTER (WHERE approved_at IS NOT NULL)::int AS approved,
@@ -324,6 +413,59 @@ describe("sample data run on 10/12/2026", () => {
     for (const [kind, count] of Object.entries(mix!)) {
       assert.ok(Number(count) > 0, `không có việc loại ${kind}`);
     }
+  });
+
+  test("an accepted appeal of the demo official adds version 2 of an older month and keeps version 1", async () => {
+    const [row] = await db.owner(
+      `SELECT periods.number, revisions.version, (revisions.result_points - results.result_points)::float AS raise,
+          revisions.general_points = results.general_points AS same_general, resolver.user_id AS resolver,
+          revisions.reason = appeals.response AS reason, appeals.responded_by = revisions.decided_by AS same_person,
+          revisions.decided_at > appeals.received_on AS later,
+          (SELECT version FROM current_results AS c WHERE c.period_id = results.period_id AND c.official_id = results.official_id) AS current
+       FROM result_revisions AS revisions
+       JOIN period_results AS results USING (period_id, official_id)
+       JOIN appeals ON appeals.id = revisions.appeal_id
+       JOIN periods ON periods.id = revisions.period_id
+       JOIN officials ON officials.id = revisions.official_id
+       JOIN officials AS resolver ON resolver.id = revisions.decided_by
+       WHERE officials.user_id = 'u-ltpthao'`,
+    );
+    assert.deepEqual(row, {
+      number: 8,
+      version: 2,
+      raise: 4.5,
+      same_general: true,
+      resolver: "u-cmtri",
+      reason: true,
+      same_person: true,
+      later: true,
+      current: 2,
+    });
+  });
+
+  test("forms of the closed months, of the new result after the appeal and of each annual decision have a printer", async () => {
+    const closed = await db.superuser(CLOSED_PERIODS);
+    assert.deepEqual(
+      closed.map((row) => Number(row.id)),
+      await Promise.all([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((number) => periodId(db, 2026, number))),
+    );
+    const rows = await db.superuser(DECIDED_FORMS);
+    const [thao] = await db.owner("SELECT id FROM officials WHERE user_id = 'u-ltpthao'");
+    assert.deepEqual(
+      rows.filter((row) => row.period_id !== null),
+      [{ period_id: await periodId(db, 2026, 8), official_id: thao!.id, year: null, user_id: "u-cmtri" }],
+    );
+    const annual = rows.filter((row) => row.period_id === null);
+    assert.equal(annual.length, 10);
+    assert.ok(annual.every((row) => row.year === 2026 && row.user_id === "u-lqthinh"));
+  });
+
+  test("open appeals wait on the deadline timer, the late one fires at once", async () => {
+    const rows = await db.superuser(OPEN_APPEALS);
+    assert.equal(rows.length, 2);
+    const [inTime, late] = rows.map((item) => String(item.overdue_at));
+    assert.ok(inTime! > "2026-12-10T01:00:00Z", inTime);
+    assert.ok(late! < "2026-12-10T01:00:00Z", late);
   });
 
   test("forms of this month are not made yet, half written or complete and wait for the last day of the month", async () => {
@@ -401,12 +543,24 @@ describe("sample data run on 10/12/2026", () => {
       [...Array.from({ length: 10 }, (_, i) => [i + 1, "none"]), [11, "file"], [12, "file"]],
     );
     const uploads = uploadsOf(sample);
-    assert.ok(uploads.length > 150, `chỉ có ${uploads.length} file`);
+    const reports = uploads.filter((upload) => !upload.key.startsWith("minutes:"));
+    assert.ok(reports.length > 150, `chỉ có ${reports.length} file`);
     assert.equal(new Set(uploads.map((upload) => upload.name)).size, uploads.length);
-    for (const upload of uploads) {
+    for (const upload of reports) {
       assert.match(upload.name, /^[a-z0-9-]+-cong-viec-\d+(-lan-\d)?\.pdf$/);
       assert.notEqual(upload.owner, upload.reviewer);
       assert.ok(["bao-cao", "cong-van", "bien-ban"].includes(upload.template), upload.template);
+    }
+    assert.deepEqual(
+      uploads.filter((upload) => upload.key.startsWith("minutes:")).map((upload) => [upload.owner, upload.reviewer, upload.template]),
+      [
+        ["dtttam", "lqthinh", "bien-ban-xep-loai-van-phong"],
+        ["dtttam", "lqthinh", "bien-ban-xep-loai-ke-hoach-tai-chinh"],
+        ["dtttam", "lqthinh", "bien-ban-xep-loai-quan-ly-khoa-hoc"],
+      ],
+    );
+    for (const upload of uploads) {
+      assert.ok(existsSync(new URL(`../scripts/sample/files/${upload.template}.pdf`, import.meta.url)), upload.template);
     }
   });
 

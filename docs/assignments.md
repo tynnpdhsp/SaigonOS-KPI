@@ -3,7 +3,7 @@
 
 Trang này trình bày cách giao công việc, nộp sản phẩm và duyệt sản phẩm trên giao diện tại `/apps/kpi/`. Cách làm theo mục 2 đến mục 4 Chương V và mục 2 Chương VIII của sổ tay hướng dẫn của Bộ Nội vụ, như ở trang [Căn cứ pháp lý](legal-basis.md).
 
-## Người đánh giá
+## Xác định người đánh giá
 
 Người đánh giá của mỗi công chức được xác định theo Điều 10 Nghị định 335/2025/NĐ-CP:
 
@@ -46,9 +46,9 @@ Mỗi công việc có một quy trình `kpi.assignment` trên Operaton, file `p
 
 Đề xuất công việc phát sinh bắt đầu bằng bước Duyệt công việc phát sinh. Đề xuất được chấp nhận thì đi tiếp như một công việc được giao.
 
-## Rào chắn
+## Quy tắc
 
-- Mỗi thao tác gồm hai bước. Trước hết, hàm kiểm tra trong cơ sở dữ liệu kiểm tra người gọi và dữ liệu rồi lưu bản nháp. Sau khi bước trên Operaton được hoàn thành, bước máy làm của quy trình mới ghi chính thức. Hoàn thành bước trên Operaton mà chưa có bản nháp thì quy trình quay lại bước cũ và dữ liệu không đổi.
+- Mỗi thao tác gồm hai bước. Trước hết, một hàm trong cơ sở dữ liệu kiểm tra người gọi và dữ liệu rồi lưu bản nháp. Sau khi bước trên Operaton được hoàn thành, bước tự động của quy trình mới ghi chính thức. Hoàn thành bước trên Operaton mà chưa có bản nháp thì quy trình quay lại bước cũ và dữ liệu không đổi.
 - Kết quả của công việc gồm số lượng hoàn thành, ngày xong, kết quả duyệt, số lần làm lại và lý do khách quan. Các cột này không sửa thẳng được qua API, kể cả khi sửa trực tiếp trong cơ sở dữ liệu.
 - Ngày xong và ngày ghi nhật ký lấy theo giờ máy chủ. Ngày do trình duyệt gửi lên bị bỏ qua.
 - Báo xong phải kèm ít nhất một file, trừ sản phẩm không yêu cầu file. Mọi file phải do người báo xong tải lên và đã quét sạch mã độc. Số lượng hoàn thành không vượt số lượng giao.

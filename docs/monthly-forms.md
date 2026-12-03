@@ -12,14 +12,14 @@ Trang này trình bày cách lập, gửi và xác nhận phiếu theo dõi, đ�
 
 ## Người đánh giá
 
-Người đánh giá được xác định như ở trang [Giao việc, nộp và duyệt sản phẩm](assignments.md#người-đánh-giá). Trang Phiếu cần xác nhận liệt kê phiếu của những người mình đánh giá, lọc theo kỳ và trạng thái.
+Người đánh giá được xác định như ở trang [Giao việc, nộp và duyệt sản phẩm](assignments.md#xác-định-người-đánh-giá). Trang Phiếu cần xác nhận liệt kê phiếu của những người mình đánh giá, lọc theo kỳ và trạng thái.
 
 - Người đánh giá ghi ý kiến nhận xét ở mục II.6. Để sửa điểm tự chấm của một mục, người đánh giá ghi lý do dài ít nhất 50 ký tự.
 - Với người đứng đầu và cấp phó, người đánh giá chấm thêm điểm đ về tổ chức, điều hành và điểm e về đoàn kết, ở mức 100% hoặc 50%. Chấm 50% phải ghi lý do. Điểm d do ứng dụng tính.
 - Người đánh giá trả lại phiếu để công chức sửa, hoặc xác nhận phiếu. Phiếu chỉ được xác nhận sau ngày cuối của kỳ, khi người đó không còn công việc chưa gửi, chờ duyệt, chờ xử lý hay đề xuất chờ duyệt. Phiếu của người đứng đầu và cấp phó còn cần điểm đ, e và phiếu đã xác nhận của mọi người trong phạm vi tính điểm d, trừ người vắng cả kỳ.
 - Sau khi phiếu được xác nhận, công việc, đề xuất và điểm đ, e của người đó trong kỳ không thay đổi được nữa. Công việc chưa báo xong được tính là chưa hoàn thành.
 
-## Rào chắn
+## Quy tắc
 
 - Lúc gửi và lúc xác nhận lấy theo giờ máy chủ. Thời điểm do trình duyệt gửi lên bị bỏ qua.
 - Điểm tự chấm và điểm xác nhận không vượt điểm tối đa của mục.

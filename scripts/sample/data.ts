@@ -60,6 +60,20 @@ export interface ExtraWork {
 }
 
 export const AGENCY = "SKHCN";
+export const PLACE = "X";
+
+export const ANNUAL = {
+  decided: ["SKHCN-VP", "SKHCN-KHTC"],
+  proposed: ["SKHCN-QLKH"],
+  minutes: [
+    ["SKHCN-VP", "bien-ban-xep-loai-van-phong"],
+    ["SKHCN-KHTC", "bien-ban-xep-loai-ke-hoach-tai-chinh"],
+    ["SKHCN-QLKH", "bien-ban-xep-loai-quan-ly-khoa-hoc"],
+  ] as [string, string][],
+  withoutForm: ["ltpthao", "pttxuan", "lthnhung"],
+  goodInstead: ["tndlinh"],
+  decision: "125/QĐ-SKHCN",
+};
 export const EMAIL_DOMAIN = "example.com";
 export const STANDARD_HOURS = 2;
 
@@ -659,11 +673,22 @@ export const TEXTS = {
     sick: "Nghỉ ốm có giấy xác nhận của cơ sở khám bệnh, chữa bệnh",
     unpaid: "Nghỉ việc riêng không hưởng lương theo đơn đã được duyệt",
   },
+  handling: {
+    excellent: "Đề nghị xét khen thưởng cuối năm và đưa vào nguồn quy hoạch của Sở.",
+    good: "Tiếp tục bố trí ở vị trí việc làm hiện tại. Xét tiền thưởng cuối năm theo quy chế của Sở.",
+    pass: "Tiếp tục bố trí ở vị trí việc làm hiện tại. Lập kế hoạch khắc phục tiến độ thực hiện nhiệm vụ.",
+    fail: "Xem xét bố trí vào vị trí việc làm thấp hơn theo điểm đ khoản 3 Điều 23.",
+  },
+  catalogReturn:
+    "Đề nghị bổ sung vào nhóm 2 sản phẩm vận hành nền tảng số dùng chung của tỉnh và sản phẩm hướng dẫn chuyển đổi số cho cơ quan, đơn vị rồi trình lại.",
   appeals: {
     rejected: "Đề nghị xem xét lại việc trừ điểm tiến độ của báo cáo số liệu vì đã gửi bản nháp đúng hạn qua thư điện tử.",
     rejectedReply: "Bản nháp gửi qua thư điện tử chưa phải là sản phẩm hoàn thành. Giữ nguyên kết quả đánh giá.",
     weak: "Đề nghị xem xét lại kết quả của tháng vì hai sản phẩm phải làm lại do yêu cầu thay đổi sau khi giao việc.",
     overdue: "Đề nghị xem xét lại điểm chất lượng của báo cáo chuyên đề vì phần chỉnh sửa do phòng bạn bổ sung yêu cầu.",
+    accepted: "Đề nghị xem xét lại điểm tiến độ của báo cáo chuyên đề vì phòng bạn gửi số liệu chậm so với kế hoạch đã thống nhất.",
+    acceptedReply:
+      "Hồ sơ cho thấy phòng bạn gửi số liệu chậm 3 ngày so với kế hoạch. Không trừ điểm tiến độ của báo cáo này và tính lại điểm tiêu chí kết quả của tháng.",
   },
   reworks: [
     "Số liệu ở phần tổng hợp chưa khớp với báo cáo của các đơn vị, đề nghị rà soát lại và ghi rõ nguồn số liệu",

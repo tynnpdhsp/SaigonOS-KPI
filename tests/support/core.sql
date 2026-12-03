@@ -62,6 +62,7 @@ CREATE TABLE core.files (
     name text NOT NULL,
     type text NOT NULL,
     size bigint NOT NULL,
+    sha256 text CHECK (sha256 ~ '^[0-9a-f]{64}$'),
     status text NOT NULL DEFAULT 'pending_upload' CHECK (status IN ('pending_upload', 'pending_scan', 'clean', 'infected')),
     malware text,
     created_at timestamptz NOT NULL DEFAULT now()

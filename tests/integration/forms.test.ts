@@ -31,7 +31,7 @@ function lake(): string {
 }
 
 function snapshots(): string[] {
-  return psql("SELECT period FROM core.lineage WHERE kind = 'file' AND job = 'snapshot' AND app = 'kpi' ORDER BY period")
+  return psql("SELECT period FROM core.lineage WHERE kind = 'file' AND source = 'kpi.period_snapshot' ORDER BY period")
     .split("\n")
     .filter((line) => line !== "");
 }

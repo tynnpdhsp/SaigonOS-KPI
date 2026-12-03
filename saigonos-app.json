@@ -28,13 +28,16 @@
   "database": "database",
   "processes": "processes",
   "ui": "ui",
-  "snapshots": [{ "view": "period_snapshot", "column": "period_end", "rules": [{ "rule": "not_null", "columns": ["closed_at"] }] }],
+  "snapshots": [
+    { "view": "period_snapshot", "column": "period_end", "rules": [{ "rule": "not_null", "columns": ["closed_at"] }] },
+    { "view": "revision_snapshot", "column": "decided_at", "rules": [{ "rule": "range", "column": "total", "min": 0, "max": 100 }] }
+  ],
   "access": [
     {
       "roles": ["kpi.cong-chuc", "kpi.truong-phong", "kpi.to-chuc-can-bo", "kpi.lanh-dao", "kpi.cap-tren"]
     },
     {
-      "paths": ["/rpc/close_period", "/rpc/close_blockers"],
+      "paths": ["/rpc/close_period", "/rpc/close_blockers", "/rpc/missing_documents"],
       "roles": ["kpi.to-chuc-can-bo"]
     },
     {
@@ -51,6 +54,11 @@
       "roles": ["kpi.lanh-dao", "kpi.cap-tren"]
     },
     {
+      "methods": ["POST"],
+      "paths": ["/rpc/decide_appeal"],
+      "roles": ["kpi.truong-phong", "kpi.lanh-dao", "kpi.cap-tren"]
+    },
+    {
       "methods": ["POST", "PATCH", "PUT", "DELETE"],
       "paths": ["/absences", "/rating_conditions", "/org_ratings"],
       "roles": ["kpi.to-chuc-can-bo"]
@@ -64,6 +72,16 @@
       "methods": ["POST"],
       "paths": ["/rpc/review_assignment", "/rpc/handle_unable", "/rpc/decide_request"],
       "roles": ["kpi.truong-phong", "kpi.lanh-dao", "kpi.cap-tren"]
+    },
+    {
+      "methods": ["POST", "PATCH", "PUT", "DELETE"],
+      "paths": ["/catalogs", "/complexity_groups", "/products", "/rpc/import_catalog", "/rpc/choose_standard", "/rpc/submit_catalog"],
+      "roles": ["kpi.to-chuc-can-bo"]
+    },
+    {
+      "methods": ["POST"],
+      "paths": ["/rpc/approve_catalog", "/rpc/return_catalog"],
+      "roles": ["kpi.cap-tren"]
     }
   ]
 }

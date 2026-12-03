@@ -5,7 +5,7 @@ Trang này trình bày việc tổng hợp và khóa kết quả tháng, theo d�
 
 ## Tổng hợp và khóa kết quả tháng
 
-Trang Tổng hợp và khóa kỳ dành cho người có role `kpi.to-chuc-can-bo`. Nút Tổng hợp và khóa kết quả tháng chỉ chạy khi kỳ đã kết thúc và không còn việc nào dưới đây. Trang liệt kê từng việc còn thiếu để người phụ trách xử lý:
+Trang Tổng hợp và khóa kết quả tháng dành cho người có role `kpi.to-chuc-can-bo`. Nút Tổng hợp và khóa kết quả tháng chỉ chạy khi kỳ đã kết thúc và không còn việc nào dưới đây. Trang liệt kê từng việc còn thiếu để người phụ trách xử lý:
 
 - Công việc chưa gửi cho công chức, đang chờ duyệt hoặc đang chờ xử lý vì người được giao báo không làm được.
 - Đề xuất công việc phát sinh chờ duyệt.
@@ -14,13 +14,20 @@ Trang Tổng hợp và khóa kỳ dành cho người có role `kpi.to-chuc-can-b
 
 Khi khóa, ứng dụng lưu điểm của từng công chức, mức tương ứng với điểm và phiên bản cấu hình đang dùng, rồi báo tổng điểm cho từng công chức trong ứng dụng. Mức tương ứng với điểm không phải kết quả xếp loại, theo cách hiểu 19.
 
+## Phiếu PDF
+
+- Ngay sau khi khóa, trình duyệt của người khóa in phiếu Mẫu số 01 của từng công chức, tải lên kho file của SaigonOS và chia sẻ cho chính công chức, người đánh giá, role `kpi.to-chuc-can-bo` và `kpi.lanh-dao`. Trang ghi số phiếu đã in. Khi việc in bị dừng giữa chừng, trang báo số phiếu còn thiếu và có nút in tiếp.
+- Mỗi phiên bản kết quả có một phiếu. Phiếu đã in thì không in lại. Kiến nghị được chấp nhận tạo phiên bản mới, người giải quyết in phiếu mới, phiếu cũ vẫn được giữ.
+- Mã băm SHA-256 của file do lõi tính được lưu cùng phiếu và ghi vào audit log.
+- Phiếu tháng đã khóa có nút tải phiếu Mẫu số 01. Công chức chỉ tải được phiếu của mình.
+
 Kỳ đã khóa thì không thêm, sửa hay xóa được dữ liệu của kỳ và không mở lại được. Khóa lần hai chỉ báo thời điểm đã khóa, dữ liệu không đổi. Cấu hình mới chỉ áp dụng cho các kỳ chưa khóa.
 
 ## Hồ dữ liệu
 
 Bản khai báo của ứng dụng khai view `period_snapshot` trong mục `snapshots`. Mỗi dòng của view là kết quả của một công chức trong một kỳ, kèm cột `tasks` liệt kê các công việc, lần báo xong được duyệt và file của lần đó. Lõi SaigonOS chốt số liệu của từng tháng đã hết vào hồ dữ liệu, như ở trang [Lưu trữ và chốt số liệu](https://github.com/tynnpdhsp/SaigonOS/blob/main/docs/apps/archive.md) của lõi.
 
-Luật `not_null` trên cột `closed_at` giữ tháng chưa khóa ở ngoài hồ. Khi một tháng đã hết mà kết quả chưa được khóa, lõi báo cho quản trị một lần. Sau khi tổ chức cán bộ khóa kết quả, lần chạy kế tiếp của lõi đưa tháng đó vào hồ.
+Luật `not_null` trên cột `closed_at` giữ tháng chưa khóa ở ngoài hồ dữ liệu. Khi một tháng đã hết mà kết quả chưa được khóa, lõi báo cho quản trị một lần. Sau khi tổ chức cán bộ khóa kết quả, lần chạy kế tiếp của lõi đưa tháng đó vào hồ dữ liệu.
 
 ## Theo dõi tiến độ
 

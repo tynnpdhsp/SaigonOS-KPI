@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
+import { DownloadOutlined } from "@ant-design/icons";
 import { App, Button, Input, InputNumber, Popconfirm, Radio, Skeleton, Table, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { type ReactNode, useEffect, useState } from "react";
 import { useDirectory } from "../app/directory";
 import { evaluatorOf, nameOf } from "../app/people";
 import { useLoad } from "../hooks/useLoad";
-import { ended, FORM_STATE, formStateOf, levelOf, periodLong, periodName, STATUS } from "../model/status";
+import { ended, FORM_STATE, formStateOf, LEVELS, levelOf, periodLong, periodName, STATUS } from "../model/status";
 import type {
   Assignment,
   Criterion,
@@ -14,11 +15,15 @@ import type {
   MonthlyForm,
   Official,
   Period,
+  ResultDocument,
+  ResultRevision,
   Score,
   Section,
   WorkRequest,
 } from "../model/types";
+import { DOCUMENT_FIELDS } from "../services/annual";
 import { get, patch, post } from "../services/api";
+import { download } from "../services/files";
 import { date, dateTime, number, percent, points, today } from "../utils/format";
 import { FactStrip } from "./FactStrip";
 import { LoadError } from "./LoadError";
@@ -43,6 +48,8 @@ interface Loaded {
   assessment: LeaderAssessment | undefined;
   tasks: Pick<Assignment, "id" | "stage" | "title">[];
   requests: Pick<WorkRequest, "id" | "title">[];
+  revision: ResultRevision | undefined;
+  document: ResultDocument | undefined;
 }
 
 interface Draft {
@@ -129,7 +136,7 @@ export function FormSheet({ period, official, mode, go }: Props) {
   const [busy, setBusy] = useState<string>();
   const loaded = useLoad(async (): Promise<Loaded> => {
     const filter = `period_id=eq.${period.id}&official_id=eq.${official.id}`;
-    const [forms, scores, criteria, sections, results, assessments, tasks, requests] = await Promise.all([
+    const [forms, scores, criteria, sections, results, assessments, tasks, requests, revisions, documents] = await Promise.all([
       get<MonthlyForm[]>(`monthly_forms?${filter}`),
       get<GeneralScore[]>(`general_scores?${filter}`),
       get<Criterion[]>("general_criteria?order=code"),
@@ -138,6 +145,12 @@ export function FormSheet({ period, official, mode, go }: Props) {
       official.role === "staff" ? Promise.resolve([]) : get<LeaderAssessment[]>(`leader_assessments?${filter}`),
       get<Pick<Assignment, "id" | "stage" | "title">[]>(`assignments?select=id,stage,title&${filter}&order=id`),
       get<Pick<WorkRequest, "id" | "title">[]>(`work_requests?select=id,title&${filter}&status=eq.pending&order=id`),
+      period.status === "closed"
+        ? get<ResultRevision[]>(`result_revisions?${filter}&order=version.desc&limit=1`)
+        : Promise.resolve([]),
+      period.status === "closed"
+        ? get<ResultDocument[]>(`result_documents?kind=eq.monthly&${filter}&order=version.desc&limit=1&${DOCUMENT_FIELDS}`)
+        : Promise.resolve([]),
     ]);
     return {
       form: forms[0],
@@ -148,6 +161,8 @@ export function FormSheet({ period, official, mode, go }: Props) {
       assessment: assessments[0],
       tasks,
       requests,
+      revision: revisions[0],
+      document: documents[0],
     };
   }, [period.id, official.id]);
 
@@ -176,10 +191,11 @@ export function FormSheet({ period, official, mode, go }: Props) {
   const reviewing = mode === "review" && open && state !== "confirmed";
   const confirming = reviewing && state === "sent";
   const codes = data.criteria.map((criterion) => criterion.code);
-  const generalNow = sum(confirming || state === "confirmed" ? draft.confirmed : draft.self, codes);
+  const revision = data.revision;
+  const generalNow = revision ? revision.general_points : sum(confirming || state === "confirmed" ? draft.confirmed : draft.self, codes);
   const result = data.result?.result_points ?? null;
   const total = generalNow !== null && result !== null ? generalNow + result : null;
-  const level = levelOf(total, config);
+  const level = revision ? LEVELS[revision.score_level] : levelOf(total, config);
   const waiting = data.tasks.filter((task) => task.stage === "draft" || task.stage === "submitted" || task.stage === "unable");
   const unfinished = data.tasks.filter((task) => task.stage === "open").length;
   const rows = rowsOf(data.criteria, data.sections);
@@ -341,8 +357,34 @@ export function FormSheet({ period, official, mode, go }: Props) {
     });
   }
   let situation: ReactNode;
-  if (!open) {
-    situation = <Strip tone="ok">Kết quả {periodName(period).toLowerCase()} đã được tổng hợp và khóa. Phiếu chỉ còn để xem.</Strip>;
+  const fileButton = data.document && (
+    <Button icon={<DownloadOutlined />} onClick={() => void download(data.document!.file_id)}>
+      Tải phiếu Mẫu 01{data.document.version > 1 ? ` bản ${data.document.version}` : ""}
+    </Button>
+  );
+  if (!open && revision) {
+    situation = (
+      <Strip tone="ok">
+        <div className="strip-row">
+          <span>
+            Kết quả {periodName(period).toLowerCase()} đã được tổng hợp và khóa. Ngày {date(revision.decided_at)},{" "}
+            {nameOf(officials, revision.decided_by)} giải quyết{" "}
+            <a onClick={() => go(`appeals/${revision.appeal_id}`)}>kiến nghị số {revision.appeal_id}</a> và ghi kết quả bản{" "}
+            {revision.version}. Mục II dưới đây theo bản này.
+          </span>
+          {fileButton}
+        </div>
+      </Strip>
+    );
+  } else if (!open) {
+    situation = (
+      <Strip tone="ok">
+        <div className="strip-row">
+          <span>Kết quả {periodName(period).toLowerCase()} đã được tổng hợp và khóa. Phiếu chỉ còn để xem.</span>
+          {fileButton}
+        </div>
+      </Strip>
+    );
   } else if (state === "confirmed") {
     situation = (
       <Strip tone="ok">
@@ -364,6 +406,13 @@ export function FormSheet({ period, official, mode, go }: Props) {
   } else {
     situation = <Strip tone="warn">{official.full_name} chưa gửi phiếu.</Strip>;
   }
+  const appealLink =
+    !open && mode === "self" && data.result?.total !== null && data.result?.total !== undefined ? (
+      <Strip>
+        Chưa đồng ý với kết quả của kỳ này thì bạn{" "}
+        <a onClick={() => go(`my-appeals?subject=p:${period.id}`)}>gửi kiến nghị</a> tới {evaluatorName}.
+      </Strip>
+    ) : undefined;
 
   const notes: ReactNode[] = [];
   if (confirming) {
@@ -389,6 +438,7 @@ export function FormSheet({ period, official, mode, go }: Props) {
   return (
     <div className="stack">
       {situation}
+      {appealLink}
       <Panel
         title={
           <span>

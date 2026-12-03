@@ -56,7 +56,7 @@ test("rules for single endpoints name only declared roles", () => {
   }
   const closing = manifest.access.find((rule) => rule.paths?.includes("/rpc/close_period"));
   assert.deepEqual(closing?.roles, ["kpi.to-chuc-can-bo"]);
-  assert.deepEqual(closing?.paths, ["/rpc/close_period", "/rpc/close_blockers"]);
+  assert.deepEqual(closing?.paths, ["/rpc/close_period", "/rpc/close_blockers", "/rpc/missing_documents"]);
   const dashboard = manifest.access.find((rule) => rule.paths?.includes("/rpc/dashboard_*"));
   assert.deepEqual(dashboard?.roles, ["kpi.to-chuc-can-bo", "kpi.lanh-dao"]);
   const progress = manifest.access.find((rule) => rule.paths?.includes("/rpc/leading_indicators"));
@@ -79,4 +79,26 @@ test("only evaluators write tasks or decide on submissions through the api", () 
 test("only the agency head and the head of the managing body post annual decisions", () => {
   const decisions = manifest.access.find((rule) => rule.paths?.includes("/annual_ratings"));
   assert.deepEqual(decisions, { methods: ["POST"], paths: ["/annual_ratings"], roles: ["kpi.lanh-dao", "kpi.cap-tren"] });
+});
+
+test("only evaluators and raters answer appeals, and decisions on appeals reach the lake in the month they are made", () => {
+  const appeals = manifest.access.find((rule) => rule.paths?.includes("/rpc/decide_appeal"));
+  assert.deepEqual(appeals, { methods: ["POST"], paths: ["/rpc/decide_appeal"], roles: ["kpi.truong-phong", "kpi.lanh-dao", "kpi.cap-tren"] });
+  const snapshots = (manifest as unknown as { snapshots: { view: string; column: string }[] }).snapshots;
+  assert.deepEqual(
+    snapshots.map((item) => [item.view, item.column]),
+    [
+      ["period_snapshot", "period_end"],
+      ["revision_snapshot", "decided_at"],
+    ],
+  );
+});
+
+test("only personnel change draft catalogs and only the head of the managing body approves them", () => {
+  const drafts = manifest.access.find((rule) => rule.paths?.includes("/catalogs"));
+  assert.deepEqual(drafts?.roles, ["kpi.to-chuc-can-bo"]);
+  assert.deepEqual(drafts?.methods, ["POST", "PATCH", "PUT", "DELETE"]);
+  assert.deepEqual(drafts?.paths, ["/catalogs", "/complexity_groups", "/products", "/rpc/import_catalog", "/rpc/choose_standard", "/rpc/submit_catalog"]);
+  const reviews = manifest.access.find((rule) => rule.paths?.includes("/rpc/approve_catalog"));
+  assert.deepEqual(reviews, { methods: ["POST"], paths: ["/rpc/approve_catalog", "/rpc/return_catalog"], roles: ["kpi.cap-tren"] });
 });

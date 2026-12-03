@@ -161,6 +161,152 @@ export interface Score {
   general_points: number | null;
   total: number | null;
   score_level?: LevelCode | null;
+  version?: number;
+}
+
+export interface AppealCase {
+  id: number;
+  official_id: number;
+  period_id: number | null;
+  period_kind: Period["kind"] | null;
+  period_number: number | null;
+  year: number;
+  content: string;
+  received_on: string;
+  due_on: string;
+  opened_at: string | null;
+  status: "open" | "accepted" | "rejected";
+  response: string | null;
+  responded_by: number | null;
+  responded_at: string | null;
+  resolver_id: number | null;
+}
+
+export interface ResultRevision {
+  id: number;
+  period_id: number;
+  official_id: number;
+  version: number;
+  appeal_id: number;
+  general_points: number;
+  result_points: number;
+  total: number;
+  score_level: LevelCode;
+  reason: string;
+  decided_by: number | null;
+  decided_at: string;
+}
+
+export interface AnnualRating {
+  official_id: number;
+  year: number;
+  version: number;
+  average: number | null;
+  months: number | null;
+  self_level: LevelCode | null;
+  level: LevelCode;
+  handling: string | null;
+  note: string | null;
+  decision_number: string;
+  decision_date: string;
+  decided_by: number | null;
+  decided_at: string;
+  appeal_id: number | null;
+}
+
+export interface AnnualProposal {
+  official_id: number;
+  periods: number;
+  months: number;
+  average: number | null;
+  eligible: boolean;
+  forced_fail: boolean;
+  proposed_level: LevelCode | null;
+  capped: boolean;
+  tied: boolean;
+  limited_by_org: boolean;
+}
+
+export interface AnnualForm {
+  official_id: number;
+  year: number;
+  self_level: LevelCode;
+  submitted_at: string;
+}
+
+export interface AnnualDossier {
+  official_id: number;
+  year: number;
+  minutes_file: string | null;
+  party_file: string | null;
+  proposed_level: LevelCode | null;
+  proposal_note: string | null;
+  proposed_by: number | null;
+  proposed_at: string | null;
+  updated_at: string;
+}
+
+export interface PublishedRating {
+  official_id: number;
+  full_name: string;
+  title: string;
+  unit_name: string;
+  level: LevelCode;
+  decision_number: string;
+  decision_date: string;
+}
+
+export interface ResultDocument {
+  id: number;
+  kind: "monthly" | "annual";
+  official_id: number;
+  period_id: number | null;
+  year: number | null;
+  version: number;
+  file_id: string;
+  created_by: number | null;
+  created_at: string;
+}
+
+export interface Catalog {
+  id: number;
+  year: number;
+  name: string;
+  status: "draft" | "submitted" | "approved";
+  standard_hours: number | null;
+  submitted_by: number | null;
+  submitted_at: string | null;
+  approved_at: string | null;
+}
+
+export interface ComplexityGroup {
+  catalog_id: number;
+  level: number;
+  max_points: number;
+  description: string | null;
+}
+
+export interface CatalogProduct {
+  id: number;
+  catalog_id: number;
+  level: number;
+  task: string;
+  detail: string | null;
+  output: string;
+  points: number;
+  is_standard: boolean;
+  max_points: number;
+  coefficient: number | null;
+  needs_file: boolean;
+}
+
+export interface CatalogReview {
+  id: number;
+  catalog_id: number;
+  action: "submit" | "return" | "approve";
+  reason: string | null;
+  acted_by: number | null;
+  acted_at: string;
 }
 
 export interface Config {
@@ -174,6 +320,7 @@ export interface Config {
   pass_from: number;
   leader_reduced: number;
   min_months: number;
+  appeal_days: number;
 }
 
 export interface JobPosition {

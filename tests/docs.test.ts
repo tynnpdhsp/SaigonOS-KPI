@@ -58,7 +58,7 @@ test("every default of the configuration has an article in the legal basis page"
       [percent("deduction_rate"), /làm lại/],
       [percent("leader_reduced"), /lãnh đạo/],
       [`${value("excellent_from")}, ${value("good_from")}, ${value("pass_from")} điểm`, /Ngưỡng xếp loại/],
-      [percent("excellent_cap"), /Trần số người/],
+      [percent("excellent_cap"), /Tỷ lệ tối đa người/],
       [percent("excellent_cap_outstanding"), /nổi trội/],
       [`${padded("min_months")} tháng`, /tối thiểu/],
       [`Ngày ${value("year_end_day")}/12`, /Mốc chốt năm/],

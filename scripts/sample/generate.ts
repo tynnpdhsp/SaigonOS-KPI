@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
   AGENCY,
+  ANNUAL,
   EXTRA_WORK,
   GROUPS,
   MANAGING_BODY,
@@ -8,6 +9,7 @@ import {
   NEXT_YEAR_PRODUCTS,
   ORG_RATINGS,
   PEOPLE,
+  PLACE,
   POSITIONS,
   PRODUCTS,
   REQUESTS,
@@ -164,6 +166,25 @@ export interface Appeal {
   receivedOn: string;
   response?: string;
   responder?: string;
+  respondedAt?: string;
+  raise?: number;
+}
+
+export interface CatalogReview {
+  year: number;
+  action: "submit" | "return" | "approve";
+  actor: string;
+  at: string;
+  reason?: string;
+}
+
+export interface AnnualPlan {
+  year: number;
+  forms: { official: string; at: string }[];
+  dossiers: { official: string; unit: string; proposal: "raw" | "good"; at: string }[];
+  decisions: string[];
+  decisionDate: string;
+  minutes: Upload[];
 }
 
 export interface Sample {
@@ -174,6 +195,7 @@ export interface Sample {
   current: Period;
   approvedYears: number[];
   draftYear: number;
+  catalogReviews: CatalogReview[];
   people: Person[];
   tasks: Task[];
   forms: Form[];
@@ -182,6 +204,7 @@ export interface Sample {
   conditions: { official: string; year: number; decidedOn: string; note: string }[];
   ratings: { unit: string; year: number; level: string }[];
   appeals: Appeal[];
+  annual?: AnnualPlan;
   actions: Action[];
   proposals: Proposal[];
   logs: Log[];
@@ -251,6 +274,23 @@ const DEMO_STAFF = "ltpthao";
 const RISKY = "ovtai";
 const PASS = 50;
 const NO_LIMIT = "9999-12-31";
+export const PERSONNEL = PEOPLE.find((item) => item.roles.includes("kpi.to-chuc-can-bo"))!.username;
+const RAISE = 4.5;
+
+export const OPEN_APPEALS = `SELECT id, kpi.timer_variables(due_on) ->> 'overdue_at' AS overdue_at FROM kpi.appeals WHERE status = 'open' ORDER BY id`;
+
+export const CLOSED_PERIODS = "SELECT id FROM kpi.periods WHERE status = 'closed' ORDER BY due_from";
+
+export const DECIDED_FORMS = `SELECT results.period_id, results.official_id, NULL::integer AS year, decider.user_id
+FROM kpi.current_results AS results
+JOIN kpi.result_revisions AS revisions ON revisions.id = results.revision_id
+JOIN kpi.officials AS decider ON decider.id = revisions.decided_by
+UNION ALL
+SELECT NULL, ratings.official_id, ratings.year, decider.user_id
+FROM kpi.annual_ratings AS ratings
+JOIN kpi.officials AS decider ON decider.id = ratings.decided_by
+WHERE ratings.version = (SELECT max(later.version) FROM kpi.annual_ratings AS later WHERE later.official_id = ratings.official_id AND later.year = ratings.year)
+ORDER BY 1, 2, 3`;
 
 export const HAS_DATA = [
   "units",
@@ -554,6 +594,7 @@ class Builder {
       current,
       approvedYears: [...new Set([...history, current].map((period) => period.year))].sort((a, b) => a - b),
       draftYear: current.year + 1,
+      catalogReviews: [],
       people: PEOPLE.map((item) => ({ ...item, startedOn: item.startedOn || hired })),
       tasks: [],
       forms: [],
@@ -585,6 +626,7 @@ class Builder {
     for (const [unit, level] of ORG_RATINGS) {
       sample.ratings.push({ unit, year, level });
     }
+    this.catalogs();
     sample.conditions.push({
       official: "tbnam",
       year,
@@ -605,6 +647,7 @@ class Builder {
     this.history();
     this.diary(sample.current);
     this.appeals();
+    this.annual();
     this.describe(year, sick, unpaid);
     return sample;
   }
@@ -624,6 +667,27 @@ class Builder {
       day = addDays(day, 1);
     }
     return day;
+  }
+
+  private catalogs(): void {
+    const sample = this.sample;
+    for (const year of sample.approvedYears) {
+      const submitted = this.workday(`${year - 1}-12-01`, 0);
+      sample.catalogReviews.push(
+        { year, action: "submit", actor: PERSONNEL, at: at(submitted, "10:00") },
+        { year, action: "approve", actor: SUPERIOR.username, at: at(this.workday(submitted, 3), "09:00") },
+      );
+    }
+    const days: string[] = [];
+    for (let day = sample.today; days.length < 6; ) {
+      day = previousWorkingDay(day, this.calendar);
+      days.push(day);
+    }
+    sample.catalogReviews.push(
+      { year: sample.draftYear, action: "submit", actor: PERSONNEL, at: at(days[5]!, "10:00") },
+      { year: sample.draftYear, action: "return", actor: SUPERIOR.username, at: at(days[3]!, "15:30"), reason: TEXTS.catalogReturn },
+      { year: sample.draftYear, action: "submit", actor: PERSONNEL, at: at(days[0]!, "09:30") },
+    );
   }
 
   private absence(official: string, year: number, months: number[], reason: "maternity" | "sick" | "unpaid"): void {
@@ -1317,18 +1381,76 @@ class Builder {
         inTime = overdue;
       }
     }
+    const rejected = this.workday(older.to, 3);
     sample.appeals.push(
       {
         official: "cnhan",
         period: older,
         content: TEXTS.appeals.rejected,
-        receivedOn: this.workday(older.to, 3),
+        receivedOn: rejected,
         response: TEXTS.appeals.rejectedReply,
         responder: evaluatorOf(person("cnhan")),
+        respondedAt: at(this.workday(rejected, 2), "15:00"),
       },
       { official: "ovtai", period: recent, content: TEXTS.appeals.weak, receivedOn: latest(inTime, addDays(recent.to, 1)) },
       { official: "qtmduyen", period: older, content: TEXTS.appeals.overdue, receivedOn: latest(overdue, addDays(older.to, 1)) },
     );
+    const earlier = this.fromEnd(3);
+    if (earlier) {
+      const received = this.workday(earlier.to, 4);
+      sample.appeals.push({
+        official: DEMO_STAFF,
+        period: earlier,
+        content: TEXTS.appeals.accepted,
+        receivedOn: received,
+        response: TEXTS.appeals.acceptedReply,
+        responder: evaluatorOf(person(DEMO_STAFF)),
+        respondedAt: at(this.workday(received, 3), "10:30"),
+        raise: RAISE,
+      });
+    }
+  }
+
+  private annual(): void {
+    const sample = this.sample;
+    const year = sample.pending.year;
+    if (sample.closed.filter((period) => period.year === year).length < 6) {
+      return;
+    }
+    const days: string[] = [];
+    for (let day = sample.today; days.length < 4; ) {
+      day = previousWorkingDay(day, this.calendar);
+      days.push(day);
+    }
+    const random = new Random(`annual:${year}`);
+    const director = headOf(AGENCY).username;
+    const units = [...ANNUAL.decided, ...ANNUAL.proposed];
+    const minutes = new Map(ANNUAL.minutes);
+    const rated = sample.people.filter((item) => units.includes(item.unit) && item.username !== PERSONNEL);
+    sample.annual = {
+      year,
+      forms: sample.people
+        .filter((item) => !ANNUAL.withoutForm.includes(item.username))
+        .map((item) => ({
+          official: item.username,
+          at: at(random.pick([days[3]!, days[2]!]), `${pad(random.int(8, 16))}:${pad(random.int(0, 11) * 5)}`),
+        })),
+      dossiers: rated.map((item) => ({
+        official: item.username,
+        unit: item.unit,
+        proposal: ANNUAL.goodInstead.includes(item.username) ? "good" : "raw",
+        at: at(days[1]!, "16:30"),
+      })),
+      decisions: rated.filter((item) => ANNUAL.decided.includes(item.unit)).map((item) => item.username),
+      decisionDate: days[0]!,
+      minutes: units.map((unit) => ({
+        key: `minutes:${unit}`,
+        owner: PERSONNEL,
+        reviewer: director,
+        name: `${minutes.get(unit)!}.pdf`,
+        template: minutes.get(unit)!,
+      })),
+    };
   }
 
   private describe(year: number, sick: Period | undefined, unpaid: Period | undefined): void {
@@ -1378,7 +1500,18 @@ class Builder {
         `Đề xuất công việc phát sinh: ${waiting.join(" và ")} có đề xuất chờ duyệt, một đề xuất đã được chấp nhận và một đề xuất bị từ chối.`,
       );
     }
-    if (sample.appeals.length > 0) {
+    if (sample.annual) {
+      const unitName = (code: string): string => UNITS.find((unit) => unit.code === code)!.name;
+      cases.push(
+        `Xếp loại năm ${sample.annual.year}: ${ANNUAL.decided.map(unitName).join(" và ")} đã họp, tổ chức cán bộ đã đề xuất và Giám đốc đã ký Quyết định số ${ANNUAL.decision}. ${ANNUAL.proposed.map(unitName).join(" và ")} đã họp và đã có đề xuất, chờ Giám đốc quyết định. Trong đó ${name("katuan")} được đề xuất hoàn thành xuất sắc nhiệm vụ, nhưng nhóm chuyên viên đã đủ số người xuất sắc tối đa theo tỷ lệ 20% ở khoản 5 Điều 20, nên quyết định mức xuất sắc bị chặn. Các đơn vị khác mới có phiếu tự xếp loại. ${ANNUAL.withoutForm.map(name).join(", ")} chưa lập phiếu.`,
+      );
+    }
+    const accepted = sample.appeals.find((item) => item.raise);
+    if (accepted) {
+      cases.push(
+        `Có bốn kiến nghị về kết quả tháng. Kiến nghị của ${name("cnhan")} không được chấp nhận. Kiến nghị của ${name(accepted.official)} về tháng ${label(accepted.period)} được chấp nhận, điểm tiêu chí kết quả tăng ${String(RAISE).replace(".", ",")} điểm ở phiên bản 2 và phiên bản 1 vẫn được giữ. Kiến nghị của ${name("ovtai")} còn trong hạn giải quyết. Kiến nghị của ${name("qtmduyen")} đã quá hạn và đã được báo cho người giải quyết cùng lãnh đạo trực tiếp của người này.`,
+      );
+    } else if (sample.appeals.length > 0) {
       cases.push("Có ba kiến nghị: một đã được trả lời, một còn trong hạn giải quyết, một đã quá hạn.");
     }
   }
@@ -1389,7 +1522,7 @@ export function buildSample(options: Options): Sample {
 }
 
 export function uploadsOf(sample: Sample): Upload[] {
-  return sample.actions.flatMap((action) => (action.upload ? [action.upload] : []));
+  return [...sample.actions.flatMap((action) => (action.upload ? [action.upload] : [])), ...(sample.annual?.minutes ?? [])];
 }
 
 export function startsOf(sample: Sample): Start[] {
@@ -1460,7 +1593,35 @@ function join(column: string): string {
 JOIN officials ON officials.user_id = v.${column}`;
 }
 
-function catalog(year: number, products: Product[], approver?: string): string {
+function catalogStates(sample: Sample, user: (username?: string) => string | null): string {
+  const submitted = new Map<number, CatalogReview>();
+  const approved = new Map<number, CatalogReview>();
+  for (const review of sample.catalogReviews) {
+    if (review.action === "submit") {
+      submitted.set(review.year, review);
+    } else if (review.action === "approve") {
+      approved.set(review.year, review);
+    }
+  }
+  return `UPDATE catalogs SET status = CASE WHEN v.approved_at IS NULL THEN 'submitted' ELSE 'approved' END,
+    submitted_by = submitter.id, submitted_at = v.submitted_at::timestamptz, approved_by = v.approver, approved_at = v.approved_at::timestamptz
+FROM (VALUES
+${values([...submitted.values()].map((review) => [review.year, user(review.actor), review.at, user(approved.get(review.year)?.actor), approved.get(review.year)?.at]))}
+) AS v (year, submitter, submitted_at, approver, approved_at)
+JOIN officials AS submitter ON submitter.user_id = v.submitter
+WHERE catalogs.year = v.year AND catalogs.status = 'draft';
+
+INSERT INTO catalog_reviews (catalog_id, action, reason, acted_by, acted_at)
+SELECT catalogs.id, v.action, v.reason, actor.id, v.acted_at::timestamptz
+FROM (VALUES
+${values(sample.catalogReviews.map((review) => [review.year, review.action, review.reason, user(review.actor), review.at]))}
+) AS v (year, action, reason, actor, acted_at)
+JOIN catalogs ON catalogs.year = v.year
+JOIN officials AS actor ON actor.user_id = v.actor
+ORDER BY v.acted_at::timestamptz;`;
+}
+
+function catalog(year: number, products: Product[]): string {
   const lines = [
     `INSERT INTO catalogs (year, name, standard_hours) VALUES (${year}, ${literal(`Danh mục sản phẩm năm ${year}`)}, ${STANDARD_HOURS});`,
     `INSERT INTO complexity_groups (catalog_id, level, max_points, description)
@@ -1476,12 +1637,6 @@ ${values(products.map((product) => [product.level, product.task, product.detail,
 ) AS v (level, task, detail, output, points, is_standard)
 WHERE catalogs.year = ${year} AND catalogs.status = 'draft';`,
   ];
-  if (approver) {
-    lines.push(
-      `UPDATE catalogs SET status = 'approved', approved_by = ${literal(approver)}, approved_at = '${year - 1}-12-20 09:00:00+07'
-WHERE year = ${year} AND status = 'draft';`,
-    );
-  }
   return lines.join("\n");
 }
 
@@ -1626,7 +1781,6 @@ export function renderSql(sample: Sample, accounts: Map<string, string>, files: 
     }
     return id;
   };
-  const director = PEOPLE.find((item) => item.unit === AGENCY && item.rank === "head")!;
   const nextYear = PRODUCTS.map((product) => ({ ...product, points: NEXT_YEAR_POINTS[product.key] ?? product.points })).concat(NEXT_YEAR_PRODUCTS);
   const forms = sample.forms;
   const statements = [
@@ -1641,7 +1795,7 @@ BEGIN
     END IF;
 END
 $$;`,
-    `INSERT INTO units (code, name) VALUES (${literal(UNITS[0]!.code)}, ${literal(UNITS[0]!.name)});`,
+    `INSERT INTO units (code, name, place) VALUES (${literal(UNITS[0]!.code)}, ${literal(UNITS[0]!.name)}, ${literal(PLACE)});`,
     `INSERT INTO units (parent_id, code, name)
 SELECT parent.id, v.code, v.name
 FROM (VALUES
@@ -1670,8 +1824,9 @@ ${values(SUPERVISION.flatMap(([deputy, members]) => members.map((member) => [use
 ) AS v (deputy, member)
 JOIN officials AS deputy ON deputy.user_id = v.deputy
 JOIN officials AS member ON member.user_id = v.member;`,
-    ...sample.approvedYears.map((year) => catalog(year, PRODUCTS, user(director.username)!)),
+    ...sample.approvedYears.map((year) => catalog(year, PRODUCTS)),
     catalog(sample.draftYear, nextYear),
+    catalogStates(sample, user),
     `INSERT INTO org_ratings (unit_id, year, level)
 SELECT units.id, v.year, v.level
 FROM (VALUES
@@ -1778,20 +1933,124 @@ END
 $$;`);
   }
   if (sample.appeals.length > 0) {
-    statements.push(`INSERT INTO appeals (official_id, period_id, content, received_on)
-SELECT officials.id, periods.id, v.content, v.received_on::date
+    statements.push(`INSERT INTO appeals (official_id, period_id, content, received_on, opened_at)
+SELECT officials.id, periods.id, v.content, v.received_on::date, (v.received_on::date + time '08:00')::timestamptz
 FROM (VALUES
-${values(sample.appeals.map((appeal) => [appeal.period.year, appeal.period.number, user(appeal.official), appeal.content, appeal.receivedOn]))}
-) AS v (year, number, official, content, received_on)
-${join("official")};`);
-    for (const appeal of sample.appeals.filter((item) => item.response)) {
-      statements.push(`UPDATE appeals SET status = 'rejected', response = ${literal(appeal.response)}, responded_by = responder.id
+${values(sample.appeals.map((appeal, index) => [index, appeal.period.year, appeal.period.number, user(appeal.official), appeal.content, appeal.receivedOn]))}
+) AS v (n, year, number, official, content, received_on)
+${join("official")}
+ORDER BY v.n;`);
+    for (const appeal of sample.appeals.filter((item) => item.response && !item.raise)) {
+      statements.push(`UPDATE appeals SET status = 'rejected', response = ${literal(appeal.response)}, responded_by = responder.id,
+    responded_at = ${literal(appeal.respondedAt)}::timestamptz
 FROM officials AS responder, officials AS holder, periods
 WHERE responder.user_id = ${literal(user(appeal.responder))} AND holder.user_id = ${literal(user(appeal.official))}
     AND periods.kind = 'month' AND periods.year = ${appeal.period.year} AND periods.number = ${appeal.period.number}
     AND appeals.official_id = holder.id AND appeals.period_id = periods.id;`);
     }
   }
-  statements.push("COMMIT;");
+  if (sample.annual) {
+    statements.push(annual(sample.annual, user, files));
+  }
+  statements.push("RESET ROLE;", "UPDATE core.notifications SET app = 'kpi' WHERE app IS NULL AND link LIKE '/apps/kpi/%';", "COMMIT;");
   return `${statements.join("\n\n")}\n`;
+}
+
+function annual(plan: AnnualPlan, user: (username?: string) => string | null, files: Map<string, string>): string {
+  const handling = Object.entries(TEXTS.handling)
+    .map(([level, text]) => `WHEN ${literal(level)} THEN ${literal(text)}`)
+    .join(" ");
+  return `DO $$
+DECLARE
+    personnel integer := (SELECT officials.id FROM kpi.officials WHERE officials.user_id = ${literal(user(PERSONNEL))});
+    person record;
+    standing kpi.annual_standing;
+    chosen text;
+    excellent integer;
+BEGIN
+    FOR person IN
+        SELECT officials.id, v.at FROM (VALUES
+${values(plan.forms.map((form) => [user(form.official), form.at]))}
+        ) AS v (official, at)
+        JOIN kpi.officials ON officials.user_id = v.official
+        ORDER BY v.at
+    LOOP
+        standing := kpi.rating_of(person.id, ${plan.year});
+        CONTINUE WHEN standing.official_id IS NULL OR NOT standing.eligible;
+        INSERT INTO kpi.annual_forms (official_id, year, self_level, submitted_at)
+        VALUES (person.id, ${plan.year}, CASE WHEN standing.forced_fail THEN 'good' ELSE standing.raw_level END, person.at::timestamptz);
+    END LOOP;
+    FOR person IN
+        SELECT officials.id, v.minutes::uuid AS minutes, v.proposal, v.at FROM (VALUES
+${values(plan.dossiers.map((dossier) => [user(dossier.official), files.get(`minutes:${dossier.unit}`), dossier.proposal, dossier.at]))}
+        ) AS v (official, minutes, proposal, at)
+        JOIN kpi.officials ON officials.user_id = v.official
+    LOOP
+        standing := kpi.rating_of(person.id, ${plan.year});
+        CONTINUE WHEN standing.official_id IS NULL OR NOT standing.eligible;
+        INSERT INTO kpi.annual_dossiers (official_id, year, minutes_file, proposed_level, proposed_by, proposed_at, updated_at)
+        VALUES (
+            person.id, ${plan.year}, person.minutes,
+            CASE WHEN person.proposal = 'good' AND standing.raw_level = 'excellent' THEN 'good' ELSE standing.raw_level END,
+            personnel, person.at::timestamptz, person.at::timestamptz
+        );
+    END LOOP;
+    FOR person IN
+        SELECT officials.id, annual_dossiers.proposed_level FROM (VALUES
+${values(plan.decisions.map((official) => [user(official)]))}
+        ) AS v (official)
+        JOIN kpi.officials ON officials.user_id = v.official
+        JOIN kpi.annual_dossiers ON annual_dossiers.official_id = officials.id AND annual_dossiers.year = ${plan.year}
+        ORDER BY (kpi.rating_of(officials.id, ${plan.year})).average DESC, officials.id
+    LOOP
+        standing := kpi.rating_of(person.id, ${plan.year});
+        chosen := person.proposed_level;
+        SELECT count(*) INTO excellent
+        FROM kpi.annual_ratings JOIN kpi.annual_levels(${plan.year}) AS levels ON levels.official_id = annual_ratings.official_id
+        WHERE annual_ratings.year = ${plan.year} AND annual_ratings.level = 'excellent'
+            AND levels.agency_id = standing.agency_id AND levels.peer_group = standing.peer_group;
+        IF chosen = 'excellent' AND excellent >= standing.allowed THEN
+            chosen := 'good';
+        END IF;
+        INSERT INTO kpi.annual_ratings (official_id, year, level, handling, decision_number, decision_date, decided_by)
+        VALUES (
+            person.id, ${plan.year}, chosen, CASE chosen ${handling} END, ${literal(ANNUAL.decision)}, ${literal(plan.decisionDate)}::date,
+            kpi.rater_of(person.id)
+        );
+    END LOOP;
+END
+$$;`;
+}
+
+export function renderRevisions(sample: Sample, accounts: Map<string, string>): string {
+  const accepted = sample.appeals.filter((item) => item.raise);
+  if (accepted.length === 0) {
+    return "";
+  }
+  const blocks = accepted.map(
+    (appeal) => `DO $$
+DECLARE
+    item kpi.appeals;
+    resolver integer := (SELECT officials.id FROM kpi.officials WHERE officials.user_id = ${literal(accounts.get(appeal.responder!))});
+BEGIN
+    SELECT appeals.* INTO item FROM kpi.appeals
+    JOIN kpi.officials ON officials.id = appeals.official_id
+    JOIN kpi.periods ON periods.id = appeals.period_id
+    WHERE officials.user_id = ${literal(accounts.get(appeal.official))} AND periods.kind = 'month'
+        AND periods.year = ${appeal.period.year} AND periods.number = ${appeal.period.number};
+    UPDATE kpi.appeals SET status = 'accepted', response = ${literal(appeal.response)}, responded_by = resolver,
+        responded_at = ${literal(appeal.respondedAt)}::timestamptz
+    WHERE appeals.id = item.id;
+    EXECUTE format('SET LOCAL kpi.revising = %L', item.id);
+    INSERT INTO kpi.result_revisions (period_id, official_id, version, appeal_id, general_points, result_points, total, score_level, reason,
+        decided_by, decided_at)
+    SELECT results.period_id, results.official_id, 2, item.id, results.general_points, least(results.result_points + ${appeal.raise}, 70), 0,
+        'fail', ${literal(appeal.response)}, resolver, ${literal(appeal.respondedAt)}::timestamptz
+    FROM kpi.current_results AS results
+    WHERE results.period_id = item.period_id AND results.official_id = item.official_id;
+    SET LOCAL kpi.revising = '';
+END
+$$;`,
+  );
+  return ["BEGIN;", "SET LOCAL ROLE kpi;", "SET LOCAL search_path = kpi;", "SET LOCAL kpi.flow = 'on';", ...blocks, "COMMIT;"].join("\n\n") + "\n";
 }
