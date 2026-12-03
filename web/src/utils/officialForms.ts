@@ -279,8 +279,9 @@ function adjustments(data: MonthlyDocument): Content[] {
   for (const section of data.sections) {
     for (const item of section.items) {
       if (item.confirmed !== null && item.self !== null && item.confirmed !== item.self) {
+        const direction = item.confirmed < item.self ? "xuống" : "lên";
         lines.push({
-          text: sentence(`Điều chỉnh điểm mục ${section.code}.${item.code} từ ${decimal(item.self, 1)} xuống ${decimal(item.confirmed, 1)}: ${item.reason ?? ""}`),
+          text: sentence(`Điều chỉnh điểm mục ${section.code}.${item.code} từ ${decimal(item.self, 1)} ${direction} ${decimal(item.confirmed, 1)}: ${item.reason ?? ""}`),
           alignment: "justify",
           margin: [0, 2, 0, 0],
         });

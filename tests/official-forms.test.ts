@@ -171,6 +171,13 @@ test("form 01 holds the parts of the decree in order with the scores and both si
   assert.ok(texts(monthlyForm(monthly({ strengths: null })).content).some((text) => /^ \.{20,}$/.test(text)));
 });
 
+test("a self score raised by the evaluator is written as raised on form 01", () => {
+  const form = monthly();
+  const items = form.sections[1]!.items;
+  items[3] = { ...items[3]!, self: 1.5, confirmed: 2, reason: "Chủ động phối hợp với phòng bạn khi triển khai nhiệm vụ" };
+  assert.ok(texts(monthlyForm(form).content).includes("Điều chỉnh điểm mục II.4 từ 1,5 lên 2: Chủ động phối hợp với phòng bạn khi triển khai nhiệm vụ."));
+});
+
 test("a form printed after an accepted appeal names the new result and the person who decided it", () => {
   const revised = monthlyForm(
     monthly({
