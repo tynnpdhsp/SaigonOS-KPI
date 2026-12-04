@@ -7,6 +7,11 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 
 ## [Chưa phát hành]
 
+### Sửa lỗi
+
+- Khi giao diện được mở bằng địa chỉ http:// của một máy khác, trang báo rõ phải mở bằng địa chỉ https:// hoặc localhost, thay cho câu "Web Crypto API is not available". Thư viện keycloak-js cần Web Crypto để đăng nhập, và trình duyệt chỉ cung cấp Web Crypto trên HTTPS hoặc localhost.
+- README ghi cách mở giao diện từ máy khác: triển khai SaigonOS với HTTPS, hoặc tạo SSH tunnel tới cổng 9080. Bảng lỗi chung của hướng dẫn sử dụng có thêm thông báo mới.
+
 ## [1.0.0] - 2026-12-04
 
 ### Thêm
