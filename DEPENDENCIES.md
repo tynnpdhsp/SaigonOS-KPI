@@ -130,7 +130,7 @@ File phông nằm ở `web/public/fonts/` và được giữ nguyên như bản 
 
 ## Công cụ phát triển
 
-Các công cụ này chỉ dùng khi phát triển và khi chạy CI. Chúng không được cài đặt cùng ứng dụng. Bảng chỉ liệt kê công cụ khai báo trực tiếp trong `package.json`. Phụ thuộc gián tiếp của chúng nằm trong `package-lock.json`.
+Các công cụ này chỉ dùng khi phát triển và khi chạy CI. Chúng không được cài đặt cùng ứng dụng. Bảng liệt kê công cụ khai báo trực tiếp trong `package.json` và công cụ `reuse` được cài bằng pip. Phụ thuộc gián tiếp của các công cụ npm nằm trong `package-lock.json`.
 
 | Công cụ | Phiên bản | Giấy phép | Mô tả | Nguồn |
 |---|---|---|---|---|
@@ -140,6 +140,7 @@ Các công cụ này chỉ dùng khi phát triển và khi chạy CI. Chúng kh�
 | @types/react-dom | 19.3.0 | MIT | Khai báo kiểu cho React DOM | https://www.npmjs.com/package/@types/react-dom/v/19.3.0 |
 | @vitejs/plugin-react | 6.3.0 | MIT | Plugin của Vite để build mã React | https://www.npmjs.com/package/@vitejs/plugin-react/v/6.3.0 |
 | pg | 8.23.1 | MIT | Kết nối PostgreSQL trong unit test của các file SQL | https://www.npmjs.com/package/pg/v/8.23.1 |
+| reuse | 6.3.0 | Apache-2.0 AND CC0-1.0 AND CC-BY-SA-4.0 AND GPL-3.0-or-later | Kiểm tra thông tin giấy phép của mọi file | https://pypi.org/project/reuse/6.3.0/ |
 | typescript | 7.0.2 | Apache-2.0 | Kiểm tra kiểu của mã TypeScript | https://www.npmjs.com/package/typescript/v/7.0.2 |
 | vite | 8.4.0 | MIT | Build giao diện ra thư mục ui | https://www.npmjs.com/package/vite/v/8.4.0 |
 
@@ -147,7 +148,7 @@ Các công cụ này chỉ dùng khi phát triển và khi chạy CI. Chúng kh�
 
 - Mỗi thư viện và công cụ giữ nguyên giấy phép gốc.
 - Thư viện đi kèm ứng dụng chỉ được dùng các giấy phép 0BSD, Apache-2.0, BlueOak-1.0.0, BSD-2-Clause, BSD-3-Clause, ISC và MIT.
-- Công cụ phát triển được dùng thêm MPL-2.0. Các công cụ này không được phân phối cùng ứng dụng nên không ảnh hưởng đến giấy phép Apache-2.0 của ứng dụng.
+- Công cụ phát triển được dùng thêm CC-BY-SA-4.0, CC0-1.0, GPL-3.0-or-later và MPL-2.0. Các công cụ này không được phân phối cùng ứng dụng nên không ảnh hưởng đến giấy phép Apache-2.0 của ứng dụng.
 - Phông chữ đi kèm ứng dụng dùng giấy phép OFL-1.1, cho phép đóng gói cùng phần mềm. Toàn văn giấy phép nằm ở thư mục `LICENSES`.
-- Lệnh `npm run deps -- --check` báo lỗi khi gặp giấy phép khác, khi thư viện khai báo trực tiếp chưa có mô tả hoặc khi file này lệch với lock file.
+- Lệnh `npm run deps -- --check` báo lỗi khi gặp giấy phép khác, khi thư viện khai báo trực tiếp chưa có mô tả hoặc khi file này lệch với lock file. Lệnh cũng báo lỗi khi CI hoặc CONTRIBUTING.md cài `reuse` khác phiên bản trong bảng.
 - Ứng dụng không sao chép và không sửa mã nguồn của dự án khác.
