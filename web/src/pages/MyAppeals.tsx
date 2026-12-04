@@ -45,7 +45,7 @@ export function MyAppeals({ go }: PageProps) {
             columns={appealColumns({ day: today(), officials, show: "resolver" })}
             pagination={pagination("kiến nghị")}
             locale={emptyText("Bạn chưa gửi kiến nghị nào")}
-            scroll={{ x: 1100 }}
+            scroll={{ x: 1040 }}
             onRow={(appeal) => ({ onClick: () => go(`appeals/${appeal.id}`), className: "clickable" })}
           />
         )}

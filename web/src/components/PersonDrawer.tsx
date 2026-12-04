@@ -55,6 +55,7 @@ export function PersonDrawer({ person, period, show, version, go, onClose }: Pro
           loading={loaded.loading}
           dataSource={loaded.data?.tasks}
           columns={taskColumns({ day: today() })}
+          tableLayout="fixed"
           pagination={false}
           locale={emptyText("Không có công việc nào trong kỳ")}
           scroll={{ x: 1000 }}

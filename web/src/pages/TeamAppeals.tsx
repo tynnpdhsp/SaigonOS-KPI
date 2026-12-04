@@ -66,7 +66,7 @@ export function TeamAppeals({ go }: PageProps) {
             columns={appealColumns({ day, officials, show: "official" })}
             pagination={pagination("kiến nghị")}
             locale={emptyText(choice === "open" ? "Không có kiến nghị nào chờ giải quyết" : "Chưa có kiến nghị nào")}
-            scroll={{ x: 1150 }}
+            scroll={{ x: 1060 }}
             rowClassName={(appeal) => (appeal.status === "open" ? "clickable needs-me" : "clickable")}
             onRow={(appeal) => ({ onClick: () => go(`appeals/${appeal.id}`) })}
           />

@@ -19,7 +19,7 @@ export function taskColumns({ day, officials }: TaskOptions): ColumnsType<Assign
         {
           title: "Người thực hiện",
           key: "official",
-          width: 230,
+          width: 200,
           sorter: (a, b) =>
             (officials.get(a.official_id)?.full_name ?? "").localeCompare(officials.get(b.official_id)?.full_name ?? "", "vi"),
           render: (_, task) => <PersonCell official={officials.get(task.official_id)} />,
@@ -34,13 +34,14 @@ export function taskColumns({ day, officials }: TaskOptions): ColumnsType<Assign
       render: (_, task) => (
         <div className="cell-task">
           <div className="task-title">
-            <span className="clip" title={task.title}>
+            <span className="clip-2" title={task.title}>
               {task.title}
             </span>
             {task.kind !== "planned" && <Tag className="task-kind">{KIND[task.kind]}</Tag>}
           </div>
-          <div className="task-output clip" title={task.output}>
-            {task.output}
+          <div className="task-meta clip" title={task.output}>
+            <span>{task.output}</span>
+            <span>Hệ số {number(task.coefficient * task.share, 2)}</span>
           </div>
         </div>
       ),
@@ -53,14 +54,19 @@ export function taskColumns({ day, officials }: TaskOptions): ColumnsType<Assign
       sorter: (a, b) => STATUS_ORDER.indexOf(statusOf(a, day)) - STATUS_ORDER.indexOf(statusOf(b, day)),
       render: (_, task) => {
         const status = STATUS[statusOf(task, day)];
-        return <Tag color={status.color}>{status.label}</Tag>;
+        return (
+          <div className="cell-stack">
+            <Tag color={status.color}>{status.label}</Tag>
+            {task.rework_count > 0 && <span className="muted">{task.rework_count} lần làm lại</span>}
+          </div>
+        );
       },
     },
     {
       title: "Hạn",
       key: "due",
       align: "center",
-      width: 150,
+      width: 130,
       sorter: (a, b) => a.due_on.localeCompare(b.due_on),
       render: (_, task) => {
         const note = ACTIVE.has(statusOf(task, day)) ? dueNote(task.due_on, day) : undefined;
@@ -85,22 +91,6 @@ export function taskColumns({ day, officials }: TaskOptions): ColumnsType<Assign
           {task.completed_on && <span className="muted">ngày {date(task.completed_on)}</span>}
         </div>
       ),
-    },
-    {
-      title: "Hệ số",
-      key: "coefficient",
-      align: "center",
-      width: 100,
-      sorter: (a, b) => a.coefficient * a.share - b.coefficient * b.share,
-      render: (_, task) => number(task.coefficient * task.share, 2),
-    },
-    {
-      title: "Làm lại",
-      dataIndex: "rework_count",
-      align: "center",
-      width: 120,
-      sorter: (a, b) => a.rework_count - b.rework_count,
-      render: (count: number) => (count > 0 ? <Tag color="orange">{count} lần</Tag> : <span className="muted">0</span>),
     },
   ];
 }
