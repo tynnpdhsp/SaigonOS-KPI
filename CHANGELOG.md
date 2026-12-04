@@ -7,6 +7,14 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 
 ## [Chưa phát hành]
 
+### Thêm
+
+- `docs/legal-basis.md` thêm cách hiểu về phông chữ của phiếu PDF. Nghị định 30/2020/NĐ-CP quy định phông Times New Roman, còn phiếu Mẫu số 01 và Mẫu số 02 dùng phông Tinos có cùng độ rộng từng chữ.
+
+### Thay đổi
+
+- Phông Tinos của phiếu PDF được npm tải từ gói `@expo-google-fonts/tinos` khi chạy `npm ci`. Repo và file release không còn chứa file phông. Phiếu in ra không đổi.
+
 ## [1.0.0-rc.1] - 2026-12-04
 
 ### Thêm
