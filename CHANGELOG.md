@@ -7,9 +7,27 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 
 ## [Chưa phát hành]
 
+### Thêm
+
+- Hướng dẫn sử dụng cho từng vai trò ở thư mục `docs/user-guide`: công chức, trưởng phòng, tổ chức cán bộ, lãnh đạo và cấp trên. Mỗi trang có mục đích và hạn xử lý, các bước làm trên ảnh màn hình có đánh số và cách xử lý lỗi thường gặp.
+- README có ảnh màn hình và mục Kiến trúc. Mục này cho biết mỗi phần của ứng dụng chạy trên thành phần nào của SaigonOS.
+- `docs/legal-basis.md` thêm Nghị định 30/2020/NĐ-CP về cách ghi ngày tháng trên phiếu PDF. Trang cũng thêm hai cách hiểu về hệ số của công việc ngoài danh mục và công việc quy đổi theo giờ.
+
+### Thay đổi
+
+- File release chỉ chứa mã nguồn của repo, không kèm giao diện đã build. Trước khi cài đặt, chạy `npm ci` và `npm run build` trong thư mục của ứng dụng như ở README.
+- Giao diện gọn hơn. Trang Tổng quan có tiêu đề Tổng quan và một dải số Điểm tạm tính của tôi thay cho vòng đo. Ô số liệu chỉ còn tên, số và ghi chú. Bảng người không còn biểu tượng người. Dòng mô tả cố định dưới tiêu đề trang được bỏ. Mỗi trạng thái chỉ hiện một lần trên trang chi tiết, danh mục và phiếu tháng.
+- Các bảng công việc, phiếu, kiến nghị và tiến độ vừa màn hình rộng 1366 px. Hệ số hiện ở dòng dưới tên công việc, số lần làm lại hiện dưới trạng thái. Tên công việc dài xuống tối đa 2 dòng.
+- Báo lỗi bằng câu tiếng Việt dễ hiểu. Lỗi mặc định bằng tiếng Anh của PostgreSQL và PostgREST được đổi thành câu tiếng Việt. Các mã 413, 429, 5xx và lỗi do tường lửa chặn cũng có câu báo riêng. Lỗi do ứng dụng ghi bằng tiếng Việt vẫn giữ nguyên văn.
+- `DEPENDENCIES.md` ghi thêm công cụ `reuse` 6.3.0. Lệnh `npm run deps -- --check` báo lỗi khi CI hoặc CONTRIBUTING.md cài phiên bản khác.
+- CI chạy integration test trên SaigonOS 1.4.2. README yêu cầu SaigonOS 1.4.2 trở lên.
+
 ### Sửa lỗi
 
 - Lệnh `npm run sample-data` thử lại lời gọi API file của SaigonOS khi nhận mã 500. Trên máy chủ ít CPU, lõi trả mã này khi không mở kịp kết nối cơ sở dữ liệu trong lúc lệnh in phiếu PDF.
+- Trang Xếp loại năm ghi số người khớp với phân trang.
+- Trên điện thoại, tiêu đề khung xuống dòng thay vì bị cắt, và ô số liệu không bị chật chữ.
+- `DEPENDENCIES.md` ghi mỗi phiên bản thư viện một dòng, kể cả khi npm cài nhiều bản sao của thư viện đó.
 
 ## [0.4.0] - 2026-12-03
 
