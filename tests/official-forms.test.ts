@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import pdfmake from "pdfmake";
 import type { Content, TDocumentDefinitions } from "pdfmake/interfaces.js";
+import { fontFiles } from "../scripts/sample/forms.ts";
 import {
   annualForm,
   dateLine,
@@ -16,13 +17,11 @@ import {
   type MonthlyDocument,
 } from "../web/src/utils/officialForms.ts";
 
-const FONTS = fileURLToPath(new URL("../web/public/fonts/", import.meta.url));
+const FONTS = fontFiles();
 
-pdfmake.setFonts({
-  [FONT]: { normal: FONTS + FONT_FILES.normal, bold: FONTS + FONT_FILES.bold, italics: FONTS + FONT_FILES.italics, bolditalics: FONTS + FONT_FILES.bold },
-});
+pdfmake.setFonts({ [FONT]: { ...FONTS, bolditalics: FONTS.bold } });
 pdfmake.setUrlAccessPolicy(() => false);
-pdfmake.setLocalAccessPolicy((path) => path.startsWith(FONTS));
+pdfmake.setLocalAccessPolicy((path) => Object.values(FONTS).includes(path));
 
 const HEADER = {
   agency: "Sở Khoa học và Công nghệ tỉnh X",
@@ -225,5 +224,12 @@ test("both forms render to PDF files with the embedded Tinos font", async () => 
     assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
     assert.ok(pdf.includes("Tinos-Bold"));
     assert.ok(pdf.length < 200_000, `${pdf.length} byte`);
+  }
+});
+
+test("the app loads the same Tinos files from npm as the sample data command", () => {
+  const source = readFileSync(new URL("../web/src/services/documents.ts", import.meta.url), "utf8");
+  for (const file of Object.values(FONT_FILES)) {
+    assert.ok(source.includes(`"${file}?url"`), file);
   }
 });

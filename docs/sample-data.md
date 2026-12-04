@@ -152,7 +152,7 @@ Thư mục này còn có biên bản họp nhận xét, đánh giá công chức
 
 ## Phiếu PDF
 
-Lệnh in phiếu bằng bộ tạo PDF của giao diện, chạy trong Node.js với phông chữ Tinos trong thư mục `web/public/fonts`. Mỗi phiếu được tải lên bằng tài khoản của người in và được quét mã độc. Phiếu được chia sẻ cho công chức, cho người đánh giá hoặc người quyết định, cho role tổ chức cán bộ và role lãnh đạo. Sau đó phiếu được ghi vào bảng `result_documents` kèm mã băm do lõi tính.
+Lệnh in phiếu bằng bộ tạo PDF của giao diện, chạy trong Node.js với phông chữ Tinos của gói npm `@expo-google-fonts/tinos`. Mỗi phiếu được tải lên bằng tài khoản của người in và được quét mã độc. Phiếu được chia sẻ cho công chức, cho người đánh giá hoặc người quyết định, cho role tổ chức cán bộ và role lãnh đạo. Sau đó phiếu được ghi vào bảng `result_documents` kèm mã băm do lõi tính.
 
 - Tổ chức cán bộ Đỗ Thị Thanh Tâm in phiếu Mẫu 01 của mọi công chức có kết quả ở các tháng đã khóa, như khi tổng hợp và khóa kết quả tháng.
 - Trưởng phòng Cao Minh Trí in phiếu Mẫu 01 bản 2 của Lưu Thị Phương Thảo sau khi chấp nhận kiến nghị. Phiếu bản 1 vẫn được giữ.
