@@ -22,7 +22,7 @@ Lệnh `saigonos apply .` đọc bản khai báo `saigonos-app.json` rồi cài 
 
 ## Yêu cầu
 
-- SaigonOS 1.4.0 trở lên đang chạy, cài đặt theo trang [Cài đặt](https://github.com/tynnpdhsp/SaigonOS/blob/main/docs/install.md) của SaigonOS.
+- SaigonOS 1.4.2 trở lên đang chạy, cài đặt theo trang [Cài đặt](https://github.com/tynnpdhsp/SaigonOS/blob/main/docs/install.md) của SaigonOS.
 - Node.js 24 trở lên để build giao diện và chạy lệnh tạo dữ liệu mẫu. Trong môi trường conda `saigonos`, lệnh `conda install -c conda-forge nodejs=24` cài đặt Node.js.
 
 ## Cài đặt
