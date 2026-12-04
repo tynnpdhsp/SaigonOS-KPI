@@ -7,6 +7,13 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 
 ## [Chưa phát hành]
 
+## [1.0.1] - 2026-12-04
+
+### Sửa lỗi
+
+- Khi giao diện được mở bằng địa chỉ http:// của một máy khác, trang báo rõ phải mở bằng địa chỉ https:// hoặc localhost, thay cho câu "Web Crypto API is not available". Thư viện keycloak-js cần Web Crypto để đăng nhập, và trình duyệt chỉ cung cấp Web Crypto trên HTTPS hoặc localhost.
+- README ghi cách mở giao diện từ máy khác: triển khai SaigonOS với HTTPS, hoặc tạo SSH tunnel tới cổng 9080. Bảng lỗi chung của hướng dẫn sử dụng có thêm thông báo mới.
+
 ## [1.0.0] - 2026-12-04
 
 ### Thêm
@@ -127,7 +134,8 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 - Quyết định xếp loại năm ghi số và ngày ký của quyết định công nhận, giữ mọi phiên bản. Kiến nghị có hạn giải quyết 07 ngày làm việc.
 - Lệnh `npm run sample-data` tạo dữ liệu mẫu của một sở giả định có 30 công chức và tài khoản Keycloak có role và thuộc tính `unit` cho từng người. Các tháng được chia theo ngày chạy lệnh: tháng trước chờ tổng hợp và khóa kết quả, các tháng trước nữa đã khóa, tháng này đang làm. Lệnh dừng khi ứng dụng đã có dữ liệu.
 
-[Chưa phát hành]: https://github.com/tynnpdhsp/SaigonOS-KPI/compare/v1.0.0...HEAD
+[Chưa phát hành]: https://github.com/tynnpdhsp/SaigonOS-KPI/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v1.0.1
 [1.0.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v1.0.0
 [1.0.0-rc.1]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v1.0.0-rc.1
 [0.4.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v0.4.0

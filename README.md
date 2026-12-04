@@ -30,11 +30,11 @@ Lệnh `saigonos apply .` đọc bản khai báo `saigonos-app.json` rồi cài 
 Các lệnh sau tải file release, kiểm tra mã băm, build giao diện rồi cài đặt ứng dụng. File release chỉ chứa mã nguồn, nên lệnh `npm ci` tải các thư viện của giao diện từ npm. Các lệnh chạy trong môi trường conda `saigonos`:
 
 ```bash
-curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v1.0.0/saigonos-kpi-1.0.0.tar.gz
-curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v1.0.0/SHA256SUMS
+curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v1.0.1/saigonos-kpi-1.0.1.tar.gz
+curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v1.0.1/SHA256SUMS
 sha256sum --check SHA256SUMS
-tar -xzf saigonos-kpi-1.0.0.tar.gz
-cd saigonos-kpi-1.0.0
+tar -xzf saigonos-kpi-1.0.1.tar.gz
+cd saigonos-kpi-1.0.1
 npm ci
 npm run build
 saigonos apply .
@@ -51,6 +51,14 @@ saigonos apply .
 ```
 
 Giao diện nằm ở địa chỉ `/apps/kpi/`. API của ứng dụng nằm ở địa chỉ `/apps/kpi/api/`. Để địa chỉ gốc của hệ thống mở thẳng ứng dụng, chạy `saigonos init --default-app kpi` rồi `saigonos up`.
+
+Trình duyệt chỉ cho đăng nhập khi giao diện được mở qua HTTPS hoặc qua địa chỉ localhost. Để mở giao diện từ máy khác, triển khai SaigonOS với HTTPS theo trang [Triển khai lên máy chủ](https://github.com/tynnpdhsp/SaigonOS/blob/main/docs/admin/deploy.md) của SaigonOS. Khi chưa có HTTPS, giữ địa chỉ mặc định `http://localhost:9080` của SaigonOS và tạo SSH tunnel từ máy đang dùng, với `ubuntu@dx.example.com` là tài khoản SSH và địa chỉ của máy cài đặt:
+
+```bash
+ssh -L 9080:127.0.0.1:9080 ubuntu@dx.example.com
+```
+
+Sau đó mở http://localhost:9080/apps/kpi/ trên máy đang dùng.
 
 ## Dữ liệu mẫu
 

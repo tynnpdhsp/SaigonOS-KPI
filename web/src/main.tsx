@@ -27,6 +27,10 @@ function render(content: ReactNode) {
 }
 
 async function boot() {
+  if (!window.isSecureContext) {
+    render(<StartProblem kind="insecure" />);
+    return;
+  }
   await start();
   if (!hasAppRole()) {
     render(<StartProblem kind="role" />);
