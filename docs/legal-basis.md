@@ -1,22 +1,23 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Căn cứ pháp lý
 
-Trang này liệt kê các văn bản mà ứng dụng làm theo, cách ứng dụng hiểu những chỗ văn bản chưa nói rõ và những phần chỉ được mô phỏng. Mọi văn bản được đọc trực tiếp tại đường dẫn ghi trong bảng vào ngày 29/11/2026.
+Trang này liệt kê các văn bản mà ứng dụng làm theo, cách ứng dụng hiểu những chỗ văn bản chưa nói rõ và những phần chỉ được mô phỏng. Các văn bản được đọc trực tiếp tại đường dẫn ghi trong bảng vào ngày 29/11/2026. Riêng Nghị định 30/2020/NĐ-CP được đọc vào ngày 01/12/2026.
 
 ## Văn bản
 
 | Văn bản | Cơ quan ban hành, ngày ký | Hiệu lực | Phần được dùng | Đường dẫn |
 |---|---|---|---|---|
 | Nghị định 335/2025/NĐ-CP quy định về đánh giá, xếp loại chất lượng đối với cơ quan hành chính nhà nước và công chức | Chính phủ, 21/12/2025 | Từ 01/01/2026. Chưa có văn bản sửa đổi, bổ sung | Chương III về công chức, Phụ lục I về tiêu chí chung, Mẫu số 01 và Mẫu số 02 ở Phụ lục II | [Bản ký số đăng trên Cổng thông tin của tỉnh Nghệ An](https://hcc.nghean.gov.vn/laws/detail/Nghi-dinh-so-335-2025-ND-CP-cua-Chinh-phu-Quy-dinh-ve-danh-gia-xep-loai-chat-luong-doi-voi-co-quan-hanh-chinh-nha-nuoc-va-cong-chuc-2104/?download=1&id=0) |
-| Sổ tay hướng dẫn xây dựng bộ tiêu chí và triển khai đánh giá kết quả thực hiện nhiệm vụ công chức | Bộ Nội vụ, năm 2026 | Tài liệu hướng dẫn, gửi kèm Công văn 1087/BNV-CCVC | Cách lập danh mục và hệ số quy đổi, Bảng 1 đến Bảng 3 của Chương VI, yêu cầu đối với phần mềm ở Chương VIII | [File PDF do báo Tuổi Trẻ đăng](https://cdn.tuoitre.vn/471584752817336320/2026/2/11/so-tay-huong-dan-trien-khai-danh-gia-cong-chuc-1770780084290533084091.pdf) |
+| Sổ tay hướng dẫn xây dựng bộ tiêu chí và triển khai đánh giá kết quả thực hiện nhiệm vụ công chức | Bộ Nội vụ, năm 2026 | Tài liệu hướng dẫn, gửi kèm Công văn 1087/BNV-CCVC | Chương II về danh mục và hệ số quy đổi. Chương IV về công chức lãnh đạo, quản lý. Chương V về giao, theo dõi và đánh giá nhiệm vụ. Bảng 1 đến Bảng 3 của Chương VI. Chương VII về tổng hợp kết quả và thời điểm xếp loại. Chương VIII về yêu cầu đối với phần mềm. Phụ lục III và Phụ lục IV về mẫu danh mục | [File PDF do báo Tuổi Trẻ đăng](https://cdn.tuoitre.vn/471584752817336320/2026/2/11/so-tay-huong-dan-trien-khai-danh-gia-cong-chuc-1770780084290533084091.pdf) |
 | Công văn 1087/BNV-CCVC về việc triển khai Nghị định 335/2025/NĐ-CP | Bộ Nội vụ, 05/02/2026 | Văn bản hành chính | Phần mềm theo dõi, đánh giá công chức và bộ tiêu chí hoàn thành trước 01/7/2026, kết nối với phần mềm quản lý văn bản và giao nhiệm vụ | [Trang đăng lại toàn văn](https://hethongphapluat.com/cong-van-1087-bnv-ccvc-nam-2026-trien-khai-nghi-dinh-335-2025-nd-cp-do-bo-noi-vu-ban-hanh.html) |
 | Nghị định 27/2026/NĐ-CP quy định về Cơ sở dữ liệu quốc gia về cán bộ, công chức, viên chức | Chính phủ, 19/01/2026 | Từ 01/7/2026 | Tên các trường dữ liệu ở Phụ lục, gồm mục VI.3 về đánh giá, xếp loại chất lượng | [Bản scan đăng trên isos.gov.vn](https://isos.gov.vn/DATA/IMAGES/2026/03/05/43939-1020nghidinh27.pdf) |
+| Nghị định 30/2020/NĐ-CP về công tác văn thư | Chính phủ, 05/03/2020 | Từ ngày ký (Điều 37) | Cách ghi ngày, tháng, năm ở Phụ lục I, dùng cho phiếu PDF Mẫu số 01 và Mẫu số 02. Thể thức văn bản ở Phụ lục III, dùng cho các file của [dữ liệu mẫu](sample-data.md) | [Bản ký số đăng trên Cổng Thông tin điện tử Chính phủ](https://datafiles.chinhphu.vn/cpp/files/vbpq/2020/03/30.signed.pdf) |
 
 Kiến nghị được giải quyết trong 07 ngày làm việc (Điều 22 Nghị định 335/2025/NĐ-CP). Ngày nghỉ và ngày làm bù được lấy từ bảng cấu hình của ứng dụng, theo thông báo hằng năm của Bộ Nội vụ.
 
 ## Bộ cấu hình mặc định
 
-Các con số dưới đây nằm trong bảng cấu hình của ứng dụng, không viết cứng trong mã. Mỗi lần đổi cấu hình tạo một phiên bản mới, và mỗi kỳ đã chốt ghi phiên bản đã dùng.
+Các con số dưới đây không viết cứng trong mã. Điểm tối đa của từng tiêu chí chung nằm trong bảng `general_criteria`. Khung điểm của các nhóm được ghi trong từng danh mục. File mẫu để nhập danh mục ghi sẵn các khung điểm này. Các con số còn lại nằm trong bảng cấu hình. Mỗi lần đổi bảng cấu hình tạo một phiên bản mới, và mỗi kỳ đã chốt ghi phiên bản đã dùng.
 
 | Giá trị | Ý nghĩa | Căn cứ |
 |---|---|---|
@@ -32,7 +33,7 @@ Các con số dưới đây nằm trong bảng cấu hình của ứng dụng, k
 | Ngày 15/12 | Mốc chốt năm, việc có hạn sau ngày này tính vào năm sau | Khoản 2 Điều 19, mục 2 Chương VII của sổ tay |
 | 07 ngày làm việc | Hạn giải quyết kiến nghị | Điều 22 |
 | 100, 200, 300, 400, 500 điểm | Khung điểm của nhóm 1 đến nhóm 5 trong danh mục | Mục III Chương II của sổ tay |
-| 50 ký tự | Độ dài tối thiểu của lý do khi báo không làm được, yêu cầu làm lại, xác nhận lý do khách quan, giao việc ngoài danh mục, giữ người làm, từ chối đề xuất hay sửa điểm | Lựa chọn của ứng dụng, không có trong văn bản |
+| 50 ký tự | Độ dài tối thiểu của mọi lý do và nội dung trả lời mà người dùng phải ghi. Ví dụ, lý do yêu cầu làm lại, lý do chấm điểm đ, e ở mức 50%, lý do trả lại danh mục và nội dung trả lời kiến nghị | Lựa chọn của ứng dụng, không có trong văn bản |
 
 ## Cách hiểu ở những chỗ văn bản chưa rõ
 
@@ -67,13 +68,15 @@ Các con số dưới đây nằm trong bảng cấu hình của ứng dụng, k
 29. **Cơ quan tham mưu về tổ chức, cán bộ.** Khoản 2 Điều 13 giao việc tổng hợp danh mục sản phẩm cho cơ quan tham mưu về tổ chức, cán bộ của cơ quan quản lý công chức. Điểm d khoản 1 Điều 21 giao việc đề xuất mức xếp loại của người đứng đầu cơ quan cho cơ quan tham mưu của cấp có thẩm quyền xếp loại. Trong ứng dụng, cơ quan quản lý chỉ có người đứng đầu, như cách hiểu 22. Do đó, người có role `kpi.to-chuc-can-bo` của cơ quan làm cả hai việc này. Danh mục được trình thẳng người đứng đầu cơ quan quản lý để phê duyệt hoặc trả lại.
 30. **Danh sách công khai.** Điểm đ khoản 1 và điểm đ khoản 2 Điều 21 yêu cầu thông báo công khai kết quả xếp loại trong cơ quan, ưu tiên trên môi trường điện tử. Văn bản không nói danh sách công khai gồm những gì. Ứng dụng công khai họ tên, chức vụ, đơn vị, mức xếp loại và số quyết định cho mọi công chức trong cơ quan. Điểm không được công khai.
 31. **Điểm do người đánh giá sửa trên phiếu Mẫu số 01.** Mẫu số 01 chỉ có cột điểm tự chấm, như cách hiểu 5. Phiếu PDF giữ điểm tự chấm ở cột (4). Điểm đã sửa và lý do được in ở mục II.6, sau ý kiến nhận xét của người đánh giá. Điểm tiêu chí chung ở mục II.1 tính theo điểm đã sửa.
+32. **Hệ số của công việc ngoài danh mục.** Mục 2 Chương V của sổ tay cho giao nhiệm vụ chưa có trong danh mục đã phê duyệt và theo dõi như nhiệm vụ trong danh mục. Đến kỳ rà soát, nhiệm vụ này được đề xuất bổ sung vào danh mục. Sổ tay không nói hệ số của nhiệm vụ trong thời gian chờ bổ sung. Do đó, người giao ghi một hệ số tạm kèm lý do giao ngoài danh mục.
+33. **Công việc bổ trợ quy đổi theo giờ.** Mục 2 Chương V của sổ tay cho giao công việc bổ trợ thực hiện độc lập và tính hệ số quy đổi theo số giờ thực hiện khi so sánh với sản phẩm chuẩn. Sổ tay không nói cách so sánh. Ứng dụng ghi số giờ làm một sản phẩm chuẩn trong danh mục. Hệ số bằng số giờ của công việc chia cho số giờ này, làm tròn 1 chữ số thập phân và không nhỏ hơn 0,1.
 
 ## Phần chỉ mô phỏng
 
-- Đồng bộ kết quả lên Cơ sở dữ liệu quốc gia về cán bộ, công chức, viên chức (điểm d khoản 1 Điều 26 Nghị định 335/2025/NĐ-CP). Ứng dụng chuẩn bị dữ liệu theo các trường của mục VI.3 Phụ lục Nghị định 27/2026/NĐ-CP nhưng không gửi đi.
+- Đồng bộ kết quả lên Cơ sở dữ liệu quốc gia về cán bộ, công chức, viên chức (điểm d khoản 1 Điều 26 Nghị định 335/2025/NĐ-CP). Ứng dụng lưu đủ dữ liệu cho các trường ở mục VI.3 Phụ lục Nghị định 27/2026/NĐ-CP, như bảng ở cuối trang, nhưng chưa gửi đi.
 - Kết nối với phần mềm quản lý văn bản và giao nhiệm vụ.
 - Chữ ký số chuyên dùng công vụ. Mục 2 Chương VIII của sổ tay cho phép thay bằng nhật ký phê duyệt. Ứng dụng dùng audit log của SaigonOS.
-- Đánh giá, xếp loại tổ chức (Chương II Nghị định). Ứng dụng chỉ nhận mức xếp loại của tổ chức do người dùng nhập, để áp dụng khoản 6 Điều 20.
+- Đánh giá, xếp loại tổ chức (Chương II Nghị định). Ứng dụng chỉ nhận mức xếp loại của tổ chức do tổ chức cán bộ nhập qua API, ở bảng `org_ratings`, để áp dụng khoản 6 Điều 20.
 - Ý kiến của cấp ủy và biên bản họp xếp loại (Điều 21). Ứng dụng chỉ lưu file được tải lên.
 
 ## Trường dữ liệu theo Nghị định 27/2026/NĐ-CP
@@ -84,7 +87,7 @@ Các con số dưới đây nằm trong bảng cấu hình của ứng dụng, k
 |---|---|---|
 | Từ ngày, tháng, năm | Ngày đầu của kỳ (`periods.due_from`) | Ngày đầu của kỳ sớm nhất trong năm có kết quả |
 | Đến ngày, tháng, năm | Ngày cuối của kỳ (`periods.due_to`) | Ngày cuối của kỳ muộn nhất trong năm có kết quả |
-| Kết quả đánh giá | Điểm của kỳ đã chốt (`period_results.total`) | Điểm trung bình các kỳ đã chốt (`annual_ratings.average`) |
+| Kết quả đánh giá | Điểm của kỳ đã chốt theo phiên bản kết quả mới nhất (`current_results.total`) | Điểm trung bình các kỳ đã chốt (`annual_ratings.average`) |
 | Năm xếp loại chất lượng | Không có | `annual_ratings.year` |
 | Mức xếp loại chất lượng | Không có | `annual_ratings.level` của phiên bản mới nhất |
 | Quyết định công nhận kết quả đánh giá, xếp loại chất lượng | Không có | Số và ngày ký của quyết định (`annual_ratings.decision_number`, `annual_ratings.decision_date`) |
