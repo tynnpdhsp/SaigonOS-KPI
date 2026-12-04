@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 const OUTPUT = "DEPENDENCIES.md";
 const TAG = ["SPDX", "License", "Identifier"].join("-");
-const LIBRARY_LICENSES = ["0BSD", "Apache-2.0", "BlueOak-1.0.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MIT"];
+const LIBRARY_LICENSES = ["0BSD", "Apache-2.0", "BlueOak-1.0.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MIT", "OFL-1.1"];
 const TOOL_LICENSES = [...LIBRARY_LICENSES, "CC-BY-SA-4.0", "CC0-1.0", "GPL-3.0-or-later", "MPL-2.0"];
 const DESCRIPTIONS: Record<string, string> = {
   "@ant-design/icons": "Biểu tượng dạng nét của Ant Design",
+  "@expo-google-fonts/tinos":
+    "Phông chữ Tinos của phiếu PDF Mẫu 01 và Mẫu 02, đủ chữ tiếng Việt, cùng độ rộng chữ với Times New Roman",
   "@types/node": "Khai báo kiểu cho các API của Node.js",
   "@types/pdfmake": "Khai báo kiểu cho thư viện pdfmake",
   "@types/pg": "Khai báo kiểu cho thư viện pg",
@@ -26,18 +28,6 @@ const DESCRIPTIONS: Record<string, string> = {
   vite: "Build giao diện ra thư mục ui",
   "write-excel-file": "Tạo file Excel mẫu của danh mục sản phẩm để người dùng tải về",
 };
-
-const FONTS = [
-  {
-    name: "Tinos",
-    version: "1.33",
-    license: "OFL-1.1",
-    files: ["Tinos-Regular.ttf", "Tinos-Bold.ttf", "Tinos-Italic.ttf"],
-    description: "Phông chữ có chân của file PDF Mẫu 01 và Mẫu 02, đủ chữ tiếng Việt, cùng độ rộng chữ với Times New Roman",
-    source: "https://github.com/notofonts/noto-fonts/tree/main/hinted/ttf/Tinos",
-  },
-];
-const FONT_FOLDER = "web/public/fonts";
 
 const PIP_TOOLS = [
   {
@@ -139,19 +129,6 @@ for (const tool of PIP_TOOLS) {
   tools.push({ name, version, license, description, source: `https://pypi.org/project/${name}/${version}/` });
 }
 
-for (const font of FONTS) {
-  for (const file of font.files) {
-    if (!existsSync(`${FONT_FOLDER}/${file}`)) {
-      errors.push(`Thiếu file phông ${FONT_FOLDER}/${file}.`);
-    }
-  }
-}
-const fontTable = [
-  "| Phông chữ | Phiên bản | Giấy phép | File | Mô tả | Nguồn |",
-  "|---|---|---|---|---|---|",
-  ...FONTS.map((font) => `| ${font.name} | ${font.version} | ${font.license} | ${font.files.join(", ")} | ${font.description} | ${font.source} |`),
-].join("\n");
-
 const extra = TOOL_LICENSES.filter((license) => !LIBRARY_LICENSES.includes(license));
 const toolRule =
   extra.length > 0
@@ -172,12 +149,6 @@ ${
     : "Ứng dụng chưa dùng thư viện nào."
 }
 
-## Phông chữ đi kèm ứng dụng
-
-File phông nằm ở \`${FONT_FOLDER}/\` và được giữ nguyên như bản gốc. Giao diện tải phông khi tạo file PDF.
-
-${fontTable}
-
 ## Công cụ phát triển
 
 Các công cụ này chỉ dùng khi phát triển và khi chạy CI. Chúng không được cài đặt cùng ứng dụng. Bảng liệt kê công cụ khai báo trực tiếp trong \`package.json\` và công cụ ${list(PIP_TOOLS.map((tool) => `\`${tool.name}\``))} được cài bằng pip. Phụ thuộc gián tiếp của các công cụ npm nằm trong \`package-lock.json\`.
@@ -189,7 +160,7 @@ ${table("Công cụ", tools)}
 - Mỗi thư viện và công cụ giữ nguyên giấy phép gốc.
 - Thư viện đi kèm ứng dụng chỉ được dùng các giấy phép ${list(LIBRARY_LICENSES)}.
 - ${toolRule}
-- Phông chữ đi kèm ứng dụng dùng giấy phép ${list([...new Set(FONTS.map((font) => font.license))])}, cho phép đóng gói cùng phần mềm. Toàn văn giấy phép nằm ở thư mục \`LICENSES\`.
+- Giấy phép OFL-1.1 chỉ được dùng cho phông chữ. Giấy phép này cho phép đóng gói phông chữ cùng phần mềm.
 - Lệnh \`npm run deps -- --check\` báo lỗi khi gặp giấy phép khác, khi thư viện khai báo trực tiếp chưa có mô tả hoặc khi file này lệch với lock file. Lệnh cũng báo lỗi khi CI hoặc CONTRIBUTING.md cài ${list(PIP_TOOLS.map((tool) => `\`${tool.name}\``))} khác phiên bản trong bảng.
 - Ứng dụng không sao chép và không sửa mã nguồn của dự án khác.
 `;

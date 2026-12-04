@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+import bold from "@expo-google-fonts/tinos/700Bold/Tinos_700Bold.ttf?url";
+import normal from "@expo-google-fonts/tinos/400Regular/Tinos_400Regular.ttf?url";
+import italics from "@expo-google-fonts/tinos/400Regular_Italic/Tinos_400Regular_Italic.ttf?url";
 import type { TDocumentDefinitions } from "pdfmake/interfaces.js";
 import {
   annualForm,
   FONT,
-  FONT_FILES,
   FORM_READERS,
   formFileName,
   monthlyForm,
@@ -25,14 +27,9 @@ let engine: Promise<Engine> | undefined;
 function loadEngine(): Promise<Engine> {
   engine ??= import("pdfmake").then((module) => {
     const pdfMake = (module as Engine & { default?: Engine }).default ?? module;
-    const folder = new URL(`${import.meta.env.BASE_URL}fonts/`, window.location.origin).href;
+    const url = (path: string) => new URL(path, window.location.origin).href;
     pdfMake.setFonts({
-      [FONT]: {
-        normal: folder + FONT_FILES.normal,
-        bold: folder + FONT_FILES.bold,
-        italics: folder + FONT_FILES.italics,
-        bolditalics: folder + FONT_FILES.bold,
-      },
+      [FONT]: { normal: url(normal), bold: url(bold), italics: url(italics), bolditalics: url(bold) },
     });
     return pdfMake;
   });

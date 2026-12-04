@@ -1,6 +1,6 @@
 {
   "name": "saigonos-kpi",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -28,6 +28,7 @@
   },
   "dependencies": {
     "@ant-design/icons": "6.3.4",
+    "@expo-google-fonts/tinos": "0.4.2",
     "antd": "6.7.2",
     "centrifuge": "5.8.0",
     "dayjs": "1.11.23",

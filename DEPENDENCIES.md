@@ -22,6 +22,7 @@ Các thư viện này được npm tải về và đóng gói vào giao diện k
 | @babel/runtime | 8.1.4 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@babel/runtime/v/8.1.4 |
 | @emotion/hash | 0.8.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@emotion/hash/v/0.8.0 |
 | @emotion/unitless | 0.7.5 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@emotion/unitless/v/0.7.5 |
+| @expo-google-fonts/tinos | 0.4.2 | MIT AND OFL-1.1 | Phông chữ Tinos của phiếu PDF Mẫu 01 và Mẫu 02, đủ chữ tiếng Việt, cùng độ rộng chữ với Times New Roman | https://www.npmjs.com/package/@expo-google-fonts/tinos/v/0.4.2 |
 | @noble/ciphers | 2.4.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@noble/ciphers/v/2.4.0 |
 | @noble/hashes | 2.4.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@noble/hashes/v/2.4.0 |
 | @pdfmake/svg-to-pdfkit | 0.2.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@pdfmake/svg-to-pdfkit/v/0.2.0 |
@@ -120,14 +121,6 @@ Các thư viện này được npm tải về và đóng gói vào giao diện k
 | write-excel-file | 4.1.1 | MIT | Tạo file Excel mẫu của danh mục sản phẩm để người dùng tải về | https://www.npmjs.com/package/write-excel-file/v/4.1.1 |
 | xmldoc | 2.0.3 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/xmldoc/v/2.0.3 |
 
-## Phông chữ đi kèm ứng dụng
-
-File phông nằm ở `web/public/fonts/` và được giữ nguyên như bản gốc. Giao diện tải phông khi tạo file PDF.
-
-| Phông chữ | Phiên bản | Giấy phép | File | Mô tả | Nguồn |
-|---|---|---|---|---|---|
-| Tinos | 1.33 | OFL-1.1 | Tinos-Regular.ttf, Tinos-Bold.ttf, Tinos-Italic.ttf | Phông chữ có chân của file PDF Mẫu 01 và Mẫu 02, đủ chữ tiếng Việt, cùng độ rộng chữ với Times New Roman | https://github.com/notofonts/noto-fonts/tree/main/hinted/ttf/Tinos |
-
 ## Công cụ phát triển
 
 Các công cụ này chỉ dùng khi phát triển và khi chạy CI. Chúng không được cài đặt cùng ứng dụng. Bảng liệt kê công cụ khai báo trực tiếp trong `package.json` và công cụ `reuse` được cài bằng pip. Phụ thuộc gián tiếp của các công cụ npm nằm trong `package-lock.json`.
@@ -147,8 +140,8 @@ Các công cụ này chỉ dùng khi phát triển và khi chạy CI. Chúng kh�
 ## Quy tắc về giấy phép
 
 - Mỗi thư viện và công cụ giữ nguyên giấy phép gốc.
-- Thư viện đi kèm ứng dụng chỉ được dùng các giấy phép 0BSD, Apache-2.0, BlueOak-1.0.0, BSD-2-Clause, BSD-3-Clause, ISC và MIT.
+- Thư viện đi kèm ứng dụng chỉ được dùng các giấy phép 0BSD, Apache-2.0, BlueOak-1.0.0, BSD-2-Clause, BSD-3-Clause, ISC, MIT và OFL-1.1.
 - Công cụ phát triển được dùng thêm CC-BY-SA-4.0, CC0-1.0, GPL-3.0-or-later và MPL-2.0. Các công cụ này không được phân phối cùng ứng dụng nên không ảnh hưởng đến giấy phép Apache-2.0 của ứng dụng.
-- Phông chữ đi kèm ứng dụng dùng giấy phép OFL-1.1, cho phép đóng gói cùng phần mềm. Toàn văn giấy phép nằm ở thư mục `LICENSES`.
+- Giấy phép OFL-1.1 chỉ được dùng cho phông chữ. Giấy phép này cho phép đóng gói phông chữ cùng phần mềm.
 - Lệnh `npm run deps -- --check` báo lỗi khi gặp giấy phép khác, khi thư viện khai báo trực tiếp chưa có mô tả hoặc khi file này lệch với lock file. Lệnh cũng báo lỗi khi CI hoặc CONTRIBUTING.md cài `reuse` khác phiên bản trong bảng.
 - Ứng dụng không sao chép và không sửa mã nguồn của dự án khác.

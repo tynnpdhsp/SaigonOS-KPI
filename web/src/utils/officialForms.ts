@@ -59,7 +59,11 @@ export interface AnnualDocument extends DocumentHeader {
 }
 
 export const FONT = "Tinos";
-export const FONT_FILES = { normal: "Tinos-Regular.ttf", bold: "Tinos-Bold.ttf", italics: "Tinos-Italic.ttf" };
+export const FONT_FILES = {
+  normal: "@expo-google-fonts/tinos/400Regular/Tinos_400Regular.ttf",
+  bold: "@expo-google-fonts/tinos/700Bold/Tinos_700Bold.ttf",
+  italics: "@expo-google-fonts/tinos/400Regular_Italic/Tinos_400Regular_Italic.ttf",
+};
 export const FORM_READERS = ["kpi.to-chuc-can-bo", "kpi.lanh-dao"];
 
 const ZONE = "Asia/Ho_Chi_Minh";

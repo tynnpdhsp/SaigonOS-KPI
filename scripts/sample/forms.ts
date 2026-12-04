@@ -13,7 +13,10 @@ import {
 } from "../../web/src/utils/officialForms.ts";
 import { fail } from "./live.ts";
 
-const FONTS = fileURLToPath(new URL("../../web/public/fonts/", import.meta.url));
+export function fontFiles(): typeof FONT_FILES {
+  const path = (file: string) => fileURLToPath(import.meta.resolve(file));
+  return { normal: path(FONT_FILES.normal), bold: path(FONT_FILES.bold), italics: path(FONT_FILES.italics) };
+}
 
 export type Render = (definition: TDocumentDefinitions) => Promise<Blob>;
 
@@ -26,16 +29,16 @@ export type Print = { printer: string; official: number } & ({ period: number } 
 
 export async function pdfRenderer(): Promise<Render> {
   let engine: typeof import("pdfmake");
+  let fonts: typeof FONT_FILES;
   try {
     engine = (await import("pdfmake")).default;
+    fonts = fontFiles();
   } catch {
     fail("Chưa cài đặt thư viện để in phiếu PDF. Hãy chạy npm ci trong thư mục của ứng dụng rồi chạy lại lệnh.");
   }
-  engine.setFonts({
-    [FONT]: { normal: FONTS + FONT_FILES.normal, bold: FONTS + FONT_FILES.bold, italics: FONTS + FONT_FILES.italics, bolditalics: FONTS + FONT_FILES.bold },
-  });
+  engine.setFonts({ [FONT]: { ...fonts, bolditalics: fonts.bold } });
   engine.setUrlAccessPolicy(() => false);
-  engine.setLocalAccessPolicy((path) => path.startsWith(FONTS));
+  engine.setLocalAccessPolicy((path) => Object.values(fonts).includes(path));
   return async (definition) => new Blob([new Uint8Array(await engine.createPdf(definition).getBuffer())], { type: "application/pdf" });
 }
 
