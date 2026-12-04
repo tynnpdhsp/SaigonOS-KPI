@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-import { FallOutlined, LineChartOutlined, RiseOutlined } from "@ant-design/icons";
 import { Col, Row, Skeleton, Table, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useDirectory } from "../app/directory";
@@ -133,8 +132,6 @@ export function MyScores({ go }: PageProps) {
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={8}>
           <StatCard
-            tone="primary"
-            icon={<LineChartOutlined />}
             label="Trung bình các kỳ đã chốt"
             value={
               <>
@@ -150,11 +147,11 @@ export function MyScores({ go }: PageProps) {
             footer={`${final.length} kỳ đã chốt`}
           />
         </Col>
-        <Col xs={12} xl={8}>
-          <StatCard tone="blue" icon={<RiseOutlined />} label="Tháng cao nhất" value={points(best?.total)} loading={loading} footer={best ? periodName(best.period) : "chưa có"} />
+        <Col xs={24} sm={12} xl={8}>
+          <StatCard label="Tháng cao nhất" value={points(best?.total)} loading={loading} footer={best ? periodName(best.period) : "chưa có"} />
         </Col>
-        <Col xs={12} xl={8}>
-          <StatCard tone="amber" icon={<FallOutlined />} label="Tháng thấp nhất" value={points(worst?.total)} loading={loading} footer={worst ? periodName(worst.period) : "chưa có"} />
+        <Col xs={24} sm={12} xl={8}>
+          <StatCard label="Tháng thấp nhất" value={points(worst?.total)} loading={loading} footer={worst ? periodName(worst.period) : "chưa có"} />
         </Col>
         <Col span={24}>
           <Panel title="Tổng điểm từng kỳ" extra={<span className="muted">Cột viền đứt là điểm tạm tính</span>}>

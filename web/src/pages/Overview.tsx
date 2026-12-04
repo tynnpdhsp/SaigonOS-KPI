@@ -1,21 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
-import {
-  CheckCircleOutlined,
-  ClockCircleOutlined,
-  ExclamationCircleOutlined,
-  FileTextOutlined,
-  LineChartOutlined,
-  TeamOutlined,
-} from "@ant-design/icons";
-import { Button, Col, Progress, Row, Table } from "antd";
+import { Button, Col, Row, Skeleton, Table } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useDirectory } from "../app/directory";
 import type { PageProps } from "../app/routes";
+import { FactStrip } from "../components/FactStrip";
 import { LoadError } from "../components/LoadError";
 import { PageHead } from "../components/PageHead";
 import { Panel } from "../components/Panel";
 import { PersonCell } from "../components/PersonCell";
-import { ScoreGauge } from "../components/ScoreGauge";
 import { StatCard } from "../components/StatCard";
 import { resultColumns } from "../components/tableColumns";
 import { emptyText } from "../components/tablePresets";
@@ -26,8 +18,7 @@ import { Strip } from "../components/Strip";
 import { countByStatus, ended, formStateOf, pendingPeriod, periodName } from "../model/status";
 import { ASSIGNMENT_FIELDS, type Assignment, type MonthlyForm, type Score } from "../model/types";
 import { get } from "../services/api";
-import { COLORS } from "../styles/theme";
-import { daysBetween, number, today } from "../utils/format";
+import { daysBetween, number, percent, points, today } from "../utils/format";
 
 const LIST_SIZE = 6;
 
@@ -96,7 +87,7 @@ export function Overview({ go }: PageProps) {
   return (
     <>
       <PageHead
-        title={`Xin chào, ${me.full_name}`}
+        title="Tổng quan"
         text={left > 0 ? `${periodName(current)} còn ${left} ngày nữa là hết kỳ.` : `Hôm nay là ngày cuối của ${periodName(current).toLowerCase()}.`}
       />
       {due && forms.data && (formStateOf(forms.data.own) === "none" || formStateOf(forms.data.own) === "draft") && (
@@ -111,10 +102,8 @@ export function Overview({ go }: PageProps) {
         </Strip>
       )}
       <Row gutter={[16, 16]}>
-        <Col xs={12} xl={6}>
+        <Col xs={24} sm={12} xl={6}>
           <StatCard
-            tone="blue"
-            icon={<FileTextOutlined />}
             label={`Công việc trong ${current.kind === "month" ? "tháng" : "quý"}`}
             value={mine.length}
             loading={loading}
@@ -122,21 +111,17 @@ export function Overview({ go }: PageProps) {
             onOpen={() => go("my-tasks")}
           />
         </Col>
-        <Col xs={12} xl={6}>
+        <Col xs={24} sm={12} xl={6}>
           <StatCard
-            tone="primary"
-            icon={<CheckCircleOutlined />}
             label="Đã duyệt"
             value={own.approved}
             loading={loading}
-            footer={<Progress percent={approvedShare} size="small" strokeColor={COLORS.primary} format={(value) => `${value}%`} />}
+            footer={`${approvedShare}% số công việc trong ${current.kind === "month" ? "tháng" : "quý"}`}
             onOpen={() => go("my-tasks?status=approved")}
           />
         </Col>
-        <Col xs={12} xl={6}>
+        <Col xs={24} sm={12} xl={6}>
           <StatCard
-            tone="amber"
-            icon={<ClockCircleOutlined />}
             label="Chờ duyệt"
             value={own.waiting}
             loading={loading}
@@ -144,10 +129,8 @@ export function Overview({ go }: PageProps) {
             onOpen={() => go("my-tasks?status=waiting")}
           />
         </Col>
-        <Col xs={12} xl={6}>
+        <Col xs={24} sm={12} xl={6}>
           <StatCard
-            tone="red"
-            icon={<ExclamationCircleOutlined />}
             label="Quá hạn"
             value={own.overdue}
             loading={loading}
@@ -155,7 +138,36 @@ export function Overview({ go }: PageProps) {
             onOpen={() => go("my-tasks?status=overdue")}
           />
         </Col>
-        <Col xs={24} xl={16}>
+        <Col span={24}>
+          <Panel
+            title="Điểm tạm tính của tôi"
+            extra={score?.result_points === null && !loading ? <span className="muted">Chưa đủ dữ liệu để tính điểm kết quả</span> : undefined}
+          >
+            {loading ? (
+              <Skeleton active title={false} paragraph={{ rows: 2 }} />
+            ) : (
+              <FactStrip
+                columns={6}
+                short
+                items={[
+                  { label: "Số lượng (a)", value: <span className="fact-number">{percent(score?.a)}</span> },
+                  { label: "Chất lượng (b)", value: <span className="fact-number">{percent(score?.b)}</span> },
+                  { label: "Tiến độ (c)", value: <span className="fact-number">{percent(score?.c)}</span> },
+                  {
+                    label: "Điểm kết quả",
+                    value: <span className="fact-number">{score?.result_points == null ? "–" : `${points(score.result_points)} / ${config.result_max}`}</span>,
+                  },
+                  {
+                    label: "Tiêu chí chung",
+                    value: <span className="fact-number">{score?.general_points == null ? "chưa chấm" : `${points(score.general_points)} / ${config.general_max}`}</span>,
+                  },
+                  { label: "Tổng tạm tính", value: <span className="fact-number">{points(score?.total)}</span> },
+                ]}
+              />
+            )}
+          </Panel>
+        </Col>
+        <Col span={24}>
           <Panel
             title={`Công việc cần chú ý, ${periodName(current).toLowerCase()}`}
             extra={
@@ -167,20 +179,13 @@ export function Overview({ go }: PageProps) {
             <TaskList tasks={byUrgency(mine, day).slice(0, LIST_SIZE)} loading={loading} />
           </Panel>
         </Col>
-        <Col xs={24} xl={8}>
-          <Panel title="Điểm tạm tính của tôi">
-            <ScoreGauge score={score} config={config} loading={loading} />
-          </Panel>
-        </Col>
       </Row>
       {heads && (
         <>
           <h2 className="group-title">{unit?.name ?? "Phòng"}</h2>
           <Row gutter={[16, 16]}>
-            <Col xs={12} xl={6}>
+            <Col xs={24} sm={12} xl={6}>
               <StatCard
-                tone="teal"
-                icon={<TeamOutlined />}
                 label="Công chức của phòng"
                 value={team.length}
                 loading={loading}
@@ -188,10 +193,8 @@ export function Overview({ go }: PageProps) {
                 onOpen={() => go("team-tasks")}
               />
             </Col>
-            <Col xs={12} xl={6}>
+            <Col xs={24} sm={12} xl={6}>
               <StatCard
-                tone="amber"
-                icon={<ClockCircleOutlined />}
                 label="Chờ trưởng phòng duyệt"
                 value={teamCount.waiting}
                 loading={loading}
@@ -199,10 +202,8 @@ export function Overview({ go }: PageProps) {
                 onOpen={() => go("team-tasks?status=waiting")}
               />
             </Col>
-            <Col xs={12} xl={6}>
+            <Col xs={24} sm={12} xl={6}>
               <StatCard
-                tone="red"
-                icon={<ExclamationCircleOutlined />}
                 label="Công việc quá hạn"
                 value={teamCount.overdue}
                 loading={loading}
@@ -210,10 +211,8 @@ export function Overview({ go }: PageProps) {
                 onOpen={() => go("team-tasks?status=overdue")}
               />
             </Col>
-            <Col xs={12} xl={6}>
+            <Col xs={24} sm={12} xl={6}>
               <StatCard
-                tone="blue"
-                icon={<LineChartOutlined />}
                 label="Kết quả trung bình"
                 value={number(average, 2)}
                 loading={loading}

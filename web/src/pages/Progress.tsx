@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { ClockCircleOutlined, ExclamationCircleOutlined, FileTextOutlined, WarningOutlined } from "@ant-design/icons";
+import { WarningOutlined } from "@ant-design/icons";
 import { Col, Row, Select, Table, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useState } from "react";
@@ -124,19 +124,17 @@ export function Progress({ go }: PageProps) {
         />
       </PageHead>
       <Row gutter={[16, 16]}>
-        <Col xs={12} xl={6}>
-          <StatCard tone="blue" icon={<FileTextOutlined />} label="Công việc đang làm" value={total("open_tasks")} loading={loading} footer={`${total("waiting")} công việc chờ duyệt`} />
+        <Col xs={24} sm={12} xl={6}>
+          <StatCard label="Công việc đang làm" value={total("open_tasks")} loading={loading} footer={`${total("waiting")} công việc chờ duyệt`} />
         </Col>
-        <Col xs={12} xl={6}>
-          <StatCard tone="amber" icon={<ClockCircleOutlined />} label="Hạn trong 3 ngày" value={total("due_soon")} loading={loading} footer="tính cả hôm nay" />
+        <Col xs={24} sm={12} xl={6}>
+          <StatCard label="Hạn trong 3 ngày" value={total("due_soon")} loading={loading} footer="tính cả hôm nay" />
         </Col>
-        <Col xs={12} xl={6}>
-          <StatCard tone="red" icon={<ExclamationCircleOutlined />} label="Trễ hạn, chưa xong" value={total("overdue")} loading={loading} footer="đã qua hạn, chưa báo xong" />
+        <Col xs={24} sm={12} xl={6}>
+          <StatCard label="Trễ hạn, chưa xong" value={total("overdue")} loading={loading} footer="đã qua hạn, chưa báo xong" />
         </Col>
-        <Col xs={12} xl={6}>
+        <Col xs={24} sm={12} xl={6}>
           <StatCard
-            tone="red"
-            icon={<WarningOutlined />}
             label={`Nguy cơ dưới ${config.pass_from} điểm`}
             value={risky}
             loading={loading}

@@ -7,9 +7,9 @@ export interface Fact {
   wide?: boolean;
 }
 
-export function FactStrip({ items, columns = 4 }: { items: Fact[]; columns?: number }) {
+export function FactStrip({ items, columns = 4, short }: { items: Fact[]; columns?: number; short?: boolean }) {
   return (
-    <dl className="fact-strip" style={{ "--fact-columns": columns } as CSSProperties}>
+    <dl className={short ? "fact-strip short" : "fact-strip"} style={{ "--fact-columns": columns } as CSSProperties}>
       {items.map((item) => (
         <div key={item.label} className={item.wide ? "wide" : undefined}>
           <dt>{item.label}</dt>

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-import { ClockCircleOutlined, ExclamationCircleOutlined, LineChartOutlined, TeamOutlined } from "@ant-design/icons";
 import { Col, Row, Select, Skeleton, Table } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useState } from "react";
@@ -122,40 +121,32 @@ export function Dashboard({ go }: PageProps) {
         <Row gutter={[16, 16]}>
           <Col xs={24} xl={12}>
             <Row gutter={[16, 16]} className="stat-grid">
-              <Col xs={12}>
+              <Col xs={24} sm={12}>
                 <StatCard
-                  tone="teal"
-                  icon={<TeamOutlined />}
                   label="Công chức"
                   value={number(summary?.officials ?? null, 0)}
                   loading={loading}
                   footer={unscored > 0 ? `${unscored} người chưa có điểm` : "tất cả đã có điểm"}
                 />
               </Col>
-              <Col xs={12}>
+              <Col xs={24} sm={12}>
                 <StatCard
-                  tone="primary"
-                  icon={<LineChartOutlined />}
                   label="Điểm trung bình"
                   value={points(summary?.average)}
                   loading={loading}
                   footer={state}
                 />
               </Col>
-              <Col xs={12}>
+              <Col xs={24} sm={12}>
                 <StatCard
-                  tone="amber"
-                  icon={<ClockCircleOutlined />}
                   label="Công việc trễ hạn"
                   value={percent(summary?.late_rate)}
                   loading={loading}
                   footer={`${number(summary?.late_tasks ?? null, 0)} trên ${number(summary?.tasks ?? null, 0)} công việc`}
                 />
               </Col>
-              <Col xs={12}>
+              <Col xs={24} sm={12}>
                 <StatCard
-                  tone="red"
-                  icon={<ExclamationCircleOutlined />}
                   label={`Dưới ${config.pass_from} điểm`}
                   value={number(summary?.below_pass ?? null, 0)}
                   loading={loading}
