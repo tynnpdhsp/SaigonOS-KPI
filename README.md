@@ -6,11 +6,11 @@ SaigonOS KPI là ứng dụng theo dõi, đánh giá kết quả thực hiện n
 ## Yêu cầu
 
 - SaigonOS 1.4.0 trở lên đang chạy, cài đặt theo trang [Cài đặt](https://github.com/tynnpdhsp/SaigonOS/blob/main/docs/install.md) của SaigonOS.
-- Node.js 24 trở lên để chạy lệnh tạo dữ liệu mẫu và khi phát triển ứng dụng.
+- Node.js 24 trở lên để build giao diện và chạy lệnh tạo dữ liệu mẫu. Trong môi trường conda `saigonos`, lệnh `conda install -c conda-forge nodejs=24` cài đặt Node.js.
 
 ## Cài đặt
 
-Các lệnh sau tải file release, kiểm tra mã băm rồi cài đặt ứng dụng. Các lệnh chạy trong môi trường conda `saigonos`:
+Các lệnh sau tải file release, kiểm tra mã băm, build giao diện rồi cài đặt ứng dụng. File release chỉ chứa mã nguồn, nên lệnh `npm ci` tải các thư viện của giao diện từ npm. Các lệnh chạy trong môi trường conda `saigonos`:
 
 ```bash
 curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v0.4.0/saigonos-kpi-0.4.0.tar.gz
@@ -18,10 +18,12 @@ curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v0.4.0/S
 sha256sum --check SHA256SUMS
 tar -xzf saigonos-kpi-0.4.0.tar.gz
 cd saigonos-kpi-0.4.0
+npm ci
+npm run build
 saigonos apply .
 ```
 
-Cũng có thể lấy mã nguồn bằng Git. Khi đó, giao diện phải được build bằng Node.js trước khi cài đặt:
+Cũng có thể lấy mã nguồn bằng Git:
 
 ```bash
 git clone https://github.com/tynnpdhsp/SaigonOS-KPI.git
