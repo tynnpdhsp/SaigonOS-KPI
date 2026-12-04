@@ -30,11 +30,11 @@ Lệnh `saigonos apply .` đọc bản khai báo `saigonos-app.json` rồi cài 
 Các lệnh sau tải file release, kiểm tra mã băm, build giao diện rồi cài đặt ứng dụng. File release chỉ chứa mã nguồn, nên lệnh `npm ci` tải các thư viện của giao diện từ npm. Các lệnh chạy trong môi trường conda `saigonos`:
 
 ```bash
-curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v0.4.0/saigonos-kpi-0.4.0.tar.gz
-curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v0.4.0/SHA256SUMS
+curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v1.0.0-rc.1/saigonos-kpi-1.0.0-rc.1.tar.gz
+curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v1.0.0-rc.1/SHA256SUMS
 sha256sum --check SHA256SUMS
-tar -xzf saigonos-kpi-0.4.0.tar.gz
-cd saigonos-kpi-0.4.0
+tar -xzf saigonos-kpi-1.0.0-rc.1.tar.gz
+cd saigonos-kpi-1.0.0-rc.1
 npm ci
 npm run build
 saigonos apply .
