@@ -28,7 +28,6 @@ export function MyAppeals({ go }: PageProps) {
     <>
       <PageHead
         title="Kiến nghị của tôi"
-        text="Kiến nghị về kết quả tháng đã khóa và xếp loại chất lượng năm đã có quyết định, theo Điều 22 Nghị định 335/2025/NĐ-CP."
       >
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setAsking(true)}>
           Gửi kiến nghị

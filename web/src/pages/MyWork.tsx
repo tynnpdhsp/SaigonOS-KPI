@@ -54,7 +54,6 @@ export function MyWork({ go }: PageProps) {
     <>
       <PageHead
         title="Công việc của tôi"
-        text="Công việc được giao, nhận thêm và đột xuất của từng kỳ đánh giá. Bấm vào một dòng để báo cáo kết quả."
       >
         <PeriodSelect value={periodId} onChange={(id) => setPeriodParam(String(id))} />
         {period?.status === "open" && (

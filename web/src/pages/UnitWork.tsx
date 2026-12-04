@@ -117,11 +117,7 @@ export function UnitWork({ go }: PageProps) {
     <>
       <PageHead
         title={teamLabel(directory)}
-        text={
-          teamLabel(directory) === "Công việc của phòng"
-            ? `Công việc của công chức thuộc ${unit?.name ?? "phòng"}, theo từng kỳ đánh giá.`
-            : "Công việc của những người bạn đánh giá theo Điều 10 Nghị định 335/2025/NĐ-CP."
-        }
+        text={teamLabel(directory) === "Công việc của phòng" ? unit?.name : undefined}
       >
         <Select
           allowClear

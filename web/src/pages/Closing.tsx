@@ -145,7 +145,6 @@ export function Closing({ go }: PageProps) {
     <>
       <PageHead
         title={`Tổng hợp và khóa kết quả ${periods.at(-1)?.kind === "quarter" ? "quý" : "tháng"}`}
-        text="Kết quả được khóa khi mọi công việc đã có quyết định và mọi phiếu đã được xác nhận. Sau đó trình duyệt in phiếu Mẫu 01 của từng công chức."
       >
         <PeriodSelect value={periodId} onChange={(id) => setPeriodParam(String(id))} />
       </PageHead>

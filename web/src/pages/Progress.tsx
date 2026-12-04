@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { ClockCircleOutlined, ExclamationCircleOutlined, FileTextOutlined, WarningOutlined } from "@ant-design/icons";
+import { WarningOutlined } from "@ant-design/icons";
 import { Col, Row, Select, Table, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useState } from "react";
@@ -102,7 +102,6 @@ export function Progress({ go }: PageProps) {
     <>
       <PageHead
         title="Theo dõi tiến độ"
-        text="Tiến độ công việc và điểm dự báo của kỳ chưa tổng hợp và khóa."
       >
         {(personnel || leader) && (
           <Select
@@ -124,19 +123,17 @@ export function Progress({ go }: PageProps) {
         />
       </PageHead>
       <Row gutter={[16, 16]}>
-        <Col xs={12} xl={6}>
-          <StatCard tone="blue" icon={<FileTextOutlined />} label="Công việc đang làm" value={total("open_tasks")} loading={loading} footer={`${total("waiting")} công việc chờ duyệt`} />
+        <Col xs={24} sm={12} xl={6}>
+          <StatCard label="Công việc đang làm" value={total("open_tasks")} loading={loading} footer={`${total("waiting")} công việc chờ duyệt`} />
         </Col>
-        <Col xs={12} xl={6}>
-          <StatCard tone="amber" icon={<ClockCircleOutlined />} label="Hạn trong 3 ngày" value={total("due_soon")} loading={loading} footer="tính cả hôm nay" />
+        <Col xs={24} sm={12} xl={6}>
+          <StatCard label="Hạn trong 3 ngày" value={total("due_soon")} loading={loading} footer="tính cả hôm nay" />
         </Col>
-        <Col xs={12} xl={6}>
-          <StatCard tone="red" icon={<ExclamationCircleOutlined />} label="Trễ hạn, chưa xong" value={total("overdue")} loading={loading} footer="đã qua hạn, chưa báo xong" />
+        <Col xs={24} sm={12} xl={6}>
+          <StatCard label="Trễ hạn, chưa xong" value={total("overdue")} loading={loading} footer="đã qua hạn, chưa báo xong" />
         </Col>
-        <Col xs={12} xl={6}>
+        <Col xs={24} sm={12} xl={6}>
           <StatCard
-            tone="red"
-            icon={<WarningOutlined />}
             label={`Nguy cơ dưới ${config.pass_from} điểm`}
             value={risky}
             loading={loading}
@@ -147,7 +144,7 @@ export function Progress({ go }: PageProps) {
           <Strip>Điểm dự báo tính như kỳ kết thúc hôm nay, chỉ xét công việc đã có kết quả và công việc quá hạn chưa xong.</Strip>
         </Col>
         <Col span={24}>
-          <Panel title={period ? periodName(period) : "Không có kỳ đang mở"} extra={<span className="muted">Bấm vào một người để xem công việc</span>} flush>
+          <Panel title={period ? periodName(period) : "Không có kỳ đang mở"} flush>
             <Table
               rowKey="official_id"
               loading={loading}

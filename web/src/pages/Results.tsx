@@ -135,7 +135,6 @@ export function Results(_: PageProps) {
     <>
       <PageHead
         title="Tổng hợp kết quả"
-        text="Trung bình các kỳ đã chốt theo khoản 3 Điều 17 Nghị định 335/2025/NĐ-CP."
       >
         {everyone && (
           <Select

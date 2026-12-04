@@ -97,7 +97,6 @@ export function Catalogs({ go }: PageProps) {
     <>
       <PageHead
         title="Danh mục sản phẩm"
-        text="Tổ chức cán bộ lập danh mục sản phẩm và hệ số quy đổi rồi trình người đứng đầu cơ quan quản lý phê duyệt (khoản 2 Điều 13)."
       >
         {personnel && (
           <Button

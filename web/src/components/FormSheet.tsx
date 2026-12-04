@@ -6,7 +6,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { useDirectory } from "../app/directory";
 import { evaluatorOf, nameOf } from "../app/people";
 import { useLoad } from "../hooks/useLoad";
-import { ended, FORM_STATE, formStateOf, LEVELS, levelOf, periodLong, periodName, STATUS } from "../model/status";
+import { ended, formStateOf, LEVELS, levelOf, periodLong, periodName, STATUS } from "../model/status";
 import type {
   Assignment,
   Criterion,
@@ -441,9 +441,7 @@ export function FormSheet({ period, official, mode, go }: Props) {
       {appealLink}
       <Panel
         title={
-          <span>
-            Phiếu theo dõi, đánh giá công chức <Tag color={FORM_STATE[state].color}>{FORM_STATE[state].label}</Tag>
-          </span>
+          "Phiếu theo dõi, đánh giá công chức"
         }
         extra={<span className="muted">Mẫu số 01, Phụ lục II Nghị định 335/2025/NĐ-CP</span>}
       >
@@ -698,9 +696,6 @@ export function FormSheet({ period, official, mode, go }: Props) {
             )}
           </div>
         </Panel>
-      )}
-      {mode === "self" && me.id === official.id && state === "confirmed" && open && (
-        <Strip>Kết quả của kỳ được tổng hợp và khóa khi tổ chức cán bộ tổng hợp cả cơ quan. Bạn sẽ nhận thông báo lúc đó.</Strip>
       )}
     </div>
   );
