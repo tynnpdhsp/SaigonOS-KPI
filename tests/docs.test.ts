@@ -45,6 +45,16 @@ test("links between pages point to files of the repo", () => {
   }
 });
 
+test("the dependency list names each library version once", () => {
+  const rows = tableRows("DEPENDENCIES.md").filter((cells) => cells[1] !== "Phiên bản");
+  const keys = rows.map((cells) => `${cells[0]} ${cells[1]}`);
+  assert.ok(keys.length > 0);
+  assert.deepEqual(
+    keys.filter((key, index) => keys.indexOf(key) !== index),
+    [],
+  );
+});
+
 test("every default of the configuration has an article in the legal basis page", async () => {
   const db = await TestDatabase.create();
   try {

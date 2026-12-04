@@ -20,8 +20,6 @@ Các thư viện này được npm tải về và đóng gói vào giao diện k
 | @ant-design/react-slick | 2.0.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@ant-design/react-slick/v/2.0.0 |
 | @babel/runtime | 7.29.16 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@babel/runtime/v/7.29.16 |
 | @babel/runtime | 8.1.4 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@babel/runtime/v/8.1.4 |
-| @babel/runtime | 8.1.4 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@babel/runtime/v/8.1.4 |
-| @babel/runtime | 8.1.4 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@babel/runtime/v/8.1.4 |
 | @emotion/hash | 0.8.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@emotion/hash/v/0.8.0 |
 | @emotion/unitless | 0.7.5 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@emotion/unitless/v/0.7.5 |
 | @noble/ciphers | 2.4.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/@noble/ciphers/v/2.4.0 |

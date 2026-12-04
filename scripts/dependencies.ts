@@ -104,7 +104,12 @@ for (const [path, entry] of Object.entries(lock.packages)) {
   }
   const row = { name, version, license, description: description ?? "" };
   if (!entry.dev) {
-    libraries.push(row);
+    const same = libraries.find((other) => other.name === name && other.version === version);
+    if (!same) {
+      libraries.push(row);
+    } else if (isDirect) {
+      same.description = row.description;
+    }
   } else if (isDirect) {
     tools.push(row);
   }
