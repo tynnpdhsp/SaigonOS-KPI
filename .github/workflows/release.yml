@@ -49,16 +49,11 @@ jobs:
           npm test
       - name: Kiểm tra tag khớp phiên bản và lấy release notes từ CHANGELOG
         run: node scripts/release-notes.ts "$TAG" > "$RUNNER_TEMP/notes.md"
-      - name: Build giao diện
-        run: npm run build
-      - name: Đóng gói mã nguồn kèm giao diện đã build
+      - name: Đóng gói mã nguồn
         run: |
           prefix="saigonos-kpi-${TAG#v}"
           mkdir dist
-          git archive --format=tar --prefix="${prefix}/" -o "dist/${prefix}.tar" "$TAG"
-          tar --append --file="dist/${prefix}.tar" --sort=name --owner=0 --group=0 --numeric-owner \
-            --mtime="@$(git log -1 --format=%ct "$TAG")" --transform="s,^ui,${prefix}/ui," ui
-          gzip -n "dist/${prefix}.tar"
+          git archive --format=tar.gz --prefix="${prefix}/" -o "dist/${prefix}.tar.gz" "$TAG"
           cd dist && sha256sum "${prefix}.tar.gz" > SHA256SUMS
       - name: Tạo draft release
         run: |
