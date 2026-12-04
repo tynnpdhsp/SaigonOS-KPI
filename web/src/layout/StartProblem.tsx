@@ -4,11 +4,21 @@ import { Button, Result } from "antd";
 import { logout, username } from "../services/auth";
 
 interface Props {
-  kind: "role" | "unlinked" | "error";
+  kind: "insecure" | "role" | "unlinked" | "error";
   message?: string;
 }
 
 export function StartProblem({ kind, message }: Props) {
+  if (kind === "insecure") {
+    return (
+      <Result
+        className="start-problem"
+        icon={<WarningOutlined />}
+        title="Chưa đăng nhập được qua địa chỉ này"
+        subTitle="Trình duyệt chỉ cho đăng nhập khi trang được mở bằng địa chỉ https:// hoặc bằng địa chỉ localhost. Hãy mở ứng dụng bằng địa chỉ https:// của hệ thống. Nếu hệ thống chưa có địa chỉ này, hãy báo người quản trị."
+      />
+    );
+  }
   const account = username();
   const other = (
     <Button type="primary" onClick={logout} key="other">
