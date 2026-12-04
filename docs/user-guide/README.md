@@ -32,6 +32,7 @@ Mỗi trang hướng dẫn dưới đây gồm mục đích và hạn xử lý, 
 
 | Thông báo | Cách xử lý |
 |---|---|
+| Chưa đăng nhập được qua địa chỉ này | Trang được mở bằng địa chỉ http:// của một máy khác. Mở ứng dụng bằng địa chỉ https:// của hệ thống. Nếu hệ thống chưa có địa chỉ này thì báo người quản trị |
 | Phiên đăng nhập đã kết thúc | Phiên đã hết hạn hoặc tài khoản bị khóa. Bấm Đăng nhập lại. Nếu vẫn không đăng nhập được thì báo người quản trị |
 | Tài khoản chưa được cấp quyền dùng ứng dụng | Tài khoản chưa có role nào của ứng dụng. Đề nghị người quản trị cấp role theo bảng trên rồi đăng nhập lại |
 | Tài khoản chưa gắn với hồ sơ công chức | Tài khoản đã có role nhưng chưa gắn với hồ sơ công chức. Báo tổ chức cán bộ để gắn tài khoản với hồ sơ |

@@ -52,6 +52,14 @@ saigonos apply .
 
 Giao diện nằm ở địa chỉ `/apps/kpi/`. API của ứng dụng nằm ở địa chỉ `/apps/kpi/api/`. Để địa chỉ gốc của hệ thống mở thẳng ứng dụng, chạy `saigonos init --default-app kpi` rồi `saigonos up`.
 
+Trình duyệt chỉ cho đăng nhập khi giao diện được mở qua HTTPS hoặc qua địa chỉ localhost. Để mở giao diện từ máy khác, triển khai SaigonOS với HTTPS theo trang [Triển khai lên máy chủ](https://github.com/tynnpdhsp/SaigonOS/blob/main/docs/admin/deploy.md) của SaigonOS. Khi chưa có HTTPS, giữ địa chỉ mặc định `http://localhost:9080` của SaigonOS và tạo SSH tunnel từ máy đang dùng, với `ubuntu@dx.example.com` là tài khoản SSH và địa chỉ của máy cài đặt:
+
+```bash
+ssh -L 9080:127.0.0.1:9080 ubuntu@dx.example.com
+```
+
+Sau đó mở http://localhost:9080/apps/kpi/ trên máy đang dùng.
+
 ## Dữ liệu mẫu
 
 Lệnh sau tạo một sở giả định có 30 công chức, dữ liệu từ tháng 1 tới tháng hiện tại và tài khoản Keycloak cho từng người. Các lệnh chạy trong thư mục của ứng dụng. Lệnh `npm ci` cài thư viện. Lệnh `npm run sample-data` tạo dữ liệu và in tài khoản kèm mật khẩu:
