@@ -19,7 +19,7 @@ Khi nhận được tag mới, CI thực hiện các bước sau:
 
 - Kiểm tra tag nằm trên `main`, rồi chạy lại các kiểm tra và unit test.
 - Kiểm tra tag khớp phiên bản trong `package.json`, `package-lock.json` và `saigonos-app.json`, rồi lấy release notes từ mục của phiên bản trong CHANGELOG.md.
-- Build giao diện, rồi đóng gói `saigonos-kpi-X.Y.Z.tar.gz` gồm mã nguồn của tag và thư mục `ui` vừa build, kèm file `SHA256SUMS`.
+- Đóng gói mã nguồn của tag thành `saigonos-kpi-X.Y.Z.tar.gz` bằng `git archive`, kèm file `SHA256SUMS`. Gói chỉ chứa mã nguồn của repo. Giao diện được build trên máy cài đặt.
 - Tạo draft release, đính kèm hai file trên rồi công bố release.
 
 Release sau khi công bố sẽ không thể chỉnh sửa. Do đó, chỉ push tag khi CI trên `main` đã chạy thành công.

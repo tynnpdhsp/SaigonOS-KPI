@@ -60,7 +60,7 @@ export function Progress({ go }: PageProps) {
     {
       title: "Công chức",
       key: "person",
-      width: 300,
+      width: 255,
       render: (_, row) => <PersonCell official={officials.get(row.official_id)} />,
     },
     {
@@ -152,7 +152,7 @@ export function Progress({ go }: PageProps) {
               columns={columns}
               pagination={pagination("công chức")}
               locale={emptyText("Không có công chức nào")}
-              scroll={{ x: 1095 }}
+              scroll={{ x: 1050 }}
               rowClassName={(row) => (row.at_risk ? "clickable needs-me" : "clickable")}
               onRow={(row) => ({ onClick: () => setOpened(row.official_id) })}
             />

@@ -82,6 +82,7 @@ export function MyWork({ go }: PageProps) {
               loading={tasks.loading}
               dataSource={shown}
               columns={taskColumns({ day })}
+              tableLayout="fixed"
               pagination={pagination("công việc")}
               locale={emptyText(
                 status === "all" ? "Không có công việc nào trong kỳ này" : "Không có công việc ở trạng thái này",

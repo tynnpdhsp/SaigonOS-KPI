@@ -84,7 +84,7 @@ export function UnitWork({ go }: PageProps) {
     {
       title: "Thao tác",
       key: "action",
-      width: 130,
+      width: 110,
       align: "center",
       render: (_, task) => {
         if (task.stage === "draft" && task.assigned_by === me.id) {
@@ -173,7 +173,8 @@ export function UnitWork({ go }: PageProps) {
               locale={emptyText(
                 status === "all" ? "Không có công việc nào trong kỳ này" : "Không có công việc ở trạng thái này",
               )}
-              scroll={{ x: 1380 }}
+              scroll={{ x: 1060 }}
+              tableLayout="fixed"
               rowClassName={(task) => (waiting(task) ? "clickable needs-me" : "clickable")}
               onRow={(task) => ({ onClick: () => go(`tasks/${task.id}`) })}
             />

@@ -3,25 +3,44 @@
 
 SaigonOS KPI là ứng dụng theo dõi, đánh giá kết quả thực hiện nhiệm vụ của công chức hằng tháng theo Nghị định 335/2025/NĐ-CP. Ứng dụng chạy trên [SaigonOS](https://github.com/tynnpdhsp/SaigonOS) và được cài đặt bằng lệnh `saigonos apply`.
 
+![Bảng điều khiển của ứng dụng trên dữ liệu mẫu](docs/images/dashboard.png)
+
+## Kiến trúc
+
+Ứng dụng không có backend riêng. Các phần của ứng dụng chạy trên những thành phần có sẵn của SaigonOS:
+
+| Phần của ứng dụng | Mã nguồn | Thành phần của SaigonOS |
+|---|---|---|
+| Dữ liệu, cách tính điểm, Row-Level Security (RLS) | [database](database) | PostgreSQL, PostgREST tạo REST API tại `/apps/kpi/api/` |
+| Quy trình giao việc, kiến nghị và hẹn giờ nhắc việc | [processes](processes) | Operaton |
+| Giao diện viết bằng React và Ant Design | [web](web) | Service `core` phục vụ bản build tại `/apps/kpi/` |
+| Role, luật truy cập API, chốt số liệu theo tháng | [saigonos-app.json](saigonos-app.json) | Keycloak, APISIX, OPA, hồ dữ liệu |
+| File sản phẩm, phiếu PDF Mẫu số 01 và Mẫu số 02 | [web/src/services](web/src/services) | Kho file SeaweedFS, quét mã độc bằng ClamAV |
+| Thông báo và cập nhật tức thời | [database](database) | Telegram, email và Centrifugo qua service `core` |
+
+Lệnh `saigonos apply .` đọc bản khai báo `saigonos-app.json` rồi cài đặt từng phần vào lõi. Lệnh tạo schema `kpi` và chạy các file SQL. Sau đó, lệnh tạo realm role và client trên Keycloak, tạo route trên APISIX và triển khai các file BPMN lên Operaton. Các thành phần của lõi được trình bày ở [README của SaigonOS](https://github.com/tynnpdhsp/SaigonOS#thành-phần).
+
 ## Yêu cầu
 
-- SaigonOS 1.4.0 trở lên đang chạy, cài đặt theo trang [Cài đặt](https://github.com/tynnpdhsp/SaigonOS/blob/main/docs/install.md) của SaigonOS.
-- Node.js 24 trở lên để chạy lệnh tạo dữ liệu mẫu và khi phát triển ứng dụng.
+- SaigonOS 1.4.2 trở lên đang chạy, cài đặt theo trang [Cài đặt](https://github.com/tynnpdhsp/SaigonOS/blob/main/docs/install.md) của SaigonOS.
+- Node.js 24 trở lên để build giao diện và chạy lệnh tạo dữ liệu mẫu. Trong môi trường conda `saigonos`, lệnh `conda install -c conda-forge nodejs=24` cài đặt Node.js.
 
 ## Cài đặt
 
-Các lệnh sau tải file release, kiểm tra mã băm rồi cài đặt ứng dụng. Các lệnh chạy trong môi trường conda `saigonos`:
+Các lệnh sau tải file release, kiểm tra mã băm, build giao diện rồi cài đặt ứng dụng. File release chỉ chứa mã nguồn, nên lệnh `npm ci` tải các thư viện của giao diện từ npm. Các lệnh chạy trong môi trường conda `saigonos`:
 
 ```bash
-curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v0.4.0/saigonos-kpi-0.4.0.tar.gz
-curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v0.4.0/SHA256SUMS
+curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v1.0.0-rc.1/saigonos-kpi-1.0.0-rc.1.tar.gz
+curl -fsSLO https://github.com/tynnpdhsp/SaigonOS-KPI/releases/download/v1.0.0-rc.1/SHA256SUMS
 sha256sum --check SHA256SUMS
-tar -xzf saigonos-kpi-0.4.0.tar.gz
-cd saigonos-kpi-0.4.0
+tar -xzf saigonos-kpi-1.0.0-rc.1.tar.gz
+cd saigonos-kpi-1.0.0-rc.1
+npm ci
+npm run build
 saigonos apply .
 ```
 
-Cũng có thể lấy mã nguồn bằng Git. Khi đó, giao diện phải được build bằng Node.js trước khi cài đặt:
+Cũng có thể lấy mã nguồn bằng Git:
 
 ```bash
 git clone https://github.com/tynnpdhsp/SaigonOS-KPI.git
@@ -46,6 +65,7 @@ Các tháng, tài khoản và các trường hợp có trong dữ liệu đượ
 
 ## Tài liệu
 
+- [Hướng dẫn sử dụng](docs/user-guide/README.md): các bước làm trên giao diện của từng vai trò, kèm ảnh màn hình và cách xử lý lỗi thường gặp.
 - [Căn cứ pháp lý](docs/legal-basis.md): các văn bản mà ứng dụng làm theo, bộ cấu hình mặc định và cách hiểu những chỗ văn bản chưa rõ.
 - [Giao việc, nộp và duyệt sản phẩm](docs/assignments.md): việc của công chức và người đánh giá, quy trình, quy tắc và thông báo.
 - [Phiếu tháng](docs/monthly-forms.md): lập, gửi, trả lại và xác nhận phiếu theo Mẫu số 01.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { App, Button, Col, Descriptions, Result, Row, Skeleton, Space, Tag } from "antd";
+import { App, Button, Col, Descriptions, Result, Row, Skeleton, Space } from "antd";
 import { type ReactNode, useState } from "react";
 import { useDirectory } from "../app/directory";
 import { nameOf } from "../app/people";
@@ -11,7 +11,7 @@ import { Panel } from "../components/Panel";
 import { Strip } from "../components/Strip";
 import { useLiveVersion } from "../hooks/useLiveVersion";
 import { useLoad } from "../hooks/useLoad";
-import { periodName, REQUEST_STATUS, requestStatusOf } from "../model/status";
+import { periodName, requestStatusOf } from "../model/status";
 import type { Product, WorkAction, WorkRequest } from "../model/types";
 import { get, remove } from "../services/api";
 import { startFlow } from "../services/workflow";
@@ -128,9 +128,6 @@ export function RequestDetail({ go, path }: PageProps) {
   return (
     <>
       <PageHead title={`Đề xuất công việc phát sinh số ${request.id}`} text={request.title}>
-        <Tag color={REQUEST_STATUS[state].color} className="head-tag">
-          {REQUEST_STATUS[state].label}
-        </Tag>
         <Button onClick={() => go(mine ? "my-tasks" : "team-tasks")}>Quay lại danh sách</Button>
       </PageHead>
       <Row gutter={[16, 16]}>

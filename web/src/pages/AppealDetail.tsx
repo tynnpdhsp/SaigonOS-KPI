@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { App, Button, Col, Result, Row, Skeleton, Tag } from "antd";
+import { App, Button, Col, Result, Row, Skeleton } from "antd";
 import { type ReactNode, useState } from "react";
 import { useDirectory } from "../app/directory";
 import { nameOf } from "../app/people";
@@ -14,7 +14,7 @@ import { Strip } from "../components/Strip";
 import { useLiveVersion } from "../hooks/useLiveVersion";
 import { useLoad } from "../hooks/useLoad";
 import { allowedLevels } from "../model/annual";
-import { APPEAL_STATE, appealStateOf, appealSubject } from "../model/status";
+import { appealStateOf, appealSubject } from "../model/status";
 import type { AnnualProposal, AnnualRating, AppealCase, LevelCode, ResultDocument, ResultRevision, Score } from "../model/types";
 import { DOCUMENT_FIELDS } from "../services/annual";
 import { get } from "../services/api";
@@ -265,9 +265,6 @@ export function AppealDetail({ go, path }: PageProps) {
   return (
     <>
       <PageHead title={`Kiến nghị số ${appeal.id}`} text={`Về ${appealSubject(appeal).toLowerCase()}`}>
-        <Tag color={APPEAL_STATE[state].color} className="head-tag">
-          {APPEAL_STATE[state].label}
-        </Tag>
         <Button onClick={() => go(mine ? "my-appeals" : "team-appeals")}>Quay lại danh sách</Button>
       </PageHead>
       <div className="stack">

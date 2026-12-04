@@ -77,7 +77,7 @@ export function TeamForms({ go }: PageProps) {
   const confirmed = count("confirmed");
 
   const columns: ColumnsType<Row> = [
-    { title: "Công chức", key: "person", width: 250, render: (_, row) => <PersonCell official={row.person} /> },
+    { title: "Công chức", key: "person", width: 210, render: (_, row) => <PersonCell official={row.person} /> },
     {
       title: "Phiếu",
       key: "state",
@@ -157,7 +157,7 @@ export function TeamForms({ go }: PageProps) {
             columns={columns}
             pagination={false}
             locale={emptyText("Không có phiếu ở trạng thái này")}
-            scroll={{ x: 1090 }}
+            scroll={{ x: 1050 }}
             rowClassName={(row) => (row.state === "sent" ? "clickable needs-me" : "clickable")}
             onRow={(row) => ({ onClick: () => go(`forms/${periodId}/${row.person.id}`) })}
           />

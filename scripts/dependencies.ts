@@ -4,7 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 const OUTPUT = "DEPENDENCIES.md";
 const TAG = ["SPDX", "License", "Identifier"].join("-");
 const LIBRARY_LICENSES = ["0BSD", "Apache-2.0", "BlueOak-1.0.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MIT"];
-const TOOL_LICENSES = [...LIBRARY_LICENSES, "MPL-2.0"];
+const TOOL_LICENSES = [...LIBRARY_LICENSES, "CC-BY-SA-4.0", "CC0-1.0", "GPL-3.0-or-later", "MPL-2.0"];
 const DESCRIPTIONS: Record<string, string> = {
   "@ant-design/icons": "Biểu tượng dạng nét của Ant Design",
   "@types/node": "Khai báo kiểu cho các API của Node.js",
@@ -39,6 +39,16 @@ const FONTS = [
 ];
 const FONT_FOLDER = "web/public/fonts";
 
+const PIP_TOOLS = [
+  {
+    name: "reuse",
+    version: "6.3.0",
+    license: "Apache-2.0 AND CC0-1.0 AND CC-BY-SA-4.0 AND GPL-3.0-or-later",
+    description: "Kiểm tra thông tin giấy phép của mọi file",
+    pinnedIn: [".github/workflows/ci.yml", "CONTRIBUTING.md"],
+  },
+];
+
 interface LockEntry {
   version?: string;
   license?: string;
@@ -50,6 +60,7 @@ interface Row {
   version: string;
   license: string;
   description: string;
+  source?: string;
 }
 
 function readJson<T>(path: string): T {
@@ -72,7 +83,7 @@ function table(header: string, rows: Row[]): string {
   const lines = [`| ${header} | Phiên bản | Giấy phép | Mô tả | Nguồn |`, "|---|---|---|---|---|"];
   const sorted = [...rows].sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
   for (const row of sorted) {
-    const source = `https://www.npmjs.com/package/${row.name}/v/${row.version}`;
+    const source = row.source ?? `https://www.npmjs.com/package/${row.name}/v/${row.version}`;
     lines.push(`| ${row.name} | ${row.version} | ${row.license} | ${row.description} | ${source} |`);
   }
   return lines.join("\n");
@@ -104,10 +115,28 @@ for (const [path, entry] of Object.entries(lock.packages)) {
   }
   const row = { name, version, license, description: description ?? "" };
   if (!entry.dev) {
-    libraries.push(row);
+    const same = libraries.find((other) => other.name === name && other.version === version);
+    if (!same) {
+      libraries.push(row);
+    } else if (isDirect) {
+      same.description = row.description;
+    }
   } else if (isDirect) {
     tools.push(row);
   }
+}
+
+for (const tool of PIP_TOOLS) {
+  if (!allowed(tool.license, TOOL_LICENSES)) {
+    errors.push(`Công cụ ${tool.name} ${tool.version} dùng giấy phép "${tool.license}" chưa được cho phép.`);
+  }
+  for (const file of tool.pinnedIn) {
+    if (!readFileSync(file, "utf8").includes(`${tool.name}==${tool.version}`)) {
+      errors.push(`${file} không cài ${tool.name}==${tool.version} như trong scripts/dependencies.ts.`);
+    }
+  }
+  const { name, version, license, description } = tool;
+  tools.push({ name, version, license, description, source: `https://pypi.org/project/${name}/${version}/` });
 }
 
 for (const font of FONTS) {
@@ -139,7 +168,7 @@ File này liệt kê các thư viện và công cụ mà ứng dụng sử dụn
 
 ${
   libraries.length > 0
-    ? `Các thư viện này được đóng gói vào giao diện của ứng dụng. Danh sách được lấy từ \`package-lock.json\`, kể cả phụ thuộc gián tiếp.\n\n${table("Thư viện", libraries)}`
+    ? `Các thư viện này được npm tải về và đóng gói vào giao diện khi build trên máy cài đặt, không nằm trong file release. Danh sách được lấy từ \`package-lock.json\`, kể cả phụ thuộc gián tiếp.\n\n${table("Thư viện", libraries)}`
     : "Ứng dụng chưa dùng thư viện nào."
 }
 
@@ -151,7 +180,7 @@ ${fontTable}
 
 ## Công cụ phát triển
 
-Các công cụ này chỉ dùng khi phát triển và khi chạy CI. Chúng không được cài đặt cùng ứng dụng. Bảng chỉ liệt kê công cụ khai báo trực tiếp trong \`package.json\`. Phụ thuộc gián tiếp của chúng nằm trong \`package-lock.json\`.
+Các công cụ này chỉ dùng khi phát triển và khi chạy CI. Chúng không được cài đặt cùng ứng dụng. Bảng liệt kê công cụ khai báo trực tiếp trong \`package.json\` và công cụ ${list(PIP_TOOLS.map((tool) => `\`${tool.name}\``))} được cài bằng pip. Phụ thuộc gián tiếp của các công cụ npm nằm trong \`package-lock.json\`.
 
 ${table("Công cụ", tools)}
 
@@ -161,7 +190,7 @@ ${table("Công cụ", tools)}
 - Thư viện đi kèm ứng dụng chỉ được dùng các giấy phép ${list(LIBRARY_LICENSES)}.
 - ${toolRule}
 - Phông chữ đi kèm ứng dụng dùng giấy phép ${list([...new Set(FONTS.map((font) => font.license))])}, cho phép đóng gói cùng phần mềm. Toàn văn giấy phép nằm ở thư mục \`LICENSES\`.
-- Lệnh \`npm run deps -- --check\` báo lỗi khi gặp giấy phép khác, khi thư viện khai báo trực tiếp chưa có mô tả hoặc khi file này lệch với lock file.
+- Lệnh \`npm run deps -- --check\` báo lỗi khi gặp giấy phép khác, khi thư viện khai báo trực tiếp chưa có mô tả hoặc khi file này lệch với lock file. Lệnh cũng báo lỗi khi CI hoặc CONTRIBUTING.md cài ${list(PIP_TOOLS.map((tool) => `\`${tool.name}\``))} khác phiên bản trong bảng.
 - Ứng dụng không sao chép và không sửa mã nguồn của dự án khác.
 `;
 
