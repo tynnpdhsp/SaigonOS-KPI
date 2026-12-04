@@ -139,7 +139,7 @@ File này liệt kê các thư viện và công cụ mà ứng dụng sử dụn
 
 ${
   libraries.length > 0
-    ? `Các thư viện này được đóng gói vào giao diện của ứng dụng. Danh sách được lấy từ \`package-lock.json\`, kể cả phụ thuộc gián tiếp.\n\n${table("Thư viện", libraries)}`
+    ? `Các thư viện này được npm tải về và đóng gói vào giao diện khi build trên máy cài đặt, không nằm trong file release. Danh sách được lấy từ \`package-lock.json\`, kể cả phụ thuộc gián tiếp.\n\n${table("Thư viện", libraries)}`
     : "Ứng dụng chưa dùng thư viện nào."
 }
 
