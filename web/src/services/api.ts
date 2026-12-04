@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expire, token } from "./auth";
+import { type ErrorBody, explain } from "./errors";
 
 const API = "/apps/kpi/api/";
 
@@ -29,14 +30,13 @@ async function send(url: string, init: RequestInit = {}): Promise<Response> {
     throw new ApiError("Phiên đăng nhập đã kết thúc", 401);
   }
   if (!reply.ok) {
-    let message = `Máy chủ trả về mã ${reply.status}`;
+    let body: ErrorBody | undefined;
     try {
-      const body = (await reply.json()) as { code?: string; message?: string; detail?: string };
-      message = body.code === "SGN03" ? "Tài khoản của bạn không được phép thực hiện thao tác này." : (body.message ?? body.detail ?? message);
+      body = (await reply.json()) as ErrorBody;
     } catch {
-      message = `Máy chủ trả về mã ${reply.status}`;
+      body = undefined;
     }
-    throw new ApiError(message, reply.status);
+    throw new ApiError(explain(reply.status, body), reply.status);
   }
   return reply;
 }
