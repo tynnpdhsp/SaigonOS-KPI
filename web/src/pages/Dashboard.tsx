@@ -175,7 +175,7 @@ export function Dashboard({ go }: PageProps) {
             </Panel>
           </Col>
           <Col span={24}>
-            <Panel title="Điểm từng công chức" extra={<span className="muted">Bấm vào một người để xem bảng điểm từng công việc</span>} flush>
+            <Panel title="Điểm từng công chức" flush>
               <Table
                 rowKey="official_id"
                 loading={loading}

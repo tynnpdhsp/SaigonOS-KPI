@@ -50,7 +50,6 @@ export function MyAnnual({ go, path }: PageProps) {
   const head = (
     <PageHead
       title={`Xếp loại chất lượng năm ${year}`}
-      text="Phiếu xếp loại chất lượng theo Mẫu số 02 và kết quả xếp loại theo Điều 21 Nghị định 335/2025/NĐ-CP."
     />
   );
   if (!loaded.data) {

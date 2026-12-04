@@ -18,7 +18,6 @@ export function MyForm({ go }: PageProps) {
     <>
       <PageHead
         title="Phiếu đánh giá của tôi"
-        text="Phiếu theo dõi, đánh giá công chức theo Mẫu số 01 của Nghị định 335/2025/NĐ-CP."
       >
         <PeriodSelect value={periodId} onChange={(id) => setPeriodParam(String(id))} />
       </PageHead>

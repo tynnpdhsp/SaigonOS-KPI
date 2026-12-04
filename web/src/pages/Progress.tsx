@@ -102,7 +102,6 @@ export function Progress({ go }: PageProps) {
     <>
       <PageHead
         title="Theo dõi tiến độ"
-        text="Tiến độ công việc và điểm dự báo của kỳ chưa tổng hợp và khóa."
       >
         {(personnel || leader) && (
           <Select
@@ -145,7 +144,7 @@ export function Progress({ go }: PageProps) {
           <Strip>Điểm dự báo tính như kỳ kết thúc hôm nay, chỉ xét công việc đã có kết quả và công việc quá hạn chưa xong.</Strip>
         </Col>
         <Col span={24}>
-          <Panel title={period ? periodName(period) : "Không có kỳ đang mở"} extra={<span className="muted">Bấm vào một người để xem công việc</span>} flush>
+          <Panel title={period ? periodName(period) : "Không có kỳ đang mở"} flush>
             <Table
               rowKey="official_id"
               loading={loading}

@@ -129,7 +129,7 @@ export function TeamForms({ go }: PageProps) {
 
   return (
     <>
-      <PageHead title="Phiếu cần xác nhận" text="Phiếu của những người bạn đánh giá theo Điều 10 Nghị định 335/2025/NĐ-CP.">
+      <PageHead title="Phiếu cần xác nhận">
         <PeriodSelect value={periodId} onChange={(id) => setPeriodParam(String(id))} />
       </PageHead>
       <div className="stack">

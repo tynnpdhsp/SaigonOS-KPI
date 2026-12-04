@@ -199,7 +199,6 @@ export function AnnualRatings({ go }: PageProps) {
     <>
       <PageHead
         title={`Xếp loại chất lượng năm ${year}`}
-        text="Tổ chức cán bộ gắn biên bản họp và ý kiến cấp ủy rồi đề xuất mức. Người có thẩm quyền quyết định theo Điều 21."
       >
         <Select
           allowClear
@@ -224,8 +223,7 @@ export function AnnualRatings({ go }: PageProps) {
         />
       </PageHead>
       <Panel
-        title={`${count("decided")}/${inUnit.length - count("ineligible")} người đã có quyết định xếp loại`}
-        extra={<span className="muted">Bấm vào một dòng để mở hồ sơ</span>}
+        title={`${count("decided")}/${inUnit.length - count("ineligible")} người đã có quyết định xếp loại${count("ineligible") > 0 ? `, ${count("ineligible")} người không xếp loại` : ""}`}
         flush
       >
         {toolbar}

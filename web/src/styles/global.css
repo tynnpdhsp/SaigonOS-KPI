@@ -376,12 +376,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.person {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .person-name {
   color: #0f172a;
   font-weight: 500;

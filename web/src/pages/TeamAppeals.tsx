@@ -18,7 +18,7 @@ import { today } from "../utils/format";
 type Choice = "open" | "done" | "all";
 
 export function TeamAppeals({ go }: PageProps) {
-  const { me, officials, config } = useDirectory();
+  const { me, officials } = useDirectory();
   const version = useLiveVersion();
   const day = today();
   const [choiceParam, setChoiceParam] = useQueryParam("show");
@@ -37,7 +37,6 @@ export function TeamAppeals({ go }: PageProps) {
     <>
       <PageHead
         title="Giải quyết kiến nghị"
-        text={`Kiến nghị của những người bạn đánh giá hoặc xếp loại. Hạn giải quyết là ${config.appeal_days} ngày làm việc kể từ ngày gửi (Điều 22).`}
       />
       <Panel
         title={`${waiting.length} kiến nghị chờ giải quyết${overdue > 0 ? `, ${overdue} quá hạn` : ""}`}

@@ -17,7 +17,6 @@ import { Strip } from "../components/Strip";
 import { emptyText } from "../components/tablePresets";
 import { useLiveVersion } from "../hooks/useLiveVersion";
 import { useLoad } from "../hooks/useLoad";
-import { CATALOG_STATE } from "../model/status";
 import type { Catalog, CatalogProduct, CatalogReview, ComplexityGroup } from "../model/types";
 import { get, remove, rpc } from "../services/api";
 import { type CatalogFile, catalogTemplate, readCatalogFile, TEMPLATE_FILE } from "../utils/catalogFile";
@@ -116,27 +115,12 @@ export function CatalogDetail({ go, path }: PageProps) {
   }
 
   let status: ReactNode;
-  if (catalog.status === "approved") {
-    status = (
-      <Strip tone="ok">
-        {approver ? `${nameOf(officials, approver.acted_by)} phê duyệt ngày ${date(approver.acted_at)}. ` : ""}Công việc năm {catalog.year} được
-        giao theo danh mục này.
-      </Strip>
-    );
-  } else if (catalog.status === "submitted") {
-    status = reviewing ? (
-      <Strip>Danh mục chờ bạn phê duyệt. Trả lại thì ghi rõ lý do để tổ chức cán bộ sửa.</Strip>
-    ) : (
-      <Strip>Đang chờ người đứng đầu cơ quan quản lý phê duyệt.</Strip>
-    );
-  } else if (last?.action === "return") {
+  if (catalog.status === "draft" && last?.action === "return") {
     status = (
       <Strip tone="warn">
         {nameOf(officials, last.acted_by)} trả lại ngày {date(last.acted_at)}: {last.reason}
       </Strip>
     );
-  } else {
-    status = <Strip>Danh mục đang là bản nháp. Tổ chức cán bộ sửa hoặc nhập từ file Excel rồi trình phê duyệt.</Strip>;
   }
 
   const steps = [
@@ -222,10 +206,7 @@ export function CatalogDetail({ go, path }: PageProps) {
 
   return (
     <>
-      <PageHead title={catalog.name} text={`Danh mục sản phẩm và hệ số quy đổi để giao công việc năm ${catalog.year}.`}>
-        <Tag color={CATALOG_STATE[catalog.status].color} className="head-tag">
-          {CATALOG_STATE[catalog.status].label}
-        </Tag>
+      <PageHead title={catalog.name}>
         {editable && (
           <Popconfirm
             title="Xóa bản nháp này?"

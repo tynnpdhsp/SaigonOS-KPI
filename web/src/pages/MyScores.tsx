@@ -128,7 +128,7 @@ export function MyScores({ go }: PageProps) {
 
   return (
     <>
-      <PageHead title="Điểm của tôi" text={`Điểm từng kỳ của năm ${year ?? ""}. Kỳ đã chốt giữ nguyên điểm, kỳ chưa chốt là điểm tạm tính.`} />
+      <PageHead title="Điểm của tôi" />
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={8}>
           <StatCard
@@ -154,7 +154,7 @@ export function MyScores({ go }: PageProps) {
           <StatCard label="Tháng thấp nhất" value={points(worst?.total)} loading={loading} footer={worst ? periodName(worst.period) : "chưa có"} />
         </Col>
         <Col span={24}>
-          <Panel title="Tổng điểm từng kỳ" extra={<span className="muted">Cột viền đứt là điểm tạm tính</span>}>
+          <Panel title={`Tổng điểm từng kỳ năm ${year ?? ""}`} extra={<span className="muted">Cột viền đứt là điểm tạm tính</span>}>
             {loading ? (
               <Skeleton active paragraph={{ rows: 6 }} />
             ) : (
