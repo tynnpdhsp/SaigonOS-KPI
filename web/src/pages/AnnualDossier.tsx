@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { UploadOutlined } from "@ant-design/icons";
-import { Button, Col, Result, Row, Skeleton, Tag } from "antd";
+import { Button, Col, Result, Row, Skeleton } from "antd";
 import { type ReactNode, useState } from "react";
 import { useDirectory } from "../app/directory";
 import { nameOf, raterOf } from "../app/people";
@@ -19,7 +19,7 @@ import { Strip } from "../components/Strip";
 import { levelTag } from "../components/tableColumns";
 import { useLiveVersion } from "../hooks/useLiveVersion";
 import { useLoad } from "../hooks/useLoad";
-import { ANNUAL_STAGE, scoreLevel } from "../model/annual";
+import { scoreLevel } from "../model/annual";
 import { LEVELS, RATING_LEVELS } from "../model/status";
 import { annualHistory, loadAnnual } from "../services/annual";
 import { date, dateTime, number, points } from "../utils/format";
@@ -92,14 +92,6 @@ export function AnnualDossier({ go, path }: PageProps) {
         {nameOf(officials, rating!.decided_by)} quyết định mức {RATING_LEVELS[rating!.level].toLowerCase()} theo Quyết định số{" "}
         {rating!.decision_number} ngày {date(rating!.decision_date)}.
       </Strip>
-    );
-  } else if (item.stage === "decision" && !mine) {
-    status = <Strip>Đang chờ {rater?.full_name ?? "người có thẩm quyền"} quyết định.</Strip>;
-  } else if (item.stage === "form") {
-    status = <Strip tone="warn">{official.full_name} chưa lập Phiếu xếp loại chất lượng theo Mẫu số 02.</Strip>;
-  } else if (item.stage === "meeting" || item.stage === "party") {
-    status = (
-      <Strip>Cần {item.stage === "party" ? "ý kiến của cấp ủy" : "biên bản họp nhận xét, đánh giá"} trước khi đề xuất mức xếp loại.</Strip>
     );
   }
 
@@ -184,9 +176,6 @@ export function AnnualDossier({ go, path }: PageProps) {
         title={`Hồ sơ xếp loại năm ${year} của ${official.full_name}`}
         text={`${official.title} ${units.get(official.unit_id)?.name ?? ""}`}
       >
-        <Tag color={ANNUAL_STAGE[item.stage].color} className="head-tag">
-          {ANNUAL_STAGE[item.stage].label}
-        </Tag>
         <Button onClick={() => go("annual-ratings")}>Quay lại danh sách</Button>
       </PageHead>
       <div className="stack">

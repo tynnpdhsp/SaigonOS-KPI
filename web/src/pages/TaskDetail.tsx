@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { App, Button, Col, Descriptions, Result, Row, Skeleton, Tag } from "antd";
+import { App, Button, Col, Descriptions, Result, Row, Skeleton } from "antd";
 import { type ReactNode, useState } from "react";
 import { useDirectory } from "../app/directory";
 import { nameOf } from "../app/people";
@@ -145,9 +145,6 @@ export function TaskDetail({ go, path }: PageProps) {
   return (
     <>
       <PageHead title={`Công việc số ${task.id}`} text={task.title}>
-        <Tag color={status.color} className="head-tag">
-          {status.label}
-        </Tag>
         <Button onClick={() => go(mine ? "my-tasks" : "team-tasks")}>Quay lại danh sách</Button>
       </PageHead>
       <Row gutter={[16, 16]}>
