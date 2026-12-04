@@ -9,13 +9,27 @@ const ROOT = new URL("../", import.meta.url);
 const LICENCE_LINE = `<!-- ${["SPDX", "License", "Identifier"].join("-")}: Apache-2.0 -->`;
 const PAGES = [
   ...readdirSync(ROOT).filter((name) => name.endsWith(".md")),
-  ...readdirSync(new URL("docs/", ROOT))
+  ...readdirSync(new URL("docs/", ROOT), { recursive: true })
+    .map(String)
     .filter((name) => name.endsWith(".md"))
     .map((name) => `docs/${name}`),
 ];
 
 function read(page: string): string {
   return readFileSync(new URL(page, ROOT), "utf8");
+}
+
+function anchors(page: string): string[] {
+  return read(page)
+    .split("\n")
+    .filter((line) => /^#{1,6} /.test(line))
+    .map((line) =>
+      line
+        .replace(/^#+ /, "")
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s_-]/gu, "")
+        .replace(/\s/g, "-"),
+    );
 }
 
 function tableRows(page: string): string[][] {
@@ -39,9 +53,22 @@ test("links between pages point to files of the repo", () => {
       if (/^(https?:|mailto:|#)/.test(target!)) {
         continue;
       }
-      const file = target!.split("#")[0]!;
-      assert.ok(existsSync(new URL(file, new URL(page, ROOT))), `${page} trỏ tới ${target} không có trong repo`);
+      const [file, anchor] = target!.split("#") as [string, string | undefined];
+      const url = new URL(file, new URL(page, ROOT));
+      assert.ok(existsSync(url), `${page} trỏ tới ${target} không có trong repo`);
+      if (anchor !== undefined && file.endsWith(".md")) {
+        const linked = url.pathname.slice(new URL(ROOT).pathname.length);
+        assert.ok(anchors(decodeURI(linked)).includes(decodeURIComponent(anchor)), `${page} trỏ tới mục ${target} không có trong trang`);
+      }
     }
+  }
+});
+
+test("every image of the user guide is shown on a page", () => {
+  const folder = "docs/user-guide/images/";
+  const shown = PAGES.filter((page) => page.startsWith("docs/user-guide/")).map(read).join("\n");
+  for (const image of readdirSync(new URL(folder, ROOT))) {
+    assert.ok(shown.includes(`(images/${image})`), `${folder}${image} không được dùng ở trang nào`);
   }
 });
 
