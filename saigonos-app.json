@@ -32,6 +32,20 @@
     { "view": "period_snapshot", "column": "period_end", "rules": [{ "rule": "not_null", "columns": ["closed_at"] }] },
     { "view": "revision_snapshot", "column": "decided_at", "rules": [{ "rule": "range", "column": "total", "min": 0, "max": 100 }] }
   ],
+  "services": [
+    {
+      "name": "ai",
+      "url": "https://openrouter.ai/api/v1",
+      "key": "KPI_AI_KEY",
+      "header": "Authorization",
+      "prefix": "Bearer ",
+      "calls": [
+        { "method": "POST", "path": "/chat/completions" },
+        { "method": "GET", "path": "/key" }
+      ],
+      "limit": 30
+    }
+  ],
   "access": [
     {
       "roles": ["kpi.cong-chuc", "kpi.truong-phong", "kpi.to-chuc-can-bo", "kpi.lanh-dao", "kpi.cap-tren"]
@@ -82,6 +96,16 @@
       "methods": ["POST"],
       "paths": ["/rpc/approve_catalog", "/rpc/return_catalog"],
       "roles": ["kpi.cap-tren"]
+    },
+    {
+      "methods": ["POST"],
+      "paths": ["/rpc/set_agent"],
+      "roles": ["kpi.to-chuc-can-bo", "kpi.lanh-dao"]
+    },
+    {
+      "methods": ["POST"],
+      "paths": ["/rpc/save_catalog_proposal", "/rpc/apply_catalog_proposal"],
+      "roles": ["kpi.to-chuc-can-bo"]
     }
   ]
 }
