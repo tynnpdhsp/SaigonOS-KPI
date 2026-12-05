@@ -7,6 +7,8 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 
 ## [Chưa phát hành]
 
+## [1.1.0] - 2026-12-05
+
 ### Thêm
 
 - Khung trợ lý AI cho mọi người dùng, mở bằng nút Trợ lý trên thanh trên cùng. Trợ lý trả lời câu hỏi về công việc và điểm của người hỏi bằng các công cụ chỉ đọc, gọi API bằng access token của người hỏi. Họ tên được đổi thành mã trước khi gửi tới service AI.
@@ -16,9 +18,14 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 - File sổ đăng ký văn bản đi mẫu có 297 văn bản trong 12 tháng ở thư mục `scripts/sample/files`, tạo bằng lệnh `node scripts/sample/register.ts`.
 - Trang `docs/agent.md` và `docs/ai-risk.md`. Trang `docs/legal-basis.md` thêm Luật Trí tuệ nhân tạo, Luật Bảo vệ dữ liệu cá nhân và ba cách hiểu về trợ lý AI. `ROADMAP.md` thêm MCP, máy chủ AI trong mạng nội bộ và ba việc khác của agent.
 
+### Thay đổi
+
+- Ảnh bìa README và các ảnh hướng dẫn sử dụng có thanh trên cùng được chụp lại với nút Trợ lý. Hướng dẫn sử dụng ghi nút này ở phần giao diện chung.
+
 ### Sửa lỗi
 
 - Tên công việc trải hết chiều rộng của cột trên màn hình rộng. Trước đây cột này bị giới hạn 560 px ở 5 bảng.
+- Ảnh trang Xếp loại năm của hướng dẫn sử dụng đánh dấu đúng mục Xếp loại năm ở nhóm Tổng hợp. Trước đây dấu số 1 chỉ vào mục Xếp loại năm của tôi.
 
 ## [1.0.1] - 2026-12-04
 
@@ -147,7 +154,8 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 - Quyết định xếp loại năm ghi số và ngày ký của quyết định công nhận, giữ mọi phiên bản. Kiến nghị có hạn giải quyết 07 ngày làm việc.
 - Lệnh `npm run sample-data` tạo dữ liệu mẫu của một sở giả định có 30 công chức và tài khoản Keycloak có role và thuộc tính `unit` cho từng người. Các tháng được chia theo ngày chạy lệnh: tháng trước chờ tổng hợp và khóa kết quả, các tháng trước nữa đã khóa, tháng này đang làm. Lệnh dừng khi ứng dụng đã có dữ liệu.
 
-[Chưa phát hành]: https://github.com/tynnpdhsp/SaigonOS-KPI/compare/v1.0.1...HEAD
+[Chưa phát hành]: https://github.com/tynnpdhsp/SaigonOS-KPI/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v1.1.0
 [1.0.1]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v1.0.1
 [1.0.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v1.0.0
 [1.0.0-rc.1]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v1.0.0-rc.1
