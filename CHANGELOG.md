@@ -7,6 +7,19 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 
 ## [Chưa phát hành]
 
+### Thêm
+
+- Khung trợ lý AI cho mọi người dùng, mở bằng nút Trợ lý trên thanh trên cùng. Trợ lý trả lời câu hỏi về công việc và điểm của người hỏi bằng các công cụ chỉ đọc, gọi API bằng access token của người hỏi. Họ tên được đổi thành mã trước khi gửi tới service AI.
+- Agent lập danh mục sản phẩm nháp từ file Excel sổ đăng ký văn bản đi theo mẫu ở Phụ lục IV Nghị định 30/2020/NĐ-CP. Trình duyệt kiểm tra đề xuất của agent. Tổ chức cán bộ xem lại rồi đưa đề xuất vào danh mục nháp.
+- Trang Giám sát trợ lý AI cho tổ chức cán bộ và lãnh đạo. Trang có công tắc tắt trợ lý cho cả cơ quan, ô chọn model và từng lần gọi AI kèm số token, chi phí. Bảng `agent_calls` chỉ cho thêm dòng.
+- Bản khai báo khai service `ai` tới OpenRouter với khóa `KPI_AI_KEY`. Mọi lời gọi có `data_collection: "deny"` và `zdr: true`. Ứng dụng không nhận model miễn phí có đuôi `:free`.
+- File sổ đăng ký văn bản đi mẫu có 297 văn bản trong 12 tháng ở thư mục `scripts/sample/files`, tạo bằng lệnh `node scripts/sample/register.ts`.
+- Trang `docs/agent.md` và `docs/ai-risk.md`. Trang `docs/legal-basis.md` thêm Luật Trí tuệ nhân tạo, Luật Bảo vệ dữ liệu cá nhân và ba cách hiểu về trợ lý AI. `ROADMAP.md` thêm MCP, máy chủ AI trong mạng nội bộ và ba việc khác của agent.
+
+### Sửa lỗi
+
+- Tên công việc trải hết chiều rộng của cột trên màn hình rộng. Trước đây cột này bị giới hạn 560 px ở 5 bảng.
+
 ## [1.0.1] - 2026-12-04
 
 ### Sửa lỗi
