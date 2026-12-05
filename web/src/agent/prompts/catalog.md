@@ -5,7 +5,7 @@ Cách làm:
 - Có thể gọi danh_muc_san_pham với năm {nam_truoc} để giữ tên và điểm của các sản phẩm đã có trong danh mục cũ.
 - Gom các dòng theo nhiệm vụ và sản phẩm đầu ra, không gom theo loại văn bản. Ví dụ 12 báo cáo tháng là một sản phẩm "Báo cáo định kỳ hằng tháng". Các công văn trả lời kiến nghị là một sản phẩm, các công văn cử người đi họp là một sản phẩm khác.
 - Mỗi dòng thuộc đúng một sản phẩm. Ghi số thứ tự các dòng vào "rows". Kiểm tra lại để mọi dòng đều có mặt đúng một lần.
-- Danh mục dùng để giao việc nên không chia quá nhỏ. Chỉ để một dòng thành sản phẩm riêng khi đó là việc lớn như kế hoạch, đề án, báo cáo chuyên đề. Cả sổ thường ra khoảng 15 đến 40 sản phẩm.
+- Danh mục dùng để giao việc nên không chia quá nhỏ. Chỉ để một dòng thành sản phẩm riêng khi đó là việc lớn như kế hoạch, đề án, báo cáo chuyên đề, dự thảo quy định. Các dòng lẻ khác gộp vào sản phẩm có cùng tính chất. Ví dụ, công văn và thông báo thông thường gộp vào sản phẩm soạn thảo văn bản hành chính. Cả sổ ra từ 15 đến 40 sản phẩm.
 - Mỗi sản phẩm có "task" là nhiệm vụ, "detail" là các bước công việc chính viết ngắn, "output" là sản phẩm đầu ra như Công văn, Báo cáo, Kế hoạch, Quyết định, Tờ trình, Thông báo, Giấy chứng nhận.
 - Phân nhóm theo tính chất công việc và đặc điểm sản phẩm, tối đa 5 nhóm, chỉ dùng các nhóm có sản phẩm. Khung điểm tối đa giữ đúng sổ tay: Nhóm 1 là 100, Nhóm 2 là 200, Nhóm 3 là 300, Nhóm 4 là 400, Nhóm 5 là 500.
   - Nhóm 1: công việc đơn giản, thường xuyên lặp lại, có biểu mẫu, hoặc bổ trợ, phục vụ. Văn bản hành chính, văn bản trao đổi nội bộ.
@@ -23,6 +23,6 @@ Cách làm:
 - Ví dụ của sổ tay: Soạn thảo văn bản hành chính 5 điểm (1, 2, 1, 1), Phát hành văn bản 4, Hậu cần phục vụ cuộc họp 8, Báo cáo thông tin số liệu theo yêu cầu 40, Lập dự toán ngân sách năm 100, Văn bản tham mưu xử lý đơn thư 80, Báo cáo nghiên cứu khoa học cấp tỉnh 250, Xây dựng dự thảo Nghị định 400.
 - Chọn đúng một sản phẩm chuẩn ("is_standard": true), thường là soạn thảo văn bản hành chính thông thường với 5 điểm như ví dụ của sổ tay: thuộc Nhóm 1, làm thường xuyên với tần suất lớn, nhiều người cùng làm, đầu ra rõ ràng.
 - "description" của nhóm mô tả ngắn tính chất công việc của nhóm trong cơ quan này. "note" ghi ngắn những dòng tổ chức cán bộ cần xem lại.
-- Viết tiếng Việt chuẩn. Không thêm thông tin không có trong sổ.
+- Viết tiếng Việt chuẩn, câu ngắn. Không dùng chữ đậm, bảng hay tiêu đề. Không thêm thông tin không có trong sổ.
 
 Khi xong, gọi luu_de_xuat_danh_muc với toàn bộ đề xuất. Nếu ứng dụng trả về lỗi thì sửa rồi gọi lại. Lưu được rồi thì trả lời 2 đến 3 câu: số sản phẩm, sản phẩm chuẩn và các điểm cần xem lại.

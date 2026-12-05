@@ -75,6 +75,13 @@ export function promptText(raw: string, values: Record<string, string> = {}): st
   return body.replace(/\{([a-z_]+)\}/g, (match, key: string) => values[key] ?? match);
 }
 
+export function plainText(text: string): string {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .trim();
+}
+
 export function allowedModel(model: string): boolean {
   return model.length <= 100 && MODEL_PATTERN.test(model) && !model.endsWith(":free");
 }
@@ -185,7 +192,7 @@ export async function runAgent(run: AgentRun): Promise<AgentResult> {
     const calls = reply.message.tool_calls ?? [];
     await run.onStep?.({ tools: calls.map((call) => call.function.name), usage: reply.usage, provider: reply.provider, durationMs: now() - started, error: null });
     if (calls.length === 0) {
-      return { answer: reply.message.content.trim(), tools: used, steps: step };
+      return { answer: plainText(reply.message.content), tools: used, steps: step };
     }
     messages.push({ role: "assistant", content: reply.message.content, tool_calls: calls });
     for (const call of calls) {

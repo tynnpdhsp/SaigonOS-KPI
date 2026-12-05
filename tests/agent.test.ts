@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { allowedModel, chatBody, DEFAULT_MODEL, nameMasker, PROVIDER, promptText, runAgent, type Step } from "../web/src/agent/agent.ts";
+import { allowedModel, chatBody, DEFAULT_MODEL, nameMasker, PROVIDER, plainText, promptText, runAgent, type Step } from "../web/src/agent/agent.ts";
 import { queryPath, READ_TOOLS, readExecutor, RESOURCES } from "../web/src/agent/tools.ts";
 
 const PEOPLE = [
@@ -54,6 +54,11 @@ test("names of other people after a form of address are hidden too, without touc
   assert.equal(mask("Gửi đồng chí Hà Văn Nam, chị Vy và anh em phòng"), "Gửi đồng chí [họ tên], chị [họ tên] và anh em phòng");
   assert.equal(mask("phối hợp với ông CC-12 trong tháng"), "phối hợp với ông CC-12 trong tháng");
   assert.equal(mask("Báo cáo của phòng Quản lý khoa học"), "Báo cáo của phòng Quản lý khoa học");
+});
+
+test("answers are shown as plain text without bold marks or headings", () => {
+  assert.equal(plainText("## Kết quả\nĐã lưu **34 sản phẩm, 4 nhóm**.\n- Dòng **247** cần xem lại."), "Kết quả\nĐã lưu 34 sản phẩm, 4 nhóm.\n- Dòng 247 cần xem lại.");
+  assert.equal(plainText("Điểm 2 * 3 = 6"), "Điểm 2 * 3 = 6");
 });
 
 test("prompts are files in the repository with the licence line removed before they are sent", () => {
