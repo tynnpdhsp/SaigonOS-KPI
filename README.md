@@ -17,6 +17,7 @@ SaigonOS KPI là ứng dụng theo dõi, đánh giá kết quả thực hiện n
 | Role, luật truy cập API, chốt số liệu theo tháng | [saigonos-app.json](saigonos-app.json) | Keycloak, APISIX, OPA, hồ dữ liệu |
 | File sản phẩm, phiếu PDF Mẫu số 01 và Mẫu số 02 | [web/src/services](web/src/services) | Kho file SeaweedFS, quét mã độc bằng ClamAV |
 | Thông báo và cập nhật tức thời | [database](database) | Telegram, email và Centrifugo qua service `core` |
+| Trợ lý AI và agent lập danh mục nháp | [web/src/agent](web/src/agent) | Service `core` gắn khóa rồi chuyển lời gọi tới service AI bên ngoài |
 
 Lệnh `saigonos apply .` đọc bản khai báo `saigonos-app.json` rồi cài đặt từng phần vào lõi. Lệnh tạo schema `kpi` và chạy các file SQL. Sau đó, lệnh tạo realm role và client trên Keycloak, tạo route trên APISIX và triển khai các file BPMN lên Operaton. Các thành phần của lõi được trình bày ở [README của SaigonOS](https://github.com/tynnpdhsp/SaigonOS#thành-phần).
 
@@ -52,6 +53,8 @@ saigonos apply .
 
 Giao diện nằm ở địa chỉ `/apps/kpi/`. API của ứng dụng nằm ở địa chỉ `/apps/kpi/api/`. Để địa chỉ gốc của hệ thống mở thẳng ứng dụng, chạy `saigonos init --default-app kpi` rồi `saigonos up`.
 
+Trợ lý AI chỉ bật khi file `.env` của SaigonOS có khóa API ở dòng `KPI_AI_KEY`. Sau khi thêm khóa, chạy `saigonos up`. Khi chưa có khóa, các chức năng khác vẫn chạy đủ, như ở trang [Trợ lý AI](docs/agent.md).
+
 Trình duyệt chỉ cho đăng nhập khi giao diện được mở qua HTTPS hoặc qua địa chỉ localhost. Để mở giao diện từ máy khác, triển khai SaigonOS với HTTPS theo trang [Triển khai lên máy chủ](https://github.com/tynnpdhsp/SaigonOS/blob/main/docs/admin/deploy.md) của SaigonOS. Khi chưa có HTTPS, giữ địa chỉ mặc định `http://localhost:9080` của SaigonOS và tạo SSH tunnel từ máy đang dùng, với `ubuntu@dx.example.com` là tài khoản SSH và địa chỉ của máy cài đặt:
 
 ```bash
@@ -81,6 +84,8 @@ Các tháng, tài khoản và các trường hợp có trong dữ liệu đượ
 - [Kiến nghị](docs/appeals.md): gửi, giải quyết kiến nghị và các phiên bản kết quả.
 - [Xếp loại chất lượng năm](docs/annual-rating.md): phiếu Mẫu số 02, hồ sơ, quyết định và danh sách công khai.
 - [Danh mục sản phẩm](docs/catalog.md): lập, nhập từ file Excel, trình và phê duyệt danh mục.
+- [Trợ lý AI](docs/agent.md): khung trợ lý, agent lập danh mục nháp, khóa của service AI, dữ liệu gửi đi và cách tắt trợ lý.
+- [Đánh giá rủi ro của trợ lý AI](docs/ai-risk.md): rủi ro, biện pháp kiểm soát và sự giám sát của con người theo NIST AI RMF.
 - [Dữ liệu mẫu](docs/sample-data.md): lệnh tạo dữ liệu mẫu và nội dung của dữ liệu.
 - [Phát hành phiên bản mới](docs/release.md): các bước phát hành dành cho maintainer.
 - [CHANGELOG.md](CHANGELOG.md): các thay đổi của từng phiên bản.
