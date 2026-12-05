@@ -1349,3 +1349,69 @@ body {
 .cell-tag {
   margin-top: 4px;
 }
+
+.text-error {
+  color: #b91c1c;
+}
+
+.cell-model {
+  overflow-wrap: anywhere;
+}
+
+.agent-settings {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+}
+
+.agent-settings > div {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.agent-settings dt {
+  color: #475569;
+}
+
+.agent-settings dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+.agent-model {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  max-width: 620px;
+}
+
+.agent-model-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.model-option {
+  padding: 2px 0;
+  line-height: 1.45;
+  white-space: normal;
+}
+
+.model-note {
+  font-size: 13px;
+}
+
+@media (max-width: 575px) {
+  .agent-settings > div {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+
+.agent-usage {
+  margin: 12px 0 0;
+}
