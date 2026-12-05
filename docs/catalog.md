@@ -23,6 +23,8 @@ Danh mục đã được phê duyệt không sửa được. Mỗi năm có tố
 - Sản phẩm chuẩn là dòng có chữ "chuẩn" ở cột Ghi chú. Cột Hệ số quy đổi được bỏ qua vì ứng dụng tự tính.
 - Trình duyệt đọc file và báo lỗi theo từng dòng của file. File không còn lỗi thì toàn bộ nhóm và sản phẩm của bản nháp được thay bằng nội dung của file.
 
+Trang của danh mục nháp cũng có nút "Lập nháp bằng agent". Agent lập bản nháp từ sổ đăng ký văn bản đi, như ở trang [Trợ lý AI](agent.md#lập-danh-mục-nháp-bằng-agent).
+
 ## Thông báo
 
 | Sự kiện | Người nhận | Trong ứng dụng | Telegram | Email |

@@ -102,3 +102,24 @@ test("only personnel change draft catalogs and only the head of the managing bod
   const reviews = manifest.access.find((rule) => rule.paths?.includes("/rpc/approve_catalog"));
   assert.deepEqual(reviews, { methods: ["POST"], paths: ["/rpc/approve_catalog", "/rpc/return_catalog"], roles: ["kpi.cap-tren"] });
 });
+
+test("the agent reaches only the chat and key paths of the AI service, with a key named by the core rule", () => {
+  const services = (manifest as unknown as { services: { name: string; url: string; key: string; calls: { method: string; path: string }[]; limit: number }[] })
+    .services;
+  assert.equal(services.length, 1);
+  assert.equal(services[0]!.name, "ai");
+  assert.equal(services[0]!.url, "https://openrouter.ai/api/v1");
+  assert.match(services[0]!.key, /^KPI_[A-Z0-9_]+$/);
+  assert.deepEqual(services[0]!.calls, [
+    { method: "POST", path: "/chat/completions" },
+    { method: "GET", path: "/key" },
+  ]);
+  assert.ok(services[0]!.limit <= 60);
+});
+
+test("only personnel and leaders switch the agent and only personnel save or apply its catalog proposals", () => {
+  const settings = manifest.access.find((rule) => rule.paths?.includes("/rpc/set_agent"));
+  assert.deepEqual(settings, { methods: ["POST"], paths: ["/rpc/set_agent"], roles: ["kpi.to-chuc-can-bo", "kpi.lanh-dao"] });
+  const proposals = manifest.access.find((rule) => rule.paths?.includes("/rpc/save_catalog_proposal"));
+  assert.deepEqual(proposals, { methods: ["POST"], paths: ["/rpc/save_catalog_proposal", "/rpc/apply_catalog_proposal"], roles: ["kpi.to-chuc-can-bo"] });
+});

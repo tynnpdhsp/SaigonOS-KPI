@@ -4,6 +4,7 @@ import {
   AuditOutlined,
   BarChartOutlined,
   CommentOutlined,
+  ControlOutlined,
   DashboardOutlined,
   FileDoneOutlined,
   FileProtectOutlined,
@@ -18,6 +19,7 @@ import {
 } from "@ant-design/icons";
 import type { ComponentType, ReactNode } from "react";
 import type { Directory } from "../model/types";
+import { AgentMonitor } from "../pages/AgentMonitor";
 import { AnnualDossier } from "../pages/AnnualDossier";
 import { AnnualRatings } from "../pages/AnnualRatings";
 import { AppealDetail } from "../pages/AppealDetail";
@@ -123,6 +125,14 @@ const ROUTES: RouteSpec[] = [
     group: "Tổng hợp",
     page: Closing,
     visible: (directory) => directory.personnel,
+  },
+  {
+    path: "agent",
+    label: "Giám sát trợ lý AI",
+    icon: <ControlOutlined />,
+    group: "Tổng hợp",
+    page: AgentMonitor,
+    visible: (directory) => directory.personnel || directory.leader,
   },
   { path: "tasks", label: "Chi tiết công việc", page: TaskDetail, pattern: /^tasks\/\d+$/ },
   { path: "requests", label: "Đề xuất công việc phát sinh", page: RequestDetail, pattern: /^requests\/\d+$/ },

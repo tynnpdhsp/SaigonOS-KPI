@@ -23,10 +23,10 @@ const DESCRIPTIONS: Record<string, string> = {
   pg: "Kết nối PostgreSQL trong unit test của các file SQL",
   react: "Thư viện dựng giao diện",
   "react-dom": "Hiển thị giao diện React trong trình duyệt",
-  "read-excel-file": "Đọc file Excel danh mục sản phẩm ngay trong trình duyệt",
+  "read-excel-file": "Đọc file Excel danh mục sản phẩm và sổ đăng ký văn bản đi ngay trong trình duyệt",
   typescript: "Kiểm tra kiểu của mã TypeScript",
   vite: "Build giao diện ra thư mục ui",
-  "write-excel-file": "Tạo file Excel mẫu của danh mục sản phẩm để người dùng tải về",
+  "write-excel-file": "Tạo file Excel mẫu của danh mục sản phẩm và của sổ đăng ký văn bản đi",
 };
 
 const PIP_TOOLS = [

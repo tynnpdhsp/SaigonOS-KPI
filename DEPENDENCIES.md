@@ -104,7 +104,7 @@ Các thư viện này được npm tải về và đóng gói vào giao diện k
 | react | 19.3.1 | MIT | Thư viện dựng giao diện | https://www.npmjs.com/package/react/v/19.3.1 |
 | react-dom | 19.3.1 | MIT | Hiển thị giao diện React trong trình duyệt | https://www.npmjs.com/package/react-dom/v/19.3.1 |
 | react-is | 19.3.1 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/react-is/v/19.3.1 |
-| read-excel-file | 9.3.20 | MIT | Đọc file Excel danh mục sản phẩm ngay trong trình duyệt | https://www.npmjs.com/package/read-excel-file/v/9.3.20 |
+| read-excel-file | 9.3.20 | MIT | Đọc file Excel danh mục sản phẩm và sổ đăng ký văn bản đi ngay trong trình duyệt | https://www.npmjs.com/package/read-excel-file/v/9.3.20 |
 | restructure | 3.0.2 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/restructure/v/3.0.2 |
 | sax | 1.6.1 | BlueOak-1.0.0 | Phụ thuộc gián tiếp | https://www.npmjs.com/package/sax/v/1.6.1 |
 | saxen | 11.2.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/saxen/v/11.2.0 |
@@ -118,7 +118,7 @@ Các thư viện này được npm tải về và đóng gói vào giao diện k
 | unicode-trie | 3.0.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/unicode-trie/v/3.0.0 |
 | unzipper-esm | 0.13.3 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/unzipper-esm/v/0.13.3 |
 | worker-f | 0.1.25 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/worker-f/v/0.1.25 |
-| write-excel-file | 4.1.1 | MIT | Tạo file Excel mẫu của danh mục sản phẩm để người dùng tải về | https://www.npmjs.com/package/write-excel-file/v/4.1.1 |
+| write-excel-file | 4.1.1 | MIT | Tạo file Excel mẫu của danh mục sản phẩm và của sổ đăng ký văn bản đi | https://www.npmjs.com/package/write-excel-file/v/4.1.1 |
 | xmldoc | 2.0.3 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/xmldoc/v/2.0.3 |
 
 ## Công cụ phát triển

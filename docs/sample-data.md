@@ -110,6 +110,14 @@ Mỗi công chức có role `kpi.cong-chuc`. Người đứng đầu các phòng
 - 13 sản phẩm và điểm của chúng lấy từ bảng ví dụ ở mục 2 Phụ lục IV của sổ tay. Các sản phẩm chỉ có ở cơ quan trung ương, như dự thảo nghị định hay thông tư, không được đưa vào. 7 sản phẩm còn lại lấy từ ví dụ lập danh mục ở mục 1 Phụ lục IV. Sổ tay không chấm điểm các sản phẩm này, nên dữ liệu mẫu tự đặt điểm trong khung điểm của nhóm.
 - Danh mục của năm sau đang chờ phê duyệt. Tổ chức cán bộ trình lần đầu, Chủ tịch trả lại kèm lý do còn thiếu hai sản phẩm của nhóm 2, tổ chức cán bộ bổ sung rồi trình lại vào ngày làm việc trước ngày chạy lệnh. Danh mục này có thêm 2 sản phẩm và chấm "Phát hành văn bản" 3 điểm, cho hệ số 0,6 như câu ví dụ ở Chương II của sổ tay.
 
+## Sổ đăng ký văn bản đi
+
+File `scripts/sample/files/so-dang-ky-van-ban-di.xlsx` là sổ đăng ký văn bản đi của Sở trong 12 tháng, từ ngày 01/12/2025 đến ngày 30/11/2026. Sổ có 297 văn bản và 10 cột theo mẫu ở mục I Phụ lục IV Nghị định 30/2020/NĐ-CP. File được dùng để thử nút "Lập nháp bằng agent" ở trang chi tiết của danh mục nháp. Lệnh `npm run sample-data` không dùng file này.
+
+Sổ có báo cáo định kỳ, quyết định thành lập hội đồng, kế hoạch, tờ trình, giấy mời và công văn của Văn phòng Sở và 4 phòng. Số văn bản được đánh lại từ 01 ở văn bản đầu tiên của năm 2026. Ngày văn bản là ngày làm việc theo lịch nghỉ lễ của ứng dụng. Một số trích yếu có họ tên công chức của Sở hoặc họ tên người dân, dùng để thử việc che họ tên trước khi gửi tới service AI. Họ tên người dân đều là giả định.
+
+File được tạo lại bằng lệnh `node scripts/sample/register.ts` từ dữ liệu trong chính file này.
+
 ## Các trường hợp có trong dữ liệu
 
 Mỗi công chức được giao các việc phù hợp với vị trí việc làm, gồm việc theo danh mục, việc ngoài danh mục có hệ số tạm, việc bổ trợ quy đổi theo giờ, việc làm chung chia tỷ trọng, việc nhận thêm và việc đột xuất. Một số việc chậm hạn, phải làm lại hoặc chỉ hoàn thành một phần. Một số việc chậm hoặc phải làm lại được người đánh giá xác nhận lý do khách quan. Ở một số phiếu tháng, người đánh giá sửa điểm tự chấm và ghi lý do.

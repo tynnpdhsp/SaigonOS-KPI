@@ -368,10 +368,6 @@ body {
   font-size: 15px;
 }
 
-.cell-task {
-  max-width: 560px;
-}
-
 .cell-stack {
   display: flex;
   flex-direction: column;
@@ -1234,4 +1230,188 @@ body {
   .groups-form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.assistant .ant-drawer-body {
+  background: #f8fafc;
+}
+
+.assistant-suggestions {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.assistant-suggestions .ant-btn {
+  height: auto;
+  padding: 8px 12px;
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+}
+
+.assistant-suggestions p {
+  margin: 0;
+}
+
+.assistant-turns {
+  display: grid;
+  gap: 12px;
+}
+
+.turn {
+  max-width: 92%;
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.turn.user {
+  justify-self: end;
+  border-color: #cbd5e1;
+  background: #e2e8f0;
+  white-space: pre-wrap;
+}
+
+.turn.reply {
+  justify-self: start;
+}
+
+.turn.pending {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #475569;
+}
+
+.answer-text p,
+.answer-text ul {
+  margin: 0 0 8px;
+}
+
+.answer-text ul {
+  padding-left: 20px;
+}
+
+.answer-text > :last-child {
+  margin-bottom: 0;
+}
+
+.turn-tools {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+
+.assistant-footer {
+  display: grid;
+  gap: 6px;
+}
+
+.assistant-input {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.assistant-input .ant-btn {
+  flex: none;
+  min-width: 76px;
+}
+
+.assistant-note {
+  font-size: 13px;
+}
+
+.agent-intro {
+  margin: 0;
+  max-width: 900px;
+  line-height: 1.6;
+}
+
+.agent-steps {
+  display: grid;
+  gap: 6px;
+  color: #334155;
+}
+
+.agent-steps .step-done {
+  color: #15803d;
+}
+
+.cell-sub {
+  font-size: 14px;
+}
+
+.cell-tag {
+  margin-top: 4px;
+}
+
+.text-error {
+  color: #b91c1c;
+}
+
+.cell-model {
+  overflow-wrap: anywhere;
+}
+
+.agent-settings {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+}
+
+.agent-settings > div {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.agent-settings dt {
+  color: #475569;
+}
+
+.agent-settings dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+.agent-model {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  max-width: 620px;
+}
+
+.agent-model-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.model-option {
+  padding: 2px 0;
+  line-height: 1.45;
+  white-space: normal;
+}
+
+.model-note {
+  font-size: 13px;
+}
+
+@media (max-width: 575px) {
+  .agent-settings > div {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+
+.agent-usage {
+  margin: 12px 0 0;
 }

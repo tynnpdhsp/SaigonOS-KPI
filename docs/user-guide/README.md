@@ -3,7 +3,7 @@
 
 Ứng dụng chạy tại địa chỉ `/apps/kpi/` của hệ thống. Menu bên trái chỉ hiện các trang của những vai trò mà tài khoản được cấp. Một người có thể có nhiều vai trò. Ví dụ, trưởng phòng vừa là công chức vừa là người đánh giá của phòng.
 
-Mỗi trang hướng dẫn dưới đây gồm mục đích và hạn xử lý, các bước làm trên ảnh màn hình có đánh số và cách xử lý lỗi thường gặp. Ảnh được chụp trên [dữ liệu mẫu](../sample-data.md) ngày 04/12/2026.
+Mỗi trang hướng dẫn dưới đây gồm mục đích và hạn xử lý, các bước làm trên ảnh màn hình có đánh số và cách xử lý lỗi thường gặp. Ảnh được chụp trên [dữ liệu mẫu](../sample-data.md) ngày 04/12/2026 và 05/12/2026.
 
 | Vai trò | Role | Trang hướng dẫn |
 |---|---|---|
@@ -25,6 +25,7 @@ Mỗi trang hướng dẫn dưới đây gồm mục đích và hạn xử lý, 
 
 - Menu bên trái chia thành ba nhóm: Cá nhân, Giao việc và đánh giá, Tổng hợp. Trên điện thoại, bấm nút menu ở thanh trên để mở menu.
 - Chuông ở thanh trên ghi số thông báo chưa đọc. Bấm vào một thông báo để đánh dấu đã đọc và mở trang liên quan.
+- Nút Trợ lý ở thanh trên mở khung trợ lý AI, như ở trang [Trợ lý AI](../agent.md).
 - Danh sách và trang chi tiết đang mở tự tải lại khi người khác thay đổi dữ liệu liên quan.
 - Khi một ô nhập chưa đúng, lỗi hiện ngay dưới ô đó và thao tác chưa được gửi đi.
 

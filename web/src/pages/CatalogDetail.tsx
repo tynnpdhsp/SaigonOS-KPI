@@ -7,6 +7,7 @@ import { useDirectory } from "../app/directory";
 import { nameOf } from "../app/people";
 import { idOf, type PageProps } from "../app/routes";
 import { FactStrip } from "../components/FactStrip";
+import { CatalogAgent } from "../components/forms/CatalogAgent";
 import { CatalogImport } from "../components/forms/CatalogImport";
 import { GroupsForm } from "../components/forms/GroupsForm";
 import { ProductForm } from "../components/forms/ProductForm";
@@ -38,6 +39,7 @@ export function CatalogDetail({ go, path }: PageProps) {
   const [editing, setEditing] = useState<CatalogProduct | "new">();
   const [grouping, setGrouping] = useState(false);
   const [parsed, setParsed] = useState<{ file: string; data: CatalogFile }>();
+  const [drafting, setDrafting] = useState(false);
   const [returning, setReturning] = useState(false);
   const [busy, setBusy] = useState<string>();
   const [form] = Form.useForm<{ reason: string }>();
@@ -307,6 +309,9 @@ export function CatalogDetail({ go, path }: PageProps) {
                     Nhập từ file Excel
                   </Button>
                 </Upload>
+                <Button size="small" onClick={() => setDrafting(true)}>
+                  Lập nháp bằng agent
+                </Button>
                 <Button size="small" type="primary" icon={<PlusOutlined />} disabled={!groups.length} onClick={() => setEditing("new")}>
                   Thêm sản phẩm
                 </Button>
@@ -366,6 +371,16 @@ export function CatalogDetail({ go, path }: PageProps) {
         onClose={() => setGrouping(false)}
         onDone={() => {
           setGrouping(false);
+          loaded.reload();
+        }}
+      />
+      <CatalogAgent
+        open={drafting}
+        catalog={{ id: catalog.id, year: catalog.year, name: catalog.name }}
+        hasContent={groups.length > 0 || products.length > 0}
+        onClose={() => setDrafting(false)}
+        onDone={() => {
+          setDrafting(false);
           loaded.reload();
         }}
       />

@@ -10,3 +10,8 @@ File này ghi các việc chưa có trong phiên bản hiện tại và dự ki�
 - Đánh giá, xếp loại tổ chức theo Chương II Nghị định 335/2025/NĐ-CP.
 - Đánh giá viên chức và đơn vị sự nghiệp công lập theo Nghị định 233/2026/NĐ-CP trong cùng ứng dụng với công chức. Mỗi đơn vị sự nghiệp dùng công thức tính điểm và tiêu chí chung theo quy chế đánh giá của đơn vị.
 - Quyết định xếp loại chất lượng mới thay thế quyết định đã ban hành khi phát hiện kết quả không chính xác, theo khoản 3 Điều 21 Nghị định 335/2025/NĐ-CP.
+- Agent gợi ý sản phẩm gần nhất trong danh mục và hệ số tạm khi giao công việc ngoài danh mục.
+- Agent đọc file sản phẩm nộp lên và liệt kê chỗ còn thiếu so với yêu cầu của công việc.
+- Agent soạn nháp phần ưu điểm, hạn chế của phiếu tháng để công chức sửa rồi gửi.
+- Cung cấp các công cụ chỉ đọc của trợ lý qua Model Context Protocol (MCP) để agent khác dùng lại với quyền của người dùng.
+- Dùng máy chủ AI chạy trong mạng nội bộ có API kiểu OpenAI, ví dụ Ollama, cho cơ quan không gửi dữ liệu ra ngoài. Việc này cần nhận tên model không có tên nhà phát triển và khai dải mạng ở biến `SAIGONOS_SERVICE_NETWORKS` của SaigonOS.
