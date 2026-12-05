@@ -173,6 +173,9 @@ test("the read tools only send GET requests to the paths the screens already use
       if (path.startsWith("catalogs")) {
         return [{ id: 3, name: "Danh mục năm 2026" }];
       }
+      if (path.startsWith("catalog_products")) {
+        return [{ level: 4, task: "Báo cáo đại hội đảng cấp tỉnh", output: "Báo cáo", points: 380, coefficient: 76, is_standard: false }];
+      }
       return [];
     },
   });
@@ -182,7 +185,10 @@ test("the read tools only send GET requests to the paths the screens already use
   const open = (await execute("diem_thang", { nam: 2026, thang: 12 })) as Record<string, unknown>;
   assert.equal(open.total, 60);
   await execute("bang_diem_cong_viec", { nam: 2026, thang: 11 });
-  await execute("danh_muc_san_pham", { nam: 2026 });
+  assert.deepEqual(await execute("danh_muc_san_pham", { nam: 2026 }), {
+    danh_muc: "Danh mục năm 2026",
+    san_pham: [{ nhom: 4, nhiem_vu: "Báo cáo đại hội đảng cấp tỉnh", san_pham_dau_ra: "Báo cáo", diem: 380, he_so: 76, san_pham_chuan: false }],
+  });
   await assert.rejects(execute("diem_thang", { nam: 2025, thang: 1 }), /Chưa có kỳ đánh giá tháng 1\/2025/);
   await assert.rejects(execute("ghi_diem", { tong: 100 }), /Không có công cụ ghi_diem/);
   assert.deepEqual(paths, [
@@ -204,6 +210,10 @@ test("the general query reads only allowed tables and columns, never names, e-ma
     "work_logs?select=assignment_id%2Cperiod_id%2Cofficial_id%2Clogged_on%2Chours%2Ccontent&assignment_id=in.(1%2C2)&limit=50",
   );
   assert.match(queryPath({ bang: "assignments", cot: ["title"], loc: [{ cot: "title", phep: "ilike", gia_tri: "*báo cáo, tháng*" }] }), /title=ilike\.%22\*b%C3%A1o%20c%C3%A1o%2C%20th%C3%A1ng\*%22/);
+  assert.equal(
+    queryPath({ bang: "work_logs", cot: ["logged_on"], loc: [{ cot: "official_id", phep: "eq", gia_tri: "CC-23" }, { cot: "official_id", phep: "in", gia_tri: ["CC-7", 8] }] }),
+    "work_logs?select=logged_on&official_id=eq.23&official_id=in.(7%2C8)&limit=20",
+  );
   assert.throws(() => queryPath({ bang: "period_results" }), /Không được đọc bảng period_results/);
   assert.throws(() => queryPath({ bang: "officials", cot: ["id", "full_name"] }), /không cho đọc cột full_name/);
   assert.throws(() => queryPath({ bang: "officials", cot: ["email"] }), /không cho đọc cột email/);

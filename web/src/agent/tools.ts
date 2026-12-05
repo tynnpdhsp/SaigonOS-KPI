@@ -147,6 +147,9 @@ function month(deps: ToolDeps, args: Record<string, unknown>): PeriodRow {
 }
 
 function literal(value: unknown): string {
+  if (typeof value === "string" && /^CC-\d+$/.test(value)) {
+    return value.slice(3);
+  }
   if (value === null || typeof value === "boolean" || typeof value === "number") {
     return String(value);
   }
@@ -256,7 +259,14 @@ export function readExecutor(deps: ToolDeps): (name: string, args: Record<string
           danh_muc: catalog.name,
           san_pham: rows(
             await deps.get(`catalog_products?catalog_id=eq.${catalog.id}&select=level,task,output,points,coefficient,is_standard&order=level,id`),
-          ),
+          ).map((product) => ({
+            nhom: product.level,
+            nhiem_vu: product.task,
+            san_pham_dau_ra: product.output,
+            diem: product.points,
+            he_so: product.coefficient,
+            san_pham_chuan: product.is_standard,
+          })),
         };
       }
       case "truy_van":
