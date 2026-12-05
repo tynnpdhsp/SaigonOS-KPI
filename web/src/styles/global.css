@@ -1325,3 +1325,27 @@ body {
 .assistant-note {
   font-size: 13px;
 }
+
+.agent-intro {
+  margin: 0;
+  max-width: 900px;
+  line-height: 1.6;
+}
+
+.agent-steps {
+  display: grid;
+  gap: 6px;
+  color: #334155;
+}
+
+.agent-steps .step-done {
+  color: #15803d;
+}
+
+.cell-sub {
+  font-size: 14px;
+}
+
+.cell-tag {
+  margin-top: 4px;
+}
