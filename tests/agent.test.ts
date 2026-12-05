@@ -58,9 +58,9 @@ test("names of other people after a form of address are hidden too, without touc
 
 test("prompts are files in the repository with the licence line removed before they are sent", () => {
   const raw = readFileSync(new URL("../web/src/agent/prompts/assistant.md", import.meta.url), "utf8");
-  const text = promptText(raw, { hom_nay: "05/12/2026", vai_tro: "công chức" });
+  const text = promptText(raw, { hom_nay: "05/12/2026", nguoi_hoi: "CC-7", chuc_danh: "Chuyên viên", don_vi: "Phòng Quản lý công nghệ", vai_tro: "công chức" });
   assert.doesNotMatch(text, /SPDX/);
-  assert.match(text, /Hôm nay là ngày 05\/12\/2026\. Người hỏi có các vai trò: công chức\./);
+  assert.match(text, /Hôm nay là ngày 05\/12\/2026\. Người hỏi là CC-7, Chuyên viên, Phòng Quản lý công nghệ, có các vai trò: công chức\./);
   assert.doesNotMatch(text, /\{[a-z_]+\}/);
   assert.match(readFileSync(new URL("../web/src/agent/prompts/catalog.md", import.meta.url), "utf8"), /luu_de_xuat_danh_muc/);
 });
