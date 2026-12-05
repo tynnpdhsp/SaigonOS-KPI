@@ -60,6 +60,7 @@ export interface AgentRun {
   mask(text: string): string;
   onStep?(step: Step): void | Promise<void>;
   maxSteps?: number;
+  limitMessage?: string;
   maxTokens?: number;
   now?(): number;
 }
@@ -206,5 +207,5 @@ export async function runAgent(run: AgentRun): Promise<AgentResult> {
       messages.push({ role: "tool", tool_call_id: call.id, content: run.mask(JSON.stringify(result ?? null)).slice(0, TOOL_RESULT_LIMIT) });
     }
   }
-  throw new Error(`Agent đã dùng hết ${maxSteps} bước mà chưa trả lời xong. Hãy hỏi ngắn gọn hơn.`);
+  throw new Error(run.limitMessage ?? `Agent đã dùng hết ${maxSteps} bước mà chưa trả lời xong. Hãy hỏi ngắn gọn hơn.`);
 }
