@@ -37,6 +37,12 @@ body {
   border-right: 1px solid #eef0f3;
 }
 
+.sider .ant-layout-sider-children {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
 .sider .ant-menu {
   border-inline-end: 0 !important;
 }
@@ -637,9 +643,15 @@ body {
   color: #dc2626;
 }
 
-.picked-name {
+.picked-text {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
+}
+
+.picked-name {
   font-weight: 500;
   overflow-wrap: anywhere;
 }

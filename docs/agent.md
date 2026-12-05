@@ -48,7 +48,7 @@ Agent gom văn bản theo nhiệm vụ và sản phẩm đầu ra, chia nhóm v�
 - Điểm của mỗi tiêu chí nằm trong khoảng của nhóm. Ví dụ, nhóm 1 từ 1 đến 3 điểm, nhóm 2 từ 8 đến 25 điểm.
 - Có đúng một sản phẩm chuẩn, và không sản phẩm nào có hệ số nhỏ hơn 0,1.
 
-Đề xuất sai được trả lại cho agent kèm danh sách lỗi để agent sửa. Đề xuất đúng được lưu vào bảng `agent_proposals` và được ghi audit log. Chỉ tổ chức cán bộ xem được bảng này. Tần suất của mỗi sản phẩm được tính từ số văn bản của sổ, theo mục 3.5 Phụ lục IV của sổ tay.
+Đề xuất sai được trả lại cho agent kèm danh sách lỗi để agent sửa. Mỗi lần lập nháp, agent được gọi model tối đa 10 lần. Hết 10 lần mà chưa có đề xuất đạt kiểm tra thì giao diện báo lỗi, tổ chức cán bộ bấm Lập đề xuất để chạy lại. Đề xuất đúng được lưu vào bảng `agent_proposals` và được ghi audit log. Chỉ tổ chức cán bộ xem được bảng này. Tần suất của mỗi sản phẩm được tính từ số văn bản của sổ, theo mục 3.5 Phụ lục IV của sổ tay.
 
 Tổ chức cán bộ xem đề xuất rồi bấm "Đưa vào danh mục nháp". Hàm `apply_catalog_proposal` gọi hàm `import_catalog`, nên mọi kiểm tra của việc nhập danh mục vẫn được chạy. Mỗi đề xuất chỉ được đưa vào một lần. Sau đó, tổ chức cán bộ sửa danh mục nháp, trình và chờ phê duyệt như ở trang [Danh mục sản phẩm](catalog.md). Câu lệnh hệ thống của agent nằm trong file [catalog.md](../web/src/agent/prompts/catalog.md).
 

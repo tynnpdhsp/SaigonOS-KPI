@@ -137,6 +137,29 @@ test("a tool that fails gives the model the error instead of stopping, and the l
   assert.match(JSON.stringify(sent[1]), /Không được đọc bảng period_results/);
 });
 
+test("a run can replace the message shown when the model keeps calling tools until the limit", async () => {
+  let calls = 0;
+  await assert.rejects(
+    runAgent({
+      model: DEFAULT_MODEL,
+      system: "Hệ thống",
+      history: [],
+      question: "Lập danh mục",
+      tools: READ_TOOLS,
+      mask: (text) => text,
+      execute: async () => ({ loi: ["Còn 3 dòng chưa thuộc sản phẩm nào: 4, 5, 6."] }),
+      complete: async () => {
+        calls += 1;
+        return reply({ content: "", tool_calls: [call(`c${calls}`, "truy_van", { bang: "assignments" })] });
+      },
+      maxSteps: 4,
+      limitMessage: "Agent đã gọi model 4 lần mà chưa lập được đề xuất đạt kiểm tra.",
+    }),
+    (error: Error) => error.message === "Agent đã gọi model 4 lần mà chưa lập được đề xuất đạt kiểm tra.",
+  );
+  assert.equal(calls, 4);
+});
+
 test("a failed call to the AI service is reported as a step with the error", async () => {
   const steps: Step[] = [];
   await assert.rejects(

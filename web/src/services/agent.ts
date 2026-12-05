@@ -54,6 +54,8 @@ export interface AgentProposal {
   applied_at: string | null;
 }
 
+const CATALOG_STEPS = 10;
+
 export const TESTED_MODELS = [
   { value: "deepseek/deepseek-v4.1-flash-1017", note: "Mặc định. Trả lời nhanh, lập danh mục đúng mức điểm của sổ tay." },
   { value: "openai/gpt-oss-120b", note: "Trả lời nhanh, lập danh mục chưa tốt bằng." },
@@ -267,7 +269,8 @@ export async function draftCatalog(
     execute: session.execute,
     complete: completion,
     mask: names.mask,
-    maxSteps: 6,
+    maxSteps: CATALOG_STEPS,
+    limitMessage: `Agent đã gọi model ${CATALOG_STEPS} lần mà chưa lập được đề xuất đạt kiểm tra. Hãy bấm Lập đề xuất để chạy lại.`,
     maxTokens: 12000,
     onStep: async (step) => {
       onStep?.(step);
