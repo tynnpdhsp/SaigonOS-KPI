@@ -637,9 +637,15 @@ body {
   color: #dc2626;
 }
 
-.picked-name {
+.picked-text {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
+}
+
+.picked-name {
   font-weight: 500;
   overflow-wrap: anywhere;
 }

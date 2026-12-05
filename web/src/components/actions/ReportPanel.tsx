@@ -141,13 +141,15 @@ export function ReportPanel({ task, reviewer, onDone }: Props) {
                   {item.state === "sending" && <LoadingOutlined />}
                   {item.state === "clean" && <CheckCircleFilled />}
                   {(item.state === "infected" || item.state === "failed") && <ExclamationCircleFilled />}
-                  <span className="picked-name">{item.name}</span>
-                  <span className="picked-state">
-                    {item.state === "sending" && "Đang tải lên và quét mã độc"}
-                    {item.state === "clean" && "Không có mã độc"}
-                    {item.state === "infected" && "Có mã độc nên không nộp được"}
-                    {item.state === "failed" && item.error}
-                  </span>
+                  <div className="picked-text">
+                    <span className="picked-name">{item.name}</span>
+                    <span className="picked-state">
+                      {item.state === "sending" && "Đang tải lên và quét mã độc"}
+                      {item.state === "clean" && "Không có mã độc"}
+                      {item.state === "infected" && "Có mã độc nên không nộp được"}
+                      {item.state === "failed" && item.error}
+                    </span>
+                  </div>
                   <Button
                     type="text"
                     size="small"
