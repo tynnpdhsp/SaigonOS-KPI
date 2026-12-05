@@ -1231,3 +1231,97 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.assistant .ant-drawer-body {
+  background: #f8fafc;
+}
+
+.assistant-suggestions {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.assistant-suggestions .ant-btn {
+  height: auto;
+  padding: 8px 12px;
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+}
+
+.assistant-suggestions p {
+  margin: 0;
+}
+
+.assistant-turns {
+  display: grid;
+  gap: 12px;
+}
+
+.turn {
+  max-width: 92%;
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.turn.user {
+  justify-self: end;
+  border-color: #cbd5e1;
+  background: #e2e8f0;
+  white-space: pre-wrap;
+}
+
+.turn.reply {
+  justify-self: start;
+}
+
+.turn.pending {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #475569;
+}
+
+.answer-text p,
+.answer-text ul {
+  margin: 0 0 8px;
+}
+
+.answer-text ul {
+  padding-left: 20px;
+}
+
+.answer-text > :last-child {
+  margin-bottom: 0;
+}
+
+.turn-tools {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+
+.assistant-footer {
+  display: grid;
+  gap: 6px;
+}
+
+.assistant-input {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.assistant-input .ant-btn {
+  flex: none;
+  min-width: 76px;
+}
+
+.assistant-note {
+  font-size: 13px;
+}

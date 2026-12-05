@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-import { CloseOutlined, MenuOutlined } from "@ant-design/icons";
+import { CloseOutlined, MenuOutlined, QuestionCircleOutlined } from "@ant-design/icons";
 import { Button, Grid, Layout, Menu, type MenuProps } from "antd";
 import { type ReactNode, useEffect, useState } from "react";
 import { BASE, type Route } from "../app/routes";
+import { AssistantPanel } from "../components/AssistantPanel";
 import { longToday } from "../utils/format";
 import { AccountMenu } from "./AccountMenu";
 import { NotificationBell } from "./NotificationBell";
@@ -29,6 +30,7 @@ export function AppLayout({ routes, active, go, children }: Props) {
   const screens = Grid.useBreakpoint();
   const narrow = screens.lg === false;
   const [collapsed, setCollapsed] = useState(false);
+  const [asking, setAsking] = useState(false);
   useEffect(() => setCollapsed(narrow), [narrow]);
 
   function open(path: string) {
@@ -73,12 +75,16 @@ export function AppLayout({ routes, active, go, children }: Props) {
           )}
           <span className="today">{longToday()}</span>
           <span className="spacer" />
+          <Button type="text" size="large" icon={<QuestionCircleOutlined />} onClick={() => setAsking(true)} aria-label="Mở trợ lý">
+            {!narrow && "Trợ lý"}
+          </Button>
           <NotificationBell go={open} />
           <AccountMenu />
         </Layout.Header>
         <Layout.Content className="content">{children}</Layout.Content>
       </Layout>
       {narrow && !collapsed && <div className="sider-mask" onClick={() => setCollapsed(true)} aria-hidden="true" />}
+      <AssistantPanel open={asking} onClose={() => setAsking(false)} />
     </Layout>
   );
 }
