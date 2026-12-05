@@ -7,6 +7,14 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 
 ## [Chưa phát hành]
 
+## [1.1.1] - 2026-12-06
+
+### Sửa lỗi
+
+- Danh sách file đã chọn khi báo xong ghi tên file trên một dòng và trạng thái quét mã độc ở dòng dưới. Trước đây, trong khung hẹp, tên file dài bị ngắt thành nhiều dòng ngắn.
+- Menu bên trái cuộn được khi dài hơn màn hình. Trước đây, trên màn hình thấp, mục cuối của menu dài, ví dụ menu của tổ chức cán bộ, nằm dưới nút thu gọn menu và không bấm được.
+- Agent lập danh mục được gọi model tối đa 10 lần thay vì 6. Hết lượt mà chưa có đề xuất đạt kiểm tra thì giao diện báo lỗi riêng và gợi ý bấm Lập đề xuất để chạy lại, thay cho câu "Hãy hỏi ngắn gọn hơn" của khung trợ lý.
+
 ## [1.1.0] - 2026-12-05
 
 ### Thêm
@@ -154,7 +162,8 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 - Quyết định xếp loại năm ghi số và ngày ký của quyết định công nhận, giữ mọi phiên bản. Kiến nghị có hạn giải quyết 07 ngày làm việc.
 - Lệnh `npm run sample-data` tạo dữ liệu mẫu của một sở giả định có 30 công chức và tài khoản Keycloak có role và thuộc tính `unit` cho từng người. Các tháng được chia theo ngày chạy lệnh: tháng trước chờ tổng hợp và khóa kết quả, các tháng trước nữa đã khóa, tháng này đang làm. Lệnh dừng khi ứng dụng đã có dữ liệu.
 
-[Chưa phát hành]: https://github.com/tynnpdhsp/SaigonOS-KPI/compare/v1.1.0...HEAD
+[Chưa phát hành]: https://github.com/tynnpdhsp/SaigonOS-KPI/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v1.1.1
 [1.1.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v1.1.0
 [1.0.1]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v1.0.1
 [1.0.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v1.0.0
