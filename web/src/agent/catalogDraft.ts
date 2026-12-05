@@ -56,7 +56,6 @@ const CRITERIA = ["difficulty", "process", "coordination", "scope"] as const;
 const CRITERIA_NAMES = { difficulty: "mức độ khó", process: "quy trình, thời gian", coordination: "phạm vi phối hợp", scope: "phạm vi áp dụng" };
 const TITLE_HEADER = "tên loại và trích yếu nội dung văn bản";
 const SYMBOL_HEADER = "số, ký hiệu văn bản";
-const HONORIFIC = /(^|[\s,;(])((?:[ÔôOo]ng|[Bb]à|[Aa]nh|[Cc]hị|[Đđ]ồng chí|[Đđ]\/c)\s+)(\p{Lu}\p{Ll}*(?:\s+\p{Lu}\p{Ll}*){0,4})/gu;
 
 export const PROPOSAL_TOOL = {
   type: "function" as const,
@@ -158,12 +157,8 @@ export async function readRegister(input: Blob | ArrayBuffer): Promise<RegisterF
   return parseRegisterRows(sheet);
 }
 
-export function redact(value: string, mask: (text: string) => string): string {
-  return mask(value).replace(HONORIFIC, (_, before: string, title: string) => `${before}${title}[họ tên]`);
-}
-
 export function registerLines(rows: RegisterRow[], mask: (text: string) => string): string {
-  return rows.map((row) => `${row.stt} | ${row.symbol || "-"} | ${redact(row.title, mask)}`).join("\n");
+  return rows.map((row) => `${row.stt} | ${row.symbol || "-"} | ${mask(row.title)}`).join("\n");
 }
 
 function frequency(count: number): string {
@@ -287,7 +282,12 @@ export function catalogExecutor(read: Executor, rowCount: number, save: (content
         return { loi: checked.errors, huong_dan: "Sửa các lỗi trên rồi gọi lại luu_de_xuat_danh_muc với toàn bộ đề xuất." };
       }
       saved = await save(checked.content);
-      return { da_luu: true, so_san_pham: checked.content.products.length, huong_dan: "Đề xuất đã được lưu dạng nháp. Trả lời ngắn cho tổ chức cán bộ." };
+      return {
+        da_luu: true,
+        so_san_pham: checked.content.products.length,
+        so_nhom: checked.content.groups.length,
+        huong_dan: "Đề xuất đã được lưu dạng nháp. Trả lời ngắn cho tổ chức cán bộ, dùng đúng số sản phẩm và số nhóm ở đây.",
+      };
     }
     if (name === "danh_muc_san_pham") {
       return read(name, args);

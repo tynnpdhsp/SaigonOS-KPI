@@ -47,6 +47,15 @@ test("names of officials leave the browser only as codes and come back as names 
   assert.equal(masker.unmask("CC-12 đã duyệt, CC-99 chưa rõ"), "Cao Minh Trí đã duyệt, CC-99 chưa rõ");
 });
 
+test("names of other people after a form of address are hidden too, without touching codes or common words", () => {
+  const mask = nameMasker(PEOPLE).mask;
+  assert.equal(mask("V/v trả lời kiến nghị của ông Trần Văn Bình"), "V/v trả lời kiến nghị của ông [họ tên]");
+  assert.equal(mask("Ông Đỗ Văn An đề nghị, Cao Minh Trí và bà Lê Thị Hoa đi công tác"), "Ông [họ tên] đề nghị, CC-12 và bà [họ tên] đi công tác");
+  assert.equal(mask("Gửi đồng chí Hà Văn Nam, chị Vy và anh em phòng"), "Gửi đồng chí [họ tên], chị [họ tên] và anh em phòng");
+  assert.equal(mask("phối hợp với ông CC-12 trong tháng"), "phối hợp với ông CC-12 trong tháng");
+  assert.equal(mask("Báo cáo của phòng Quản lý khoa học"), "Báo cáo của phòng Quản lý khoa học");
+});
+
 test("prompts are files in the repository with the licence line removed before they are sent", () => {
   const raw = readFileSync(new URL("../web/src/agent/prompts/assistant.md", import.meta.url), "utf8");
   const text = promptText(raw, { hom_nay: "05/12/2026", vai_tro: "công chức" });

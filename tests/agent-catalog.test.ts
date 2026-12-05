@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import writeExcelFile, { type SheetData } from "write-excel-file/universal";
 import { nameMasker } from "../web/src/agent/agent.ts";
-import { catalogExecutor, checkProposal, type DraftContent, parseRegisterRows, readRegister, redact, registerLines } from "../web/src/agent/catalogDraft.ts";
+import { catalogExecutor, checkProposal, type DraftContent, parseRegisterRows, readRegister, registerLines } from "../web/src/agent/catalogDraft.ts";
 
 const HEADER = [
   "Số, ký hiệu văn bản",
@@ -73,8 +73,6 @@ test("an Excel file of the register opens the same way", async () => {
 
 test("names in the titles are hidden before the register is sent to the AI service", () => {
   const mask = nameMasker([{ id: 12, full_name: "Cao Minh Trí" }]).mask;
-  assert.equal(redact("V/v trả lời kiến nghị của ông Trần Văn Bình", mask), "V/v trả lời kiến nghị của ông [họ tên]");
-  assert.equal(redact("V/v cử Cao Minh Trí và bà Lê Thị Hoa đi công tác", mask), "V/v cử CC-12 và bà [họ tên] đi công tác");
   const lines = registerLines(parseRegisterRows(SHEET).rows, mask);
   assert.equal(lines.split("\n")[1], "2 | SKHCN-QLCN | Công văn V/v trả lời kiến nghị của ông [họ tên] về chuyển giao công nghệ");
   assert.doesNotMatch(lines, /Trần Văn Bình/);
@@ -144,6 +142,8 @@ test("while drafting a catalog the agent can only read the old catalog and save 
   assert.equal(session.saved(), null);
   const accepted = (await session.execute("luu_de_xuat_danh_muc", VALID)) as Record<string, unknown>;
   assert.equal(accepted.da_luu, true);
+  assert.equal(accepted.so_san_pham, 3);
+  assert.equal(accepted.so_nhom, 3);
   assert.equal(session.saved(), 41);
   assert.equal(saved.length, 1);
   assert.deepEqual(reads, ["danh_muc_san_pham"]);

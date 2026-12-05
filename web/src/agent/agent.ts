@@ -4,6 +4,7 @@ export const DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash-1017";
 export const HISTORY_LIMIT = 20;
 const MODEL_PATTERN = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*(:[a-z0-9-]+)?$/;
 const TOOL_RESULT_LIMIT = 40_000;
+const HONORIFIC = /(^|[\s,;(])((?:[ÔôOo]ng|[Bb]à|[Aa]nh|[Cc]hị|[Đđ]ồng chí|[Đđ]\/c)\s+)(\p{Lu}\p{Ll}*(?:\s+\p{Lu}\p{Ll}*){0,4})(?![\p{L}\d-])/gu;
 
 export interface ToolCall {
   id: string;
@@ -139,7 +140,11 @@ export function nameMasker(people: { id: number; full_name: string }[]): Masker 
   const codes = /\bCC-(\d+)\b/g;
   const ids = new Map(named.map((person) => [person.full_name, person.id]));
   return {
-    mask: (text) => (names ? text.replace(names, (name) => `CC-${ids.get(name)}`) : text),
+    mask: (text) =>
+      (names ? text.replace(names, (name) => `CC-${ids.get(name)}`) : text).replace(
+        HONORIFIC,
+        (_, before: string, title: string) => `${before}${title}[họ tên]`,
+      ),
     unmask: (text) => text.replace(codes, (code) => byCode.get(code) ?? code),
   };
 }
