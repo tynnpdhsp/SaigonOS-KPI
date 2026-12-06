@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/tynnpdhsp/SaigonOS/main/schemas/saigonos-app.schema.json",
   "name": "kpi",
   "title": "Đánh giá công chức theo KPI",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "roles": [
     {
       "name": "kpi.cong-chuc",

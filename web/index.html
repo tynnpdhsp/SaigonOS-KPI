@@ -17,7 +17,14 @@
     <link rel="icon" href="/logo.svg" type="image/svg+xml">
   </head>
   <body>
-    <div id="root"><p class="starting">Đang mở ứng dụng…</p></div>
+    <div id="root">
+      <div class="starting" role="status">
+        <img src="/logo.svg" alt="" width="64" height="64">
+        <strong>Đánh giá công chức theo KPI</strong>
+        <span class="starting-bar"></span>
+        <span>Đang mở ứng dụng…</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

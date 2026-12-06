@@ -5,10 +5,73 @@ body {
 }
 
 .starting {
-  margin: 0;
-  padding: 24px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px 24px 12vh;
   color: #475569;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  text-align: center;
+}
+
+.starting img {
+  width: 64px;
+  height: 64px;
+}
+
+.starting strong {
+  margin-top: 20px;
+  color: #0f172a;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.starting-bar {
+  position: relative;
+  width: 200px;
+  height: 4px;
+  margin: 24px 0 14px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #e5e7eb;
+}
+
+.starting-bar::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  border-radius: 2px;
+  background: #047857;
+  animation: starting-bar 1.4s ease-in-out infinite;
+}
+
+@keyframes starting-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .starting-bar::before {
+    width: 100%;
+    animation: starting-fade 2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes starting-fade {
+  from {
+    opacity: 0.25;
+  }
 }
 
 .muted {
@@ -890,7 +953,7 @@ body {
 
 @keyframes portal-drum-turn {
   to {
-    transform: rotate(360deg);
+    transform: rotate(-360deg);
   }
 }
 
