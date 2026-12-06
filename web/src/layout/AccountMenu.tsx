@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
-import { DownOutlined, LogoutOutlined, SettingOutlined, UserOutlined } from "@ant-design/icons";
+import { DownOutlined, LogoutOutlined, ReadOutlined, SettingOutlined, UserOutlined } from "@ant-design/icons";
 import { Avatar, Dropdown, type MenuProps } from "antd";
 import { useDirectory } from "../app/directory";
+import { BASE } from "../app/routes";
 import { ACCOUNT_PAGE, logout, username } from "../services/auth";
 import { COLORS } from "../styles/theme";
+import { GUIDE } from "../utils/guide";
 
 const ITEMS: MenuProps["items"] = [
   { key: "account", icon: <SettingOutlined />, label: "Tài khoản và mật khẩu" },
+  { key: "guide", icon: <ReadOutlined />, label: "Hướng dẫn sử dụng" },
   { type: "divider" },
   { key: "logout", icon: <LogoutOutlined />, label: "Đăng xuất" },
 ];
@@ -14,6 +17,8 @@ const ITEMS: MenuProps["items"] = [
 function choose({ key }: { key: string }) {
   if (key === "account") {
     window.open(ACCOUNT_PAGE, "_blank", "noopener");
+  } else if (key === "guide") {
+    window.open(`${BASE}${GUIDE}`, "_blank", "noopener");
   } else if (key === "logout") {
     logout();
   }

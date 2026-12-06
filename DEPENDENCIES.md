@@ -96,6 +96,7 @@ Các thư viện này được npm tải về và đóng gói vào giao diện k
 | keycloak-js | 26.2.5 | Apache-2.0 | Đăng nhập bằng Keycloak theo luồng Authorization Code với PKCE | https://www.npmjs.com/package/keycloak-js/v/26.2.5 |
 | linebreak | 2.1.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/linebreak/v/2.1.0 |
 | long | 5.3.2 | Apache-2.0 | Phụ thuộc gián tiếp | https://www.npmjs.com/package/long/v/5.3.2 |
+| marked | 18.4.0 | MIT | Đổi các trang hướng dẫn sử dụng viết bằng Markdown thành HTML để hiện trong ứng dụng | https://www.npmjs.com/package/marked/v/18.4.0 |
 | node-int64 | 0.4.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/node-int64/v/0.4.0 |
 | pdfkit | 0.21.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/pdfkit/v/0.21.0 |
 | pdfmake | 0.3.15 | MIT | Tạo file PDF Mẫu 01 và Mẫu 02 trong trình duyệt và trong lệnh tạo dữ liệu mẫu | https://www.npmjs.com/package/pdfmake/v/0.3.15 |
@@ -137,11 +138,20 @@ Các công cụ này chỉ dùng khi phát triển và khi chạy CI. Chúng kh�
 | typescript | 7.0.2 | Apache-2.0 | Kiểm tra kiểu của mã TypeScript | https://www.npmjs.com/package/typescript/v/7.0.2 |
 | vite | 8.4.0 | MIT | Build giao diện ra thư mục ui | https://www.npmjs.com/package/vite/v/8.4.0 |
 
+## Hình ảnh
+
+File `web/public/trong-dong.webp` là hoa văn mặt trống đồng Đông Sơn mờ dưới nền trang cổng. File được dẫn xuất từ file `Trống đồng Đông Sơn.svg` do Tom Mai vẽ và phát hành theo CC0-1.0 trên Wikimedia Commons. Bản dẫn xuất bỏ nền trắng, đổi nét sang màu trắng và chuyển thành ảnh WebP rộng 1100 px.
+
+| Hình | Giấy phép | Mô tả | Nguồn |
+|---|---|---|---|
+| trong-dong.webp | CC0-1.0 | Hoa văn mặt trống đồng Đông Sơn của trang cổng | https://commons.wikimedia.org/wiki/File:Tr%E1%BB%91ng_%C4%91%E1%BB%93ng_%C4%90%C3%B4ng_S%C6%A1n.svg |
+
 ## Quy tắc về giấy phép
 
 - Mỗi thư viện và công cụ giữ nguyên giấy phép gốc.
 - Thư viện đi kèm ứng dụng chỉ được dùng các giấy phép 0BSD, Apache-2.0, BlueOak-1.0.0, BSD-2-Clause, BSD-3-Clause, ISC, MIT và OFL-1.1.
 - Công cụ phát triển được dùng thêm CC-BY-SA-4.0, CC0-1.0, GPL-3.0-or-later và MPL-2.0. Các công cụ này không được phân phối cùng ứng dụng nên không ảnh hưởng đến giấy phép Apache-2.0 của ứng dụng.
 - Giấy phép OFL-1.1 chỉ được dùng cho phông chữ. Giấy phép này cho phép đóng gói phông chữ cùng phần mềm.
+- Hình ảnh lấy từ nơi khác chỉ được dùng giấy phép CC0-1.0. Giấy phép này không đặt điều kiện nào khi dùng lại hay sửa hình.
 - Lệnh `npm run deps -- --check` báo lỗi khi gặp giấy phép khác, khi thư viện khai báo trực tiếp chưa có mô tả hoặc khi file này lệch với lock file. Lệnh cũng báo lỗi khi CI hoặc CONTRIBUTING.md cài `reuse` khác phiên bản trong bảng.
 - Ứng dụng không sao chép và không sửa mã nguồn của dự án khác.

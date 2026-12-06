@@ -19,6 +19,7 @@ const DESCRIPTIONS: Record<string, string> = {
   centrifuge: "Kết nối Centrifugo để nhận thông báo và cập nhật tức thời",
   dayjs: "Định dạng ngày giờ theo tiếng Việt cho các thành phần của Ant Design",
   "keycloak-js": "Đăng nhập bằng Keycloak theo luồng Authorization Code với PKCE",
+  marked: "Đổi các trang hướng dẫn sử dụng viết bằng Markdown thành HTML để hiện trong ứng dụng",
   pdfmake: "Tạo file PDF Mẫu 01 và Mẫu 02 trong trình duyệt và trong lệnh tạo dữ liệu mẫu",
   pg: "Kết nối PostgreSQL trong unit test của các file SQL",
   react: "Thư viện dựng giao diện",
@@ -155,12 +156,21 @@ Các công cụ này chỉ dùng khi phát triển và khi chạy CI. Chúng kh�
 
 ${table("Công cụ", tools)}
 
+## Hình ảnh
+
+File \`web/public/trong-dong.webp\` là hoa văn mặt trống đồng Đông Sơn mờ dưới nền trang cổng. File được dẫn xuất từ file \`Trống đồng Đông Sơn.svg\` do Tom Mai vẽ và phát hành theo CC0-1.0 trên Wikimedia Commons. Bản dẫn xuất bỏ nền trắng, đổi nét sang màu trắng và chuyển thành ảnh WebP rộng 1100 px.
+
+| Hình | Giấy phép | Mô tả | Nguồn |
+|---|---|---|---|
+| trong-dong.webp | CC0-1.0 | Hoa văn mặt trống đồng Đông Sơn của trang cổng | https://commons.wikimedia.org/wiki/File:Tr%E1%BB%91ng_%C4%91%E1%BB%93ng_%C4%90%C3%B4ng_S%C6%A1n.svg |
+
 ## Quy tắc về giấy phép
 
 - Mỗi thư viện và công cụ giữ nguyên giấy phép gốc.
 - Thư viện đi kèm ứng dụng chỉ được dùng các giấy phép ${list(LIBRARY_LICENSES)}.
 - ${toolRule}
 - Giấy phép OFL-1.1 chỉ được dùng cho phông chữ. Giấy phép này cho phép đóng gói phông chữ cùng phần mềm.
+- Hình ảnh lấy từ nơi khác chỉ được dùng giấy phép CC0-1.0. Giấy phép này không đặt điều kiện nào khi dùng lại hay sửa hình.
 - Lệnh \`npm run deps -- --check\` báo lỗi khi gặp giấy phép khác, khi thư viện khai báo trực tiếp chưa có mô tả hoặc khi file này lệch với lock file. Lệnh cũng báo lỗi khi CI hoặc CONTRIBUTING.md cài ${list(PIP_TOOLS.map((tool) => `\`${tool.name}\``))} khác phiên bản trong bảng.
 - Ứng dụng không sao chép và không sửa mã nguồn của dự án khác.
 `;

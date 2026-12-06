@@ -7,11 +7,15 @@ import { type ReactNode, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
 import { DirectoryContext, loadDirectory, UnlinkedError } from "./app/directory";
+import { currentPath } from "./app/routes";
 import { StartProblem } from "./layout/StartProblem";
+import { Guide } from "./pages/Guide";
+import { Portal } from "./pages/Portal";
 import { hasAppRole, roles, start } from "./services/auth";
 import { connect } from "./services/realtime";
 import "./styles/global.css";
 import { theme } from "./styles/theme";
+import { isGuidePath } from "./utils/guide";
 
 dayjs.locale("vi");
 const root = createRoot(document.getElementById("root")!);
@@ -31,7 +35,17 @@ async function boot() {
     render(<StartProblem kind="insecure" />);
     return;
   }
-  await start();
+  const path = currentPath();
+  const guide = isGuidePath(path);
+  const signedIn = await start(path === "" || guide);
+  if (guide) {
+    render(<Guide signedIn={signedIn} />);
+    return;
+  }
+  if (!signedIn) {
+    render(<Portal />);
+    return;
+  }
   if (!hasAppRole()) {
     render(<StartProblem kind="role" />);
     return;
