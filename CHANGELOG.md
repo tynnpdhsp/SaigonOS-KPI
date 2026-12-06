@@ -7,6 +7,20 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 
 ## [Chưa phát hành]
 
+## [1.2.0] - 2026-12-06
+
+### Thêm
+
+- Trang mở đầu hiện ở địa chỉ gốc của ứng dụng khi chưa đăng nhập. Trang ghi tên ứng dụng và câu mô tả, có ảnh giao diện trên laptop và trên điện thoại. Nền có hoa văn mặt trống đồng xoay chậm. Nút Đăng nhập mở trang đăng nhập dùng chung.
+- Trang hướng dẫn sử dụng trong ứng dụng tại `/apps/kpi/guide`, xem được khi chưa đăng nhập. Nội dung lấy từ `docs/user-guide` lúc build, nên khớp phiên bản đã cài và không cần mạng ra ngoài. Trang mở đầu có liên kết tới trang này. Menu tài khoản có thêm mục Hướng dẫn sử dụng.
+- Ảnh `docs/images/social-preview.png` cho phần social preview của repo. Trang của ứng dụng có thẻ meta Open Graph trỏ tới ảnh này trên GitHub theo tag của phiên bản đã cài, nên link gửi qua mạng xã hội và ứng dụng nhắn tin hiện ảnh xem trước.
+
+### Thay đổi
+
+- Giao diện kiểm tra phiên đăng nhập bằng `check-sso` qua iframe ẩn, thay vì chuyển ngay sang trang đăng nhập. Người đã đăng nhập ở ứng dụng khác vào thẳng trang làm việc. Đường dẫn tới một trang cụ thể, ví dụ đường dẫn trong thông báo, vẫn mở thẳng trang đăng nhập. Đăng xuất quay về trang mở đầu.
+- Ảnh bìa README là ảnh chụp trang mở đầu.
+- Thư viện `marked` 18.4.0 (MIT) đổi hướng dẫn sử dụng từ Markdown sang HTML. Hoa văn trống đồng là bản dẫn xuất từ file của Tom Mai trên Wikimedia Commons, phát hành theo CC0-1.0, đã khai trong `REUSE.toml` và `DEPENDENCIES.md`.
+
 ## [1.1.1] - 2026-12-06
 
 ### Sửa lỗi
@@ -162,7 +176,8 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 - Quyết định xếp loại năm ghi số và ngày ký của quyết định công nhận, giữ mọi phiên bản. Kiến nghị có hạn giải quyết 07 ngày làm việc.
 - Lệnh `npm run sample-data` tạo dữ liệu mẫu của một sở giả định có 30 công chức và tài khoản Keycloak có role và thuộc tính `unit` cho từng người. Các tháng được chia theo ngày chạy lệnh: tháng trước chờ tổng hợp và khóa kết quả, các tháng trước nữa đã khóa, tháng này đang làm. Lệnh dừng khi ứng dụng đã có dữ liệu.
 
-[Chưa phát hành]: https://github.com/tynnpdhsp/SaigonOS-KPI/compare/v1.1.1...HEAD
+[Chưa phát hành]: https://github.com/tynnpdhsp/SaigonOS-KPI/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v1.2.0
 [1.1.1]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v1.1.1
 [1.1.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v1.1.0
 [1.0.1]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v1.0.1
