@@ -3,7 +3,7 @@
 
 SaigonOS KPI là ứng dụng theo dõi, đánh giá kết quả thực hiện nhiệm vụ của công chức hằng tháng theo Nghị định 335/2025/NĐ-CP. Ứng dụng chạy trên [SaigonOS](https://github.com/tynnpdhsp/SaigonOS) và được cài đặt bằng lệnh `saigonos apply`.
 
-![Bảng điều khiển của ứng dụng trên dữ liệu mẫu](docs/images/dashboard.png)
+![Trang mở đầu của ứng dụng với Bảng điều khiển và trang Điểm của tôi trên dữ liệu mẫu](docs/images/portal.png)
 
 ## Kiến trúc
 

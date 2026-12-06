@@ -15,11 +15,12 @@ Mỗi trang hướng dẫn dưới đây gồm mục đích và hạn xử lý, 
 
 ## Đăng nhập
 
-- Mở địa chỉ của hệ thống rồi đăng nhập bằng tài khoản do người quản trị cấp. Trang đăng nhập dùng chung cho mọi ứng dụng của hệ thống.
+- Mở địa chỉ của hệ thống. Trang mở đầu của ứng dụng hiện ra. Bấm Đăng nhập ở góc phải rồi đăng nhập bằng tài khoản do người quản trị cấp. Trang đăng nhập dùng chung cho mọi ứng dụng của hệ thống.
+- Khi đã đăng nhập ở một ứng dụng khác của hệ thống, ứng dụng mở thẳng trang làm việc. Đường dẫn tới một trang cụ thể, ví dụ đường dẫn trong thông báo, mở thẳng trang đăng nhập.
 - Mật khẩu dài ít nhất 8 ký tự, có chữ hoa, chữ thường, chữ số và ký tự đặc biệt. Sau 90 ngày, hệ thống yêu cầu đặt mật khẩu mới khi đăng nhập.
 - Nhập sai mật khẩu 5 lần liên tiếp thì tài khoản bị khóa tạm 15 phút.
 - Sau 30 phút không thao tác, phiên đăng nhập kết thúc và phải đăng nhập lại.
-- Để đổi mật khẩu hoặc đăng xuất, bấm vào tên của mình ở góc phải thanh trên rồi chọn Tài khoản và mật khẩu hoặc Đăng xuất.
+- Để đổi mật khẩu hoặc đăng xuất, bấm vào tên của mình ở góc phải thanh trên rồi chọn Tài khoản và mật khẩu hoặc Đăng xuất. Sau khi đăng xuất, ứng dụng quay về trang mở đầu.
 
 ## Giao diện chung
 
@@ -28,6 +29,7 @@ Mỗi trang hướng dẫn dưới đây gồm mục đích và hạn xử lý, 
 - Nút Trợ lý ở thanh trên mở khung trợ lý AI, như ở trang [Trợ lý AI](../agent.md).
 - Danh sách và trang chi tiết đang mở tự tải lại khi người khác thay đổi dữ liệu liên quan.
 - Khi một ô nhập chưa đúng, lỗi hiện ngay dưới ô đó và thao tác chưa được gửi đi.
+- Hướng dẫn này có trong ứng dụng tại địa chỉ `/apps/kpi/guide` và xem được khi chưa đăng nhập. Trang mở đầu có liên kết Hướng dẫn sử dụng. Khi đã đăng nhập, mục Hướng dẫn sử dụng trong menu tài khoản mở hướng dẫn ở tab mới.
 
 ## Lỗi chung
 
