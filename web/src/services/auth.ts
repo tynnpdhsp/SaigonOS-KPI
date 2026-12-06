@@ -4,6 +4,7 @@ import Keycloak from "keycloak-js";
 const REFRESH_EVERY = 30_000;
 const RETRY_AFTER = 5_000;
 const HOME = `${location.origin}/apps/kpi/`;
+const SILENT_CHECK = `${HOME}silent-check-sso.html`;
 
 export const ACCOUNT_PAGE = `${location.origin}/auth/realms/saigonos/account/`;
 
@@ -36,12 +37,22 @@ async function refresh(retry: boolean): Promise<void> {
   }
 }
 
-export async function start(): Promise<void> {
-  if (!(await keycloak.init({ pkceMethod: "S256", checkLoginIframe: false }))) {
+export async function start(anonymous: boolean): Promise<boolean> {
+  const signedIn = await keycloak.init({
+    onLoad: "check-sso",
+    silentCheckSsoRedirectUri: SILENT_CHECK,
+    pkceMethod: "S256",
+    checkLoginIframe: false,
+  });
+  if (!signedIn) {
+    if (anonymous) {
+      return false;
+    }
     await keycloak.login({ redirectUri: location.href });
     await new Promise(() => undefined);
   }
   setInterval(() => void refresh(true), REFRESH_EVERY);
+  return true;
 }
 
 export async function token(): Promise<string> {

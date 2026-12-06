@@ -7,7 +7,9 @@ import { type ReactNode, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
 import { DirectoryContext, loadDirectory, UnlinkedError } from "./app/directory";
+import { currentPath } from "./app/routes";
 import { StartProblem } from "./layout/StartProblem";
+import { Portal } from "./pages/Portal";
 import { hasAppRole, roles, start } from "./services/auth";
 import { connect } from "./services/realtime";
 import "./styles/global.css";
@@ -31,7 +33,10 @@ async function boot() {
     render(<StartProblem kind="insecure" />);
     return;
   }
-  await start();
+  if (!(await start(currentPath() === ""))) {
+    render(<Portal />);
+    return;
+  }
   if (!hasAppRole()) {
     render(<StartProblem kind="role" />);
     return;

@@ -19,3 +19,8 @@ SPDX-License-Identifier = "Apache-2.0"
 path = ["docs/images/*.png", "docs/user-guide/images/*.png"]
 SPDX-FileCopyrightText = "2026 SaigonOS contributors"
 SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "web/public/trong-dong.webp"
+SPDX-FileCopyrightText = "2020 Tom Mai"
+SPDX-License-Identifier = "CC0-1.0"
