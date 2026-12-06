@@ -7,6 +7,13 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 
 ## [Chưa phát hành]
 
+## [1.2.1] - 2026-12-06
+
+### Sửa lỗi
+
+- Hoa văn trống đồng ở trang mở đầu xoay ngược chiều kim đồng hồ, cùng chiều các hình người, chim và hươu trên mặt trống. Trước đây hoa văn xoay theo chiều kim đồng hồ nên chim trông như bay lùi.
+- Màn hình chờ khi mở ứng dụng có logo, tên ứng dụng, thanh chạy và dòng "Đang mở ứng dụng…" ở giữa màn hình. Trước đây màn hình chỉ có một dòng chữ ở góc trên bên trái. Máy bật chế độ giảm chuyển động thì thanh không chạy, chỉ mờ rồi đậm lại.
+
 ## [1.2.0] - 2026-12-06
 
 ### Thêm
@@ -176,7 +183,8 @@ Mục "Chưa phát hành" ghi các thay đổi đã có trên `main` nhưng chư
 - Quyết định xếp loại năm ghi số và ngày ký của quyết định công nhận, giữ mọi phiên bản. Kiến nghị có hạn giải quyết 07 ngày làm việc.
 - Lệnh `npm run sample-data` tạo dữ liệu mẫu của một sở giả định có 30 công chức và tài khoản Keycloak có role và thuộc tính `unit` cho từng người. Các tháng được chia theo ngày chạy lệnh: tháng trước chờ tổng hợp và khóa kết quả, các tháng trước nữa đã khóa, tháng này đang làm. Lệnh dừng khi ứng dụng đã có dữ liệu.
 
-[Chưa phát hành]: https://github.com/tynnpdhsp/SaigonOS-KPI/compare/v1.2.0...HEAD
+[Chưa phát hành]: https://github.com/tynnpdhsp/SaigonOS-KPI/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v1.2.1
 [1.2.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v1.2.0
 [1.1.1]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v1.1.1
 [1.1.0]: https://github.com/tynnpdhsp/SaigonOS-KPI/releases/tag/v1.1.0
