@@ -8,7 +8,7 @@ const { version } = JSON.parse(readFileSync(new URL("./package.json", import.met
 export default defineConfig({
   root: "web",
   base: "/apps/kpi/",
-  plugins: [react()],
+  plugins: [react(), { name: "app-version", transformIndexHtml: (html) => html.replaceAll("%APP_VERSION%", version) }],
   define: {
     "import.meta.env.VITE_APP_VERSION": JSON.stringify(version),
   },
