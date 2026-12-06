@@ -96,6 +96,7 @@ Các thư viện này được npm tải về và đóng gói vào giao diện k
 | keycloak-js | 26.2.5 | Apache-2.0 | Đăng nhập bằng Keycloak theo luồng Authorization Code với PKCE | https://www.npmjs.com/package/keycloak-js/v/26.2.5 |
 | linebreak | 2.1.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/linebreak/v/2.1.0 |
 | long | 5.3.2 | Apache-2.0 | Phụ thuộc gián tiếp | https://www.npmjs.com/package/long/v/5.3.2 |
+| marked | 18.4.0 | MIT | Đổi các trang hướng dẫn sử dụng viết bằng Markdown thành HTML để hiện trong ứng dụng | https://www.npmjs.com/package/marked/v/18.4.0 |
 | node-int64 | 0.4.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/node-int64/v/0.4.0 |
 | pdfkit | 0.21.0 | MIT | Phụ thuộc gián tiếp | https://www.npmjs.com/package/pdfkit/v/0.21.0 |
 | pdfmake | 0.3.15 | MIT | Tạo file PDF Mẫu 01 và Mẫu 02 trong trình duyệt và trong lệnh tạo dữ liệu mẫu | https://www.npmjs.com/package/pdfmake/v/0.3.15 |

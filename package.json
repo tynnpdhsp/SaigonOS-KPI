@@ -33,6 +33,7 @@
     "centrifuge": "5.8.0",
     "dayjs": "1.11.23",
     "keycloak-js": "26.2.5",
+    "marked": "18.4.0",
     "pdfmake": "0.3.15",
     "react": "19.3.1",
     "react-dom": "19.3.1",
