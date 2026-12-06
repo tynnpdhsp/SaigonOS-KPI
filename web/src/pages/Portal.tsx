@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import dashboard from "../../../docs/images/dashboard.png";
 import mobile from "../../../docs/images/mobile.png";
-import { REPO } from "../app/project";
 import { BASE } from "../app/routes";
 import { PublicFooter } from "../components/PublicFooter";
 import { login } from "../services/auth";
+import { GUIDE } from "../utils/guide";
 
 export function Portal() {
   return (
@@ -14,9 +14,7 @@ export function Portal() {
         <header className="portal-head">
           <nav className="portal-inner portal-nav">
             <div className="portal-links">
-              <a href={`${REPO}/blob/main/docs/user-guide/README.md`} target="_blank" rel="noreferrer">
-                Hướng dẫn sử dụng
-              </a>
+              <a href={`${BASE}${GUIDE}`}>Hướng dẫn sử dụng</a>
             </div>
             <button type="button" className="portal-login" onClick={login}>
               Đăng nhập
